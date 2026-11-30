@@ -366,7 +366,7 @@
         for (const k of V.voters) if (!mine.includes(k)) { if (m.vote && m.vote[k] !== undefined) V.vote[k] = m.vote[k]; else delete V.vote[k]; }
         break;
       }
-      case 'vend': { const V = stageVote; if (V && V.net) { V.winner = m.winner; V.counts = m.counts; V.tie = !!m.tie; V.endT = 0; menuSfx('go'); } break; }
+      case 'vend': { const V = stageVote; if (V && V.net) { V.winner = m.winner; V.counts = m.counts; V.tie = !!m.tie; V.rnd = !!m.rnd; V.endT = 0; menuSfx('go'); } break; }
       case 'in': storeInputs(m.t0, m.ps); break;
       case 'hash': if (N.active) checkHash(m.t, m.h); break;
       case 'abort': endMatchBack(m.why || 'The match was stopped.'); break;
@@ -491,12 +491,11 @@
       if (!allReady()) return;
       const bad = versionProblem();
       if (bad) { flash(bad.name + ' HAS A DIFFERENT VERSION OF THE GAME - EVERYONE UPDATE FIRST'); return; }
-      if (!(N.opts.stage >= 0)) {                       // STAGE: VOTE - everyone votes first (the host keeps the count)
-        const voters = N.slots.map((s, i) => s.kind === 'human' ? i : -1).filter(i => i >= 0);
-        broadcast({ k: 'vote', voters });
-        ui.hide(); openStageVote(voters);
-        return;
-      }
+      // the STAGE SELECT is always next: everyone votes (the host keeps the count)
+      const voters = N.slots.map((s, i) => s.kind === 'human' ? i : -1).filter(i => i >= 0);
+      broadcast({ k: 'vote', voters });
+      ui.hide(); openStageVote(voters);
+      return;
     }
     // input delay: a guest's presses go guest -> host -> other guests, so allow for the worst round trip
     const worst = Math.max(80, ...N.slots.filter(s => s.kind === 'human').map(s => s.ping || 0));
@@ -516,7 +515,7 @@
     if (N.role === 'host') { if (V) broadcast({ k: 'vstate', cur: V.cur, vote: V.vote }); }
     else toHost({ k: 'vpick', p, cur, vote: Number.isInteger(vote) ? vote : null });
   }
-  function voteEnd(winner, counts, tie) { const N = netplay; if (N && N.role === 'host') broadcast({ k: 'vend', winner, counts, tie }); }
+  function voteEnd(winner, counts, tie, rnd) { const N = netplay; if (N && N.role === 'host') broadcast({ k: 'vend', winner, counts, tie, rnd: !!rnd }); }
   function beginMatch(m) {
     stageVote = null;
     const N = netplay;
@@ -989,14 +988,15 @@
     window.sbPadCapture = list.length > 0;
     if (!list.length) setPadFocus(null);
     else if (!list.includes(padNav.focus)) setPadFocus(list[0]);
+    // (nothing on screen for them to press - e.g. the whole of every fight: the controllers aren't read here at all)
+    if (!list.length) { padNav.prev = []; requestAnimationFrame(padPoll); return; }
     const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
     for (let i = 0; i < pads.length; i++) {
       const gp = pads[i]; if (!gp || !gp.connected) { padNav.prev[i] = null; continue; }
       const B = gp.buttons.map(b => !!b && (b.pressed || b.value > 0.5)), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
-      const prev = padNav.prev[i] || { B: [], sx: 0, sy: 0 }, t = n => B[n] && !prev.B[n];
       const sx = ax > 0.6 ? 1 : ax < -0.6 ? -1 : 0, sy = ay > 0.6 ? 1 : ay < -0.6 ? -1 : 0;
+      const prev = padNav.prev[i] || { B, sx, sy }, t = n => B[n] && !prev.B[n];   // (first look: whatever's already held doesn't count as a press)
       padNav.prev[i] = { B, sx, sy };
-      if (!list.length) continue;
       const k = list.indexOf(padNav.focus);
       const back = t(14) || t(12) || (sx === -1 && prev.sx !== -1) || (sy === -1 && prev.sy !== -1);
       const fwd = t(15) || t(13) || (sx === 1 && prev.sx !== 1) || (sy === 1 && prev.sy !== 1);

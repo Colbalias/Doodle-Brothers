@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.99",
+    "version":  "0.7.100",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,16 +8,16 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "c44af438e0eb1dad186da25e97e3cd5fc500deefdb0cd52f8247d64b658e1208",
-                                     "size":  2784714
+                                     "hash":  "423a2a2799c9f9d99fb52b276d7143c3ad31423b9dc1f50811a126238285b1c2",
+                                     "size":  2859703
                                  },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "fd2c2affed9650ce357386b24146d05ab39ba7a6998b300438a0039801c85f23",
-                                 "size":  68222
+                                 "hash":  "db76f06112a06f168fc12d78e439b2e8a0a3364f14ffc18b01dc4f07d950e881",
+                                 "size":  68429
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
                                                              "hash":  "0fa2765a6f521e2154568fbc2ff61c08a726a9283388ea9e57a6065d9ba8752c",
@@ -127,6 +127,10 @@
                                                              "hash":  "508a0fcddb056b98314a273fcc8b49e62bed62318868f5d138b3399db50caf8a",
                                                              "size":  1422070
                                                          },
+                  "sounds/battle/colten-power-fist.mp3":  {
+                                                              "hash":  "e38108112ab82a1c20e596add5eeaa34e0c56bcddf58ace7379b1042426c2f7f",
+                                                              "size":  73197
+                                                          },
                   "sounds/battle/colten-sniper.mp3":  {
                                                           "hash":  "6ac5fe7d5fff46f1fabf75e6f62181fc3e800848321af7eb8128eb56ecf862d5",
                                                           "size":  44909
@@ -231,6 +235,18 @@
                                                           "hash":  "2b6c691215a32deb7bb75086a3c523e86126b3cc0c42c95c884f171a3810f27e",
                                                           "size":  87465
                                                       },
+                  "sounds/battle/lance-kaioken-x1.mp3":  {
+                                                             "hash":  "7fa875f8c57daaa2b489aed9b845723457aa739ca0b2f59e984d9d86ccb01b5e",
+                                                             "size":  39482
+                                                         },
+                  "sounds/battle/lance-kaioken-x10.mp3":  {
+                                                              "hash":  "ed80217a1069c305ecb142e85f196d059b04afbbe8ab77a246aa39308cc6c74d",
+                                                              "size":  53378
+                                                          },
+                  "sounds/battle/lance-kaioken-x3.mp3":  {
+                                                             "hash":  "7e95e116bd1d44ddc79280126e4e1a9ecc2c71ed4d9c74d30220a46197af4683",
+                                                             "size":  30213
+                                                         },
                   "sounds/battle/lance-kame-blast.mp3":  {
                                                              "hash":  "caea067fb8e47fb06a58002c735f549a386b4c8b2d662baa6c882ec6c7eae9c4",
                                                              "size":  66042
