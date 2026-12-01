@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.103",
+    "version":  "0.7.104",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "a3ff3f4142b8568ecaf9ba62988f3b84651a661bde77febc851419cc69add72d",
-                                     "size":  2887570
+                                     "hash":  "7e7602ff1896f9c51424e15db00d12dc5a2de75b30c3cbd58ad5c900994b951b",
+                                     "size":  3012411
                                  },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
@@ -80,8 +80,8 @@
                                                                  "size":  56776
                                                              },
                   "sounds/battle/colby-lotus.mp3":  {
-                                                        "hash":  "864101b6ab9d7cb1e3bdfd2eaabad0fec940e30fa3a0409820717910d3d82a5c",
-                                                        "size":  1010304
+                                                        "hash":  "498dec240d6c9da9d444b050bfe8ca20f45dbe3d59f75f86259fbd081d9202e1",
+                                                        "size":  563183
                                                     },
                   "sounds/battle/colten-air-support.mp3":  {
                                                                "hash":  "f08e687e9c44c01efdcff0bc44f2c04260c066f044e71d1c80a1202b277fceae",
@@ -163,6 +163,10 @@
                                                             "hash":  "cb8215b2cce6335c89824673c3dd0f5f64794fb2f813769b2d898e35e55cc168",
                                                             "size":  3729332
                                                         },
+                  "sounds/battle/flameking-comeback.mp3":  {
+                                                               "hash":  "68fd0f14aa83ea243402bf5bc45181aa81f50392be7c62f0e097375532f44394",
+                                                               "size":  623663
+                                                           },
                   "sounds/battle/gas-gas-gas.mp3":  {
                                                         "hash":  "8633b693f12f22b3093ef00dc5a7f2747f00cedb2fc97bd88a839899b2e33b89",
                                                         "size":  6180563
@@ -255,6 +259,10 @@
                                                              "hash":  "d05c588bfcc646bbec938f5c8a0bbf48a59171ce7d1906e336c3b1f6b7c0a1aa",
                                                              "size":  105190
                                                          },
+                  "sounds/battle/lance-ki-blade.mp3":  {
+                                                           "hash":  "dc3aaa93026b5bf3acb2deb4f7557d02f9e308740a865416440ddff211c4ae8f",
+                                                           "size":  599471
+                                                       },
                   "sounds/battle/lance-ssg-song.mp3":  {
                                                            "hash":  "0119b26cdbfe9d50ea59685ae5fb7a1084e224ff27bfedea30975685e5487ce4",
                                                            "size":  274583
@@ -407,6 +415,10 @@
                                              "hash":  "af18bde04e7797b592c7c2def45bef461810c25016413f2a0b1c7eee622b00e2",
                                              "size":  212533
                                          },
+                  "sounds/ki-blade-sfx.js":  {
+                                                 "hash":  "d34218422b4912da296d347ece99541052735bf2bb9b521cdc869a704792c9d6",
+                                                 "size":  319788
+                                             },
                   "sounds/ki-charge-sfx.js":  {
                                                   "hash":  "2f5c011bdf421c000669322a241b75aed4dea823d9745cc3051ac87d87034c10",
                                                   "size":  164630
