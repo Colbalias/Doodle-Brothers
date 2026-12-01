@@ -9186,15 +9186,17 @@ function playAsSong(f) {
   return h;
 }
 function stopAsSong(f) { const h = f && f.asSong; if (!h) return; f.asSong = null; try { h.el && h.el.pause(); } catch (e) {} }
-function startColtenAirStrike(f) { if (!f.minion) playAsSong(f); f.action = { type: 'cAirStrike', t: 0 }; sfx.shing ? sfx.shing() : sfx.block(); painTexts.push({ x: f.x, y: f.y - 150, t: 1.0, max: 1.0, text: 'REQUESTING AIR SUPPORT!', big: false }); }
+function startColtenAirStrike(f) { if (!f.minion) playAsSong(f); f.action = { type: 'cAirStrike', t: 0 }; f.asPending = true; sfx.shing ? sfx.shing() : sfx.block(); painTexts.push({ x: f.x, y: f.y - 150, t: 1.0, max: 1.0, text: 'REQUESTING AIR SUPPORT!', big: false }); }
+function sendColtenShip(f) {
+  f.asPending = false;
+  const dir = f.face, x0 = dir > 0 ? stageL() - 800 : stageR() + 800;
+  cShips.push({ owner: f, x: x0, y: STAGE.y - AIRSTRIKE.alt, dir, power: f.ultPower || 1, nextSlot: 0, flashT: 0, dragged: [],
+                A: (f.look && f.look.astartes) || { green: '#2e9a3e', light: '#55c763', dark: '#1d6b28', black: '#151515', gold: '#c98f4a' } });
+  shake = Math.max(shake, 6); sfx.whoosh(true);
+}
 function stepColtenAirStrike(f, a, dt) {
   if (f.ground) f.vx = approach(f.vx, 0, FRICTION * dt);
-  if (a.t >= AIRSTRIKE.call && !a.sent) {
-    a.sent = true; const dir = f.face, x0 = dir > 0 ? stageL() - 800 : stageR() + 800;
-    cShips.push({ owner: f, x: x0, y: STAGE.y - AIRSTRIKE.alt, dir, power: f.ultPower || 1, nextSlot: 0, flashT: 0, dragged: [],
-                  A: (f.look && f.look.astartes) || { green: '#2e9a3e', light: '#55c763', dark: '#1d6b28', black: '#151515', gold: '#c98f4a' } });
-    shake = Math.max(shake, 6); sfx.whoosh(true);
-  }
+  if (a.t >= AIRSTRIKE.call && !a.sent) { a.sent = true; sendColtenShip(f); }
   if (a.t >= AIRSTRIKE.call + 0.15) f.action = null;
 }
 function cShipBox(S) {                                               // the hull's box in the world
@@ -9211,6 +9213,7 @@ function cShipRelease(S, D, fling) {
   }
 }
 function updateColtenShips(dt) {
+  for (const f of fighters) if (f.asPending && !(f.action && f.action.type === 'cAirStrike')) { if (f.out || f.respawnTimer > 0) f.asPending = false; else sendColtenShip(f); }   // (the call's been made: whatever got him out of it, the gunship still comes)
   for (let i = cAxeArcs.length - 1; i >= 0; i--) if ((cAxeArcs[i].t += dt) > cAxeArcs[i].life) cAxeArcs.splice(i, 1);   // (the POWER AXE's spin trails)
   for (let i = cNukes.length - 1; i >= 0; i--) if ((cNukes[i].t += dt) > 3.2) cNukes.splice(i, 1);   // (the nuke's cloud, rising and fading)
   for (let i = cTracers.length - 1; i >= 0; i--) if ((cTracers[i].t += dt) > 0.3) cTracers.splice(i, 1);   // (the .50 cal's tracer lines fading)
@@ -13595,7 +13598,7 @@ const CHARACTERS = {
   AIDEN: {
     moves: AIDEN_MOVES,
     // The heavyweight: slowest on the ground and in the air, lowest jumps, but very hard to launch
-    stats: { runSpeed: 600, airSpeed: 480, jumpVel: 1150, doubleJumpVel: 1020, weight: 1.09 },   // (1.22 -> 1.18 -> 1.12 -> 1.09: a bit easier to knock out - HYPE still builds his resistance back up)
+    stats: { runSpeed: 600, airSpeed: 480, jumpVel: 1150, doubleJumpVel: 1020, weight: 1.16 },   // (1.22 -> 1.18 -> 1.12 -> 1.09 -> back up to 1.16: a bit harder to knock out - HYPE still builds his resistance back up)
     look: {
       body: '#e8e2cf',        // bone white: he's a SKELETON now (a pirate skeleton, same build)
       detail: '#8f8670',
@@ -14099,6 +14102,35 @@ COLBY_PUNCHES.upGround = { ...COLBY_THUNDER_BOLT, boltUp: true,
   wind: pose({ lean: -0.05, bob: -6, legA: [0.7, 0.6], legB: [-0.6, 0.3], armA: [2.2, -0.6], armB: [2.4, -1.5] }),
   strike: pose({ lean: -0.1, bob: -8, legA: [0.8, 0.7], legB: [-0.7, 0.3], armA: [3.0, -0.05], armB: [2.5, -1.7] }) };   // (hand thrust UP, the other at his temple)
 CHARACTERS.COLBY.bareMoves = { ...COLBY_PUNCHES, uair: COLBY_PUNCHES.upGround };  // used while his scythe is thrown (his AIR up J is the Thunder Bolt too)
+// SCYTHELESS RUNNING J - STORMFIRE KICK: off the run he throws himself in foot first, skimming low along the floor with his leg
+// locked out, fire and blue lightning streaming off his heel. Hits hardest as it starts; skids to a stop at the edge.
+const STORMFIRE = { speed: [1180, 820], dur: 0.36, strong: 0.16, colors: ['#ff8a1a', '#ffd23f', '#7fd8ff', '#ffffff'] };
+CHARACTERS.COLBY.bareMoves.dashAttack = { name: 'Stormfire Kick', startup: 0.09, active: STORMFIRE.dur, endlag: 0.28, landLag: 0.16, impactOnHit: true, noPush: true,
+  hitboxes: [{ x: 46, y: -40, r: 34, dmg: 12, base: 470, growth: 5.6, angle: 40, from: 0, to: STORMFIRE.strong, group: 0 },
+             { x: 42, y: -38, r: 29, dmg: 8, base: 360, growth: 4.2, angle: 58, from: STORMFIRE.strong, to: STORMFIRE.dur, group: 0 }],
+  wind: pose({ lean: 0.3, bob: -14, legA: [1.5, 1.9], legB: [-0.6, 0.8], armA: [-1.0, -0.9], armB: [0.9, -1.3] }),
+  strike: pose({ lean: -0.85, bob: -16, legA: [1.5, 0.02], legB: [0.75, 1.7], armA: [-1.5, -0.2], armB: [0.5, -1.5] }),
+  fire(f) { dust(f.x, f.y, 12, 1.9); burst(f.x + f.face * 30, f.y - 34, STORMFIRE.colors, 18, f.face > 0 ? Math.PI : 0, 0.7, 480, { grav: -100 }); sfx.whoosh(true); sfx.blast(); },
+  onHit(f, t) {
+    burst(t.x, t.y - 50, STORMFIRE.colors, 22, f.face > 0 ? 0 : Math.PI, 0.9, 620, { grav: 0 }); ring(t.x, t.y - 50);
+    for (let k = 0; k < 4; k++) bolt(t.x, t.y - 50, Math.random() * Math.PI * 2, 50, 0.12, k % 2 ? '#ffffff' : '#7fd8ff');
+  },
+  step(f, a, dt) {
+    if (a.phase !== 'active') { if (a.phase === 'end' && f.ground && !a.braked) { a.braked = true; f.vx *= 0.45; dust(f.x, f.y, 8, 1.4); } if (a.phase === 'end') stormfireEdge(f); return false; }
+    f.vx = f.face * lerp(STORMFIRE.speed[0], STORMFIRE.speed[1], clamp(a.t / STORMFIRE.dur, 0, 1));
+    stormfireEdge(f);
+    const hx = f.x + f.face * 44, hy = f.y - 36;                          // (his heel)
+    for (let k = fkRate(150, dt); k--;) fkEmit(hx - f.face * Math.random() * 50, hy + (Math.random() - 0.5) * 22, -f.face * (160 + Math.random() * 220), -30 - Math.random() * 80, 5 + Math.random() * 6, 0.16 + Math.random() * 0.14);
+    if (Math.random() < dt * 34) bolt(hx - f.face * Math.random() * 40, hy, Math.random() * Math.PI * 2, 30 + Math.random() * 24, 0.07, Math.random() < 0.5 ? '#ffffff' : '#7fd8ff');
+    if (f.ground && Math.random() < dt * 40) dust(f.x, f.y, 1, 1.1);
+    if ((a.gT = (a.gT || 0) - dt) <= 0) { a.gT = 0.03; ghosts.push({ fig: figureOf(f), life: 0.16, max: 0.16, color: '#ff8a1a' }); }
+    return false;
+  } };
+function stormfireEdge(f) {                                                // (it never carries him off an edge)
+  if (!f.ground || (wideFloor() && !f.onPlatform)) return;
+  const S = f.onPlatform || STAGE, e = f.face > 0 ? S.x + S.w - 14 : S.x + 14;
+  if ((f.x + f.vx * STEP - e) * f.face > 0 && f.vx * f.face > 0) { f.x = f.face > 0 ? Math.max(Math.min(f.x, e), e - 12) : Math.min(Math.max(f.x, e), e + 12); f.vx = 0; }
+}
 // THE THUNDER HEADBUTT (Ness's PK Thunder 2): his own Thunder Bolt hits him and he's FIRED off the way it was going,
 // head first - a massive flying headbutt. It's his recovery too (and it uses it up).
 const THUNDER_HEAD = { speed: 1900, time: 0.42 };
@@ -18222,7 +18254,7 @@ const phasedThrough = (s, t) => projPhase(t) && ((s.hit && circleHitsFighter(s.x
 // powering up (a transformation) or mid-COMEBACK: they can't be moved, swapped, frozen or stopped - it plays out
 function powerUpLocked(f) {
   const a = f && f.action;
-  return !!a && (['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform', 'sgCut', 'sgWait', 'cruelSun', 'omKameCb'].includes(a.type) || (a.type === 'leeUlt' && a.comeback));
+  return !!a && (['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform', 'sgCut', 'sgWait', 'cruelSun', 'cAirStrike', 'omKameCb'].includes(a.type) || (a.type === 'leeUlt' && a.comeback));
 }
 // LANCE / HUNTER TRANSFORMING: untouchable - EXCEPT by an ULTIMATE or a COMEBACK. ultHitCtx is on while one of those is
 // doing its hitting (set around each fighter's update / their hitboxes / each projectile / the ultimate sequence).
@@ -18235,7 +18267,8 @@ const TF_HITTABLE = ['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform'];
 const TF_CUT_DMG = 0.5;   // damage taken while in a transformation cutscene (no control): half
 // UNSTOPPABLE: mid-TRANSFORMATION, or COLTEN in THE SUN. Hits on them do their DAMAGE - but no knockback (none stored either),
 // no grabs, no freezing, no swapping, no being carried off by an ultimate. It plays out.
-const unstoppable = t => !!(t && t.action && (t.action.type === 'cruelSun' || TF_HITTABLE.includes(t.action.type)));
+const unstoppable = t => !!(t && t.action && (t.action.type === 'cruelSun' || t.action.type === 'cAirStrike' ||   // (COLTEN calling in AIR SUPPORT: hits still hurt, they just can't stop it)
+   TF_HITTABLE.includes(t.action.type)));
 // one of COLBALIAS'S SHADOW CLONES while his 100-Type Guanyin is up (their hits don't stun - see applyHit / canBeGrabbed)
 const guanyinClone = c => !!(c && c.minion && c.owner && typeof ult !== 'undefined' && ult && ult.def && ult.def.statue && ult.user === c.owner);
 function isIntangible(f) {
@@ -25098,6 +25131,7 @@ const SCYTHE_THROW = { speed: 1250, flyTime: 0.45, spin: 28, r: 46, pickup: 90, 
   hoverTime: 1.4, hoverSpin: 30, hoverEvery: 0.4, hoverHit: { dmg: 3, base: 160, growth: 1.2, angle: 70 },
   recallSpeed: 1500, recallHit: { dmg: 6, base: 300, growth: 4, angle: 35 } };
 const scythes = [];     // thrown weapons (scythe or greatsword - see .weapon)
+const COLBY_SCYTHE_SPEED = 1.08;   // how fast COLBY's scythe attacks play
 const moveUsesScythe = m => !!m && !!((m.strike && (m.strike.sc || m.strike.sw !== undefined)) || (m.wind && m.wind.sc) || m.spinScythe || m.throwScythe);
 
 // ---------------- WEAPONS: Colby's SCYTHE and Colten's GREATSWORD ----------------
@@ -25555,6 +25589,7 @@ function stepAction(f, inp, dt) {
               : f.minion ? (f.owner && f.owner.transformed ? CLONE_RAGE.attackSpeed : 1)   // raging clones attack 30% faster
               : (f.transformed || f.lanceForm || f.ssg ? tfStats(f).speed : 1) *                                     // transformed: attacks play 10% faster
                 (f.weaponSpeed && f.weaponSpeed !== 1 && moveUsesScythe(a.move) ? f.weaponSpeed : 1) *
+                (f.char === 'COLBY' && !f.minion && f.weapon === 'scythe' && moveUsesScythe(a.move) ? COLBY_SCYTHE_SPEED : 1) *   // (COLBY: his scythe swings 8% faster)
                 (f.char === 'SEVON' && !a.move.hunterUlt ? SEVON_PACE : 1) *                                                      // (SEVON: his attacks are 10% slower too)
                 (coltenAxe(f) && moveUsesScythe(a.move) && !a.move.bolter ? AXE.speed : 1));   // (COLTEN's POWER AXE: faster swings)   // the rival's weapon (see RIVAL_WIELD)
 
@@ -26038,7 +26073,8 @@ function freeControl(f, inp, dt) {
   // 3) Move
   if (f.running && f.ground && !dir) {                 // auto-run carries on by itself...
     const S = f.onPlatform || STAGE, ahead = f.x + f.runDir * 40;
-    if (ahead < S.x || ahead > S.x + S.w) f.running = false;     // ...but stops at the edge instead of running off it
+    const cpuWide = S === STAGE && wideFloor() && f.controller === 'dummy';   // (a CPU on a flat stage: the floor's edge is way past the KO line)
+    if (cpuWide ? (ahead < stageL() || ahead > stageR()) : (ahead < S.x || ahead > S.x + S.w)) f.running = false;     // ...but stops at the edge instead of running off it
     else return freeMove(f, f.runDir, inp, dt);
   }
   freeMove(f, dir, inp, dt);
@@ -26481,6 +26517,7 @@ function updateFighter(f, inp, dt) {
     if (!f.minion && (g0 === 0 || Math.ceil(TOURNEY.grace - g0) !== Math.ceil(TOURNEY.grace - f.grassT)) && f.grassT < TOURNEY.grace)
       painTexts.push({ x: f.x, y: f.y - 150, t: 0.8, max: 0.8, text: 'RING OUT IN ' + Math.ceil(TOURNEY.grace - f.grassT) + '...', big: true });
   } else f.grassT = 0;
+  if (wideFloor() && f.controller === 'dummy' && !f.minion) cpuEdgeStop(f, dt);   // (a CPU never takes itself out past a KO line - see aiStayIn)
   const ringOut = ringedOut(f);
   if (ringOut && !f.minion && !f.ringOutShown) {
     f.ringOutShown = true;
@@ -27246,6 +27283,196 @@ function aiSniper(f, ai, level) {
     ai.down = false; if (eta < 0.085) { ai.tapBlock = true; ai.dir = 0; }               // Z VANISH, as it arrives
   } else { ai.down = false; if (f.airJumps > 0) { ai.tapJump = true; ai.jumpHold = 0.3; } }
 }
+// ---- CPUs ON THE FLAT STAGES (CHECKER HILLS, TIME CHAMBER, WRESTLING RING) ----
+// There's no ledge: the floor just carries on past the KO lines. So the LAST thing a CPU does every frame is check where it's
+// headed (how far out it already is + how fast it's going): it turns back, jumps / Z vanishes back in, and doesn't start
+// anything that faces or carries it out. cpuEdgeStop is the backstop: its OWN moves (a dash, a throw, an ultimate...) skid to
+// a stop short of the line. Being HIT out there is different: nothing stops that.
+const FLAT_AI = { turn: 420, attack: 640, close: 330, air: 300, line: 110 };
+function aiStayIn(f, ai) {
+  const mid = (BLAST.left + BLAST.right) / 2, out = f.x > mid ? 1 : -1;
+  const a = f.action, room = (out > 0 ? BLAST.right - f.x : f.x - BLAST.left) - Math.max(0, f.vx * out) * (f.ground ? 0.2 : 0.4);
+  if (a && ['hitstun', 'dizzy'].includes(a.type)) { if (room < 900) ai.dir = -out; return; }   // (being sent out there: drift back in)
+  if (room < FLAT_AI.attack && (ai.tapAtk || ai.tapSpc || ai.tapGrab || ai.flyTap)) {
+    const way = ai.flyTap || ai.dir || f.face, o = nearestFoe(f);
+    const there = room > FLAT_AI.close && o && (o.x - f.x) * out > 0 && Math.abs(o.x - f.x) < 150;   // (they're right there, and there's room: fine, on the spot)
+    if (way === out && !ai.up) {
+      if (there && !ai.flyTap) { ai.dir = 0; ai.run = false; }
+      else { ai.tapAtk = ai.tapSpc = ai.tapGrab = false; ai.flyTap = 0; ai.holdBtn = null; ai.dir = -out; }
+    }
+  }
+  if (room < FLAT_AI.turn && ai.dir === out) { ai.dir = -out; ai.run = false; }
+  if (room < FLAT_AI.turn && f.running && f.runDir === out) ai.dir = -out;
+  if (room < FLAT_AI.air && !f.ground && !a && f.vx * out > 150 && !ai.tapBlock) {                // flying out: an air jump (or a Z vanish) back in
+    ai.dir = -out; ai.up = ai.down = false; ai.tapAtk = ai.tapSpc = false;
+    if (f.airJumps > 0) { ai.tapJump = true; ai.jumpHold = 0.2; } else if (canAirDodge(f)) ai.tapBlock = true;
+  }
+}
+const FLAT_OWN = ['attack', 'land', 'run', 'roll', 'spot', 'air', 'flydash', 'flyRecover', 'grab', 'holding', 'throw', 'taunt', 'ultStart', 'ultSeq', 'flameDragon', 'uiDash', 'ss1Cut', 'ssj2Cut', 'hL3Cut'];
+function cpuEdgeStop(f, dt) {
+  const a = f.action, mine = !a || FLAT_OWN.includes(a.type), px = f.wfX ?? f.x;
+  if (!mine) { f.wfFlung = true; f.wfFree = 0; }                      // (hit, grabbed, thrown, carried off...: it flies as far as it flies)
+  else if (f.wfFlung) {                                               // ...till it has its footing (or has slowed right down) again
+    if (f.ground || Math.abs(f.vx) <= f.stats.airSpeed * 1.1) f.wfFree = (f.wfFree || 0) + dt;
+    if (f.wfFree > 0.25) f.wfFlung = false;
+  }
+  if (mine && !f.wfFlung) {
+    const lo = BLAST.left + FLAT_AI.line, hi = BLAST.right - FLAT_AI.line;
+    if (f.x > hi && f.x > px) { f.x = Math.max(hi, px); if (f.vx > 0) f.vx = 0; }      // (never snapped back in - it just can't get any further out)
+    else if (f.x < lo && f.x < px) { f.x = Math.min(lo, px); if (f.vx < 0) f.vx = 0; }
+  }
+  f.wfX = f.x;
+}
+// STUCK: pushing a way but going nowhere (up against the side of the wrestling ring, say): hop over it
+function aiUnstick(f, ai) {
+  const go = f.ground && !f.action && ai.dir && !ai.down && !ai.block && !f.shielding && !f.crouching && f.squat <= 0 && Math.abs(f.vx) < 15 && f.halo <= 0;
+  ai.pushT = go ? (ai.pushT || 0) + STEP : 0;
+  if (ai.pushT > 0.2) { ai.pushT = 0; ai.tapJump = true; ai.jumpHold = 0.3; }
+}
+// ---- CPU COLBY: his steerable moves, and his MIRROR ----
+// STEERING: the Reaper Tornado chases them (he used to spin on the spot), and the Thunder Bolt is flown into its target (and
+// let go if it's missed, or someone's on top of him) instead of holding him there.
+// THE MIRROR (out while his scythe's stuck in the ground) does what he does, LEFT AND RIGHT FLIPPED. So he fights with both:
+//   - with them in between, walking in is walking in for BOTH (a pincer) - and when they go for the mirror, he's straight in
+//     on them from the other side. It's never sent in on its own; if it's only getting beaten up, he puts it away
+//   - it attacks when IT'S in reach even if he's nowhere near - aimed for the mirror, side J / side K, and the split kick
+//     (air K) for someone above it
+//   - it shields when someone swings at it: its damage is HIS damage
+//   - it doesn't get walked off, he doesn't walk off steering it, and he doesn't pick the scythe up by accident (or hurry
+//     back for it) and put it away
+// skill = how often it plays it right; think = how often it re-thinks
+const MIRROR_AI = { skill: { EASY: 0.15, NORMAL: 0.45, HARD: 0.75, MASTER: 0.95, IMPOSSIBLE: 1, BOSS: 1, FERAL: 0.4 },
+                    think: { EASY: 0.5, NORMAL: 0.3, HARD: 0.18, MASTER: 0.1, IMPOSSIBLE: 0.06, BOSS: 0.06, FERAL: 0.3 }, near: 120, side: 190, keep: [10, 16], bail: 20 };   // (bail: it's taken this much more than it's dealt: he goes and puts it away)
+function aiColby(f, ai, o, level) {
+  if (f.char !== 'COLBY' || f.minion) return;
+  const a = f.action, ball = ai.ubOn ? ai.ubB : null, B = ball && ultBalls.includes(ball) ? ball : null;
+  const T = B ? { x: B.x, y: B.y } : o && o.respawnTimer <= 0 ? { x: o.x, y: o.y - 50 } : null;
+  if (a && a.type === 'attack' && a.phase !== 'end') {
+    if (a.move && a.move.spinScythe && a.key === 'sideGround') {           // REAPER TORNADO: after them
+      if (T && Math.abs(T.x - f.x) > 24) ai.dir = Math.sign(T.x - f.x);
+      const S = f.onPlatform || STAGE, L = S === STAGE ? stageL() : S.x, R = S === STAGE ? stageR() : S.x + S.w;
+      if ((ai.dir < 0 && f.x < L + 60) || (ai.dir > 0 && f.x > R - 60)) ai.dir = 0;
+    } else if (a.bolt && a.phase === 'active') {                           // THE THUNDER BOLT: flown into them
+      const s = a.bolt;
+      if (T && projectiles.includes(s) && s.steer) {
+        const dx = T.x - s.x, dy = T.y - s.y;
+        ai.dir = Math.abs(dx) > Math.abs(dy) * 0.4 ? Math.sign(dx) : 0; ai.up = dy < -Math.abs(dx) * 0.4; ai.down = dy > Math.abs(dx) * 0.4;
+      }
+      const close = o && o.respawnTimer <= 0 && Math.hypot(o.x - f.x, o.y - f.y) < 130 && !(o.action && o.action.type === 'hitstun');
+      if (a.t > (T ? 0.9 : 0.3) || (close && a.t > 0.3)) ai.tapAtk = true;
+    }
+    return;
+  }
+  const c = f.noScythe ? mirrorOf(f) : null;
+  if (!c) { ai.mirOn = null; return; }
+  const lv = MIRROR_AI.skill[level] ?? 0.45;
+  if (ai.mirOn !== c) {                                                    // the mirror's just stepped out: is he going to use it properly?
+    ai.mirOn = c; ai.mirD0 = c.damage; ai.mirGot = 0; ai.mirFoe = null; ai.mirUse = Math.random() < Math.min(1, lv * 1.15); ai.mirT = 0; ai.mirPlan = null;
+    if (ai.mirUse) ai.bareUntil = Math.max(ai.bareUntil || 0, time + MIRROR_AI.keep[0] + Math.random() * (MIRROR_AI.keep[1] - MIRROR_AI.keep[0]));
+  }
+  // (is it WORTH having out? what it's taken - which is his damage - against what they've taken)
+  if (ai.mirUse && o && !o.minion) {
+    if (ai.mirFoe === o && o.damage > ai.mirFoeD) ai.mirGot += o.damage - ai.mirFoeD;
+    ai.mirFoe = o; ai.mirFoeD = o.damage;
+    if (c.damage - ai.mirD0 - ai.mirGot > MIRROR_AI.bail) ai.bareUntil = Math.min(ai.bareUntil || 0, time) || time;
+  }
+  if (!ai.mirUse || ai.fetchOn || (a && a.type !== 'land' && a.type !== 'run')) return;
+  if (!f.ground && (f.x < STAGE.x || f.x > STAGE.x + STAGE.w || f.y > STAGE.y + 5)) return;   // (getting home comes first)
+  const free = !c.action || ['land', 'run'].includes(c.action.type);
+  const side = (q, d) => { const S = q.onPlatform || STAGE, L = S === STAGE ? stageL() : S.x, R = S === STAGE ? stageR() : S.x + S.w; return d > 0 ? R - q.x : q.x - L; };
+  const scy = scythes.find(q => q.owner === f && q.state === 'stuck'), atScythe = scy && Math.hypot(scy.x - f.x, scy.y - (f.y - 20)) < SCYTHE_THROW.pickup * 1.3;
+  const clear = () => { ai.up = ai.down = ai.block = false; ai.tapAtk = ai.tapSpc = ai.tapGrab = ai.tapBlock = ai.tapJump = ai.tapDown = false; ai.holdBtn = null; ai.run = false; };
+  if (atScythe && ai.tapSpc && !ai.dir && !ai.up && !ai.down) ai.tapSpc = false;             // (K here would pick it up - and put the mirror away)
+  if (B) {                                                                // THE ULT BALL's right by the mirror: IT hits it
+    const bx = B.x - c.x, by = B.y - (c.y - 60);
+    if (free && Math.abs(bx) < 100 && Math.abs(by) < 80 && Math.hypot(B.x - f.x, B.y - (f.y - 60)) > 110) {
+      clear(); if (f.ground) { ai.dir = -(Math.sign(bx) || 1); ai.tapAtk = true; } else if (!atScythe) { ai.dir = 0; ai.tapSpc = true; }
+    }
+    return;
+  }
+  if (!o || o.respawnTimer > 0 || o.halo > 0) return;
+  const oa = o.action, cdx = o.x - c.x, cdy = o.y - c.y, fdx = o.x - f.x, fdy = o.y - f.y;
+  const cTo = Math.sign(cdx) || 1, fTo = Math.sign(fdx) || 1, hurt = !!oa && oa.type === 'hitstun';
+  // somebody's swinging at the MIRROR: shield (it shields with him)
+  if (oa && oa.type === 'attack' && oa.phase === 'startup' && f.ground && c.ground && Math.abs(cdx) < 150 && Math.abs(cdy) < 110 && oa.mirSeen !== f) {
+    const left = oa.move.startup * (oa.startupMul || 1) - oa.t;
+    if (left < 0.08) { oa.mirSeen = f; if (Math.random() < lv * 0.8) { clear(); ai.tapBlock = ai.block = true; ai.dir = 0; ai.mirPlan = { kind: 'block', t: 0.16 }; return; } }
+  }
+  if (ai.mirPlan) {                                                        // (seeing the last idea through)
+    const P = ai.mirPlan; P.t -= STEP;
+    if (P.t <= 0) ai.mirPlan = null;
+    else if (P.kind === 'block') { ai.block = true; ai.dir = 0; ai.tapAtk = ai.tapSpc = false; return; }
+    else if (P.kind === 'air') {                                           // up after them: the split kick once the MIRROR's level with them
+      if (!f.ground) {
+        ai.dir = Math.abs(cdx) > 20 ? -cTo : 0; ai.up = ai.down = false; ai.tapAtk = false;
+        if (!c.ground && Math.abs(cdx) < 85 && Math.abs(cdy) < 80 && !atScythe) { clear(); ai.dir = 0; ai.tapSpc = true; ai.mirPlan = null; }
+      }
+      return;
+    }
+  }
+  const cAbs = Math.abs(cdx), fAbs = Math.abs(fdx), between = cTo !== fTo;
+  // the mirror can REACH them: attack with it (the stick's flipped, so he presses the other way)
+  ai.mirT = (ai.mirT || 0) - STEP;
+  if (ai.mirT <= 0) {
+    ai.mirT = (MIRROR_AI.think[level] ?? 0.3) * (0.7 + Math.random() * 0.6);
+    if (Math.random() < lv && free && !c.shielding) {
+      const room = side(f, -cTo);
+      if (f.ground && c.ground && cAbs < MIRROR_AI.side && Math.abs(cdy) < 70 && (fAbs > 110 || between || cAbs < fAbs) && room > 230) {
+        clear(); ai.dir = -cTo;
+        if (cAbs < MIRROR_AI.near || hurt) ai.tapAtk = true;               // side J: the spin kicks (both of them, at once, if they're in between)
+        else { ai.tapSpc = true; ai.holdBtn = 'spc'; ai.hold = 0.12; }     // side K from further off
+        return;
+      }
+      if (f.ground && c.ground && cAbs < 110 && cdy < -70 && cdy > -260 && side(f, -cTo) > 150 && fAbs > 90) {   // above the mirror: up after them
+        clear(); ai.dir = cAbs > 25 ? -cTo : 0; ai.tapJump = true; ai.jumpHold = cdy < -140 ? 0.3 : 0.12; ai.mirPlan = { kind: 'air', t: 0.55 }; return;
+      }
+      if (hurt && fAbs < 150 && Math.abs(fdy) < 80 && f.ground && !atScythe) { clear(); f.face = fTo; ai.dir = fTo; ai.tapAtk = true; return; }   // it knocked them over to HIM: carry on
+    }
+  }
+  if (ai.tapAtk || ai.tapSpc || ai.tapGrab || ai.tapBlock || ai.block || ai.tapJump || !f.ground) return;   // (he's busy fighting them himself)
+  // they're busy with the MIRROR (swinging at it, or open after it): that's his chance - straight in from the other side
+  if (oa && oa.type === 'attack' && cAbs < 170 && fAbs > 100 && side(f, fTo) > 60) { ai.dir = fTo; ai.run = fAbs > 200; return; }
+  // WHERE TO GO: in between = in from both sides. Otherwise he fights them himself (it's no good on its own) - unless it's
+  // already nearly on them and he's miles off
+  if (between) { if (fAbs > 90 && side(f, fTo) > 60) { ai.dir = fTo; ai.run = false; } }
+  else if (cAbs + 250 < fAbs && cAbs > 80 && cAbs < 260 && side(f, -cTo) > 140 && side(c, cTo) > 60) { ai.dir = -cTo; ai.run = false; }
+}
+// KEEPING THE MIRROR ON THE STAGE (the last word on what CPU Colby presses while it's out): nothing that sends it off its
+// side - and if it does go over, he steers it home (stick the other way, jumps, then up K), as long as he's safe himself.
+function aiMirrorSafe(f, ai, o) {
+  if (f.char !== 'COLBY' || f.minion || !f.noScythe || !ai.mirUse || ai.fetchOn) return;
+  const c = mirrorOf(f); if (!c || c !== ai.mirOn || (c.action && ['hitstun', 'grabbed', 'thrown', 'dizzy'].includes(c.action.type))) return;
+  if (!f.ground && (f.x < stageL() || f.x > stageR() || f.y > STAGE.y + 5)) return;
+  if (f.action && f.action.type !== 'land' && f.action.type !== 'run') return;
+  const L = stageL(), R = stageR(), room = (q, d) => d > 0 ? R - q.x : q.x - L;
+  const near = o && o.respawnTimer <= 0 ? Math.hypot(o.x - f.x, o.y - f.y) : 1e9, danger = near < 150 && o.action && o.action.type === 'attack' && o.action.phase !== 'end';
+  const atScythe = scythes.some(q => q.state === 'stuck' && Math.hypot(q.x - f.x, q.y - (f.y - 20)) < SCYTHE_THROW.pickup * 1.3);
+  const way = c.x > (L + R) / 2 ? 1 : -1, out = !c.ground && (c.x < L + 20 || c.x > R - 20 || c.y > STAGE.y + 5);
+  if (out) {                                                              // IT'S GONE OVER: bring it home
+    if (danger) return;
+    const d = way;                                                        // (it has to go -way: he presses the other way, so +way)
+    ai.up = ai.down = ai.block = ai.run = false; ai.tapAtk = ai.tapSpc = ai.tapGrab = ai.tapBlock = ai.tapDown = false; ai.holdBtn = null; ai.tapJump = false;
+    ai.dir = room(f, d) > 70 ? d : 0;
+    if (c.vy > -60 && c.y > STAGE.y - 60) {
+      if (c.airJumps > 0) { if (!(ai.mirJ > 0)) { ai.tapJump = true; ai.jumpHold = 0.25; ai.mirJ = 0.2; } }
+      else if (!c.upSpecialUsed && !c.action) { ai.up = true; ai.tapSpc = true; }
+    }
+    ai.mirJ = Math.max(0, (ai.mirJ || 0) - STEP);
+    return;
+  }
+  ai.mirJ = 0;
+  const m = -ai.dir, gap = m ? room(c, m) : 1e9;                          // (which way it'd go, and how much room it has)
+  if ((ai.tapJump || !c.ground) && gap < 200) ai.dir = 0;
+  if ((ai.tapAtk || ai.tapSpc) && !ai.up) {
+    if (ai.down && ai.tapSpc && room(c, c.face) < 420) ai.tapSpc = false;   // (the Dash Chokeslam)
+    else if (ai.dir && gap < 300) {                                       // a lunge would carry it off: the kick string on the spot instead
+      if (near < 110 && f.ground && !atScythe) { ai.dir = 0; ai.down = false; ai.tapAtk = false; ai.tapSpc = true; ai.holdBtn = null; }
+      else if (!(o && Math.abs(o.x - c.x) < 130 && Math.sign(o.x - c.x) === m && gap > 170)) { ai.tapAtk = ai.tapSpc = false; ai.holdBtn = null; }
+    }
+  }
+  if (ai.run && gap < 260) ai.run = false;
+  if (wideFloor() && gap < 150) ai.dir = 0;
+}
 function aiInput(f, level) {
   const L = AI_LEVELS[level];
   const ai = f.ai || (f.ai = { t: 0, dir: 0, up: false, down: false, block: false,
@@ -27298,6 +27525,7 @@ function aiInput(f, level) {
   aidenLariatReflex(f, ai, level);
   aiFetchWeapon(f, ai);                                       // going to get the thrown weapon: walk / drop / climb to it
   aiUltBall(f, ai, o, level);                                 // ULT BALL mode: go and break the ball
+  aiColby(f, ai, o, level);                                   // Colby: steering his moves, and fighting with his MIRROR
   aiTimeStop(f, ai, o, level);                                // Colby: TIME STOP when it's full - then COMBO them while they're frozen
   aiHailiePortals(f, ai, o, level);                           // Hailie: portals for RECOVERY, AMBUSHES and escapes
   aiSevonOdm(f, ai);                                          // Sevon: ODM hook the ledge to get home
@@ -27398,10 +27626,9 @@ function aiInput(f, level) {
     const lo = wideFloor() ? BLAST.left + 260 : STAGE.x - 40, hi = wideFloor() ? BLAST.right - 260 : STAGE.x + STAGE.w + 40;   // back in (or done on the spot)
     if ((ai.dir < 0 && nx < lo) || (ai.dir > 0 && nx > hi)) ai.dir = (f.x < lo || f.x > hi) ? Math.sign((lo + hi) / 2 - f.x) : 0;
   }
-  if (wideFloor() && ai.dir) {                                    // THE WALK-OFF STAGE: never walk / run / back off out past a KO line
-    const lo = BLAST.left + 320, hi = BLAST.right - 320;
-    if ((ai.dir < 0 && f.x < lo) || (ai.dir > 0 && f.x > hi)) ai.dir = -ai.dir;
-  }
+  aiMirrorSafe(f, ai, o);
+  aiUnstick(f, ai);
+  if (wideFloor()) aiStayIn(f, ai);                               // THE FLAT STAGES: nothing it's decided takes it out past a KO line
   const inp = emptyInput();
   inp.dir = ai.dir; inp.up = ai.up; inp.down = ai.down;
   inp.blockTap = ai.tapBlock;
@@ -27479,7 +27706,7 @@ function aiDecide(f, o, ai, L) {
   // scythe in hand, once he's held it a while he looks for a chance to throw it again.
   const bareFighter = !!CHARACTERS[f.char].bareMoves && !f.minion;
   if (bareFighter) {
-    if (f.noScythe) { if (!ai.bareUntil || ai.bareUntil - time > 10) ai.bareUntil = time + 5 + Math.random() * 5; ai.armedSince = 0; }
+    if (f.noScythe) { if (!ai.bareUntil || ai.bareUntil - time > 30) ai.bareUntil = time + 5 + Math.random() * 5; ai.armedSince = 0; }
     else { ai.bareUntil = 0; if (!ai.armedSince || ai.armedSince > time) ai.armedSince = time; }
   }
   const stayBare = bareFighter && f.noScythe && time < ai.bareUntil && !(adx > 650 && Math.random() < 0.02);
@@ -27743,8 +27970,8 @@ function aiDecide(f, o, ai, L) {
   // 3a) SCYTHE RANGE: characters whose K button is a melee weapon swing from further out
   const scythe = !f.moveset.neutralRanged.fire;
   // COLBY holding the scythe for a while: throw it (side K) to switch to his bare-handed game
-  if (bareFighter && !f.noScythe && f.ground && ai.armedSince && time - ai.armedSince > 6 && adx < 500 && Math.abs(dy) < 60 &&
-      Math.random() < 0.25) {
+  if (bareFighter && !f.noScythe && f.ground && ai.armedSince && time - ai.armedSince > 4 && adx < 500 && Math.abs(dy) < 60 &&
+      f.x + toward * 600 > stageL() + 60 && f.x + toward * 600 < stageR() - 60 && Math.random() < 0.3) {
     ai.dir = toward; ai.tapSpc = true; return;
   }
   // COLBY bare-handed up close: his punch / kick game (J), plus the bare K moves
@@ -27752,7 +27979,8 @@ function aiDecide(f, o, ai, L) {
     const hovering = scythes.some(q => q.owner === f && q.state === 'hover');   // (side K would just call it back)
     const rr = Math.random();
     f.face = toward;
-    if (adx < 80 && rr < 0.45) ai.tapAtk = true;                          // jab -> kick string
+    if (adx < 80 && rr < 0.3 && !scythes.some(q => q.owner === f && q.state === 'stuck' && Math.hypot(q.x - f.x, q.y - (f.y - 20)) < SCYTHE_THROW.pickup)) ai.tapSpc = true;   // K: the kick string (not by the scythe: that picks it up)
+    else if (adx < 80 && rr < 0.45) ai.tapAtk = true;                     // Jajanken
     else if (rr < 0.65) { ai.dir = toward; ai.tapAtk = true; }           // side J (dash kick / straight)
     else if (rr < 0.8) { ai.down = true; ai.tapSpc = true; }             // down K (dash chokeslam)
     else if (rr < 0.9 && !hovering) { ai.dir = toward; ai.tapSpc = true; }   // side K (Annihilator)
@@ -33868,9 +34096,11 @@ function resetUltBall() {
   ultBalls.length = 0; ubTimer = ubRand(ubFreq().next) * 0.55; ubArmed = false; ubDoubleT = 0;
   for (const f of fighterPool) { f.ultBall = false; f.ubSteal = null; f.ubD0 = 0; }
 }
+// where a ball flies: over the stage - on the flat stages (where the floor runs out past the KO lines) over the MIDDLE of it
+const ubL = () => wideFloor() ? STAGE_HOME.x - 150 : STAGE.x, ubR = () => wideFloor() ? STAGE_HOME.x + STAGE_HOME.w + 150 : STAGE.x + STAGE.w;
 const UB_PATHS = ['eight', 'swoop', 'zigzag', 'loops', 'wander'];
 function spawnUltBall() {
-  const sx = STAGE.x + STAGE.w * (0.12 + 0.76 * Math.random()), sy = STAGE.y - 200 - Math.random() * 220;
+  const sx = lerp(ubL(), ubR(), 0.12 + 0.76 * Math.random()), sy = STAGE.y - 200 - Math.random() * 220;
   const B = { id: Math.random(), x: sx, y: sy, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 200, hp: UB.hp, age: 0, flash: 0, hitFx: 0, squash: 0, spin: 0,
               path: UB_PATHS[(Math.random() * UB_PATHS.length) | 0], ph: Math.random() * Math.PI * 2, rate: 0.6 + Math.random() * 0.6,
               ax: 0.3 + Math.random() * 0.2, ay: 90 + Math.random() * 110, cy: STAGE.y - 230 - Math.random() * 110, dir: Math.random() < 0.5 ? -1 : 1,
@@ -33942,7 +34172,7 @@ const ultReadyFor = f => ultBallMode() ? (!!f.ultBall && !f.transformed)
   : (f.transformed ? f.ult > ((f.look && f.look.doubleUlt) ? (f.tfFloor || 0) : 0) : f.ult >= ULT_MAX);
 // where a ball's FLIGHT wants it right now (its own path, picked when it appeared)
 function ubPathTarget(B) {
-  const cx = STAGE.x + STAGE.w / 2, hw = STAGE.w * B.ax, t = B.age * B.rate + B.ph, d = B.dir;
+  const cx = (ubL() + ubR()) / 2, hw = (ubR() - ubL()) * B.ax, t = B.age * B.rate + B.ph, d = B.dir;
   switch (B.path) {
     case 'eight':  return { x: cx + d * Math.sin(t) * hw, y: B.cy + Math.sin(2 * t) * B.ay * 0.6 };
     case 'swoop':  return { x: cx + d * Math.sin(t * 0.7) * hw * 1.3, y: B.cy + Math.cos(t * 1.4) * B.ay };
@@ -33988,7 +34218,7 @@ function updateUltBall(dt) {
     }
     const sp = Math.hypot(B.vx, B.vy); if (sp > UB.maxV) { B.vx *= UB.maxV / sp; B.vy *= UB.maxV / sp; }
     B.x += B.vx * dt; B.y += B.vy * dt;
-    const L = STAGE.x + 60, R = STAGE.x + STAGE.w - 60, Tp = STAGE.y - 470, D = STAGE.y - 70;   // (stays over the stage - not right at the edges)
+    const L = ubL() + 60, R = ubR() - 60, Tp = STAGE.y - 470, D = STAGE.y - 70;   // (stays over the stage - not right at the edges)
     if (B.x < L) { B.x = L; B.vx = Math.abs(B.vx) * 0.8; B.ang = Math.PI - B.ang; }
     if (B.x > R) { B.x = R; B.vx = -Math.abs(B.vx) * 0.8; B.ang = Math.PI - B.ang; }
     if (B.y < Tp) { B.y = Tp; B.vy = Math.abs(B.vy) * 0.8; B.ang = -B.ang; }
@@ -34068,10 +34298,13 @@ const ubOutline = () => { const k = 0.5 + 0.5 * Math.sin(time * 9); return 'rgb(
 //   AGAINST:    they're on top of it (worse: mid-swing), it has them in a combo right now, it's high up out of reach, it's on
 //               high damage, it's by the edge - or someone's HOLDING an ult (fight THEM: a combo takes it)
 //   If THEY'RE the one about to get it: go at them instead.
-// It only ever jumps at a ball it can actually REACH, aimed at where the ball will BE, one go at a time - then it waits a
-// beat, and after a few misses it goes back to fighting. (It used to just hop on the spot underneath it.)
+// It only jumps at a ball it can actually REACH - and then it uses EVERY jump it needs to get up there (each at the top of the
+// one before; by an edge it keeps one to get home), and doesn't swing till it's there. It drops down through floors to one
+// underneath, doesn't give up halfway up, and after a few goes without HITTING it - or too long in one spot - it leaves it a
+// while and fights.
 // COLBALIAS's CLONES go for it when it's near; the ARCADE FINAL BOSS and his clones are FERAL about it - but never off the stage.
-const UB_AI = { jumpCD: [0.9, 1.5], misses: 2, rest: 4, reachUp: 120 };
+const UB_AI = { jumpCD: [0.35, 0.7], misses: 4, rest: 2.5, reachUp: 110, airGap: 0.16, still: 1.6 };
+const airJumpsLeft = f => Math.max(0, f.airJumps + ((f.look && f.look.extraJump) || 0));
 const jumpApex = v => (v * JUMP_SCALE) * (v * JUMP_SCALE) / (2 * GRAVITY);
 function aiUltBall(f, ai, o, level) {
   const off = () => { ai.ubOn = false; ai.ubDeny = null; };
@@ -34086,15 +34319,17 @@ function aiUltBall(f, ai, o, level) {
   const inReach = B => {                                                   // can it get up there? (its jumps, plus an up attack)
     const up = f.y - B.y - 60; if (up < UB_AI.reachUp) return true;
     const one = jumpApex(f.stats.jumpVel), two = jumpApex(f.stats.doubleJumpVel) * 0.85;
-    return up < (f.ground ? one : 0) + (f.airJumps > 0 ? two : 0) + UB_AI.reachUp - 20;
+    return up < (f.ground ? one : 0) + airJumpsLeft(f) * two + UB_AI.reachUp - 20;
   };
   const distTo = (q, B) => Math.hypot(B.x - q.x, B.y - (q.y - 50));
   let B = null, bs = 1e9;
   for (const q of ultBalls) { if (q.age < 0.5 || q.leaving) continue; const v = distTo(f, q) + (inReach(q) ? 0 : 600); if (v < bs) { bs = v; B = q; } }
   if (ai.ubT <= 0) {
+    const going = !f.ground && ai.ubGo && ai.ubOn && B && inReach(B);      // (already on its way up to it: see it through)
     ai.ubT = 0.3 + Math.random() * 0.3; off();
     const L = AI_LEVELS[level] || {}, holder = foes.find(t => t.ultBall && Math.hypot(t.x - f.x, t.y - f.y) < 520);
-    if (holder && !f.minion) ai.ubDeny = holder;                           // someone HAS one: fight them for it
+    if (going && !holder) ai.ubOn = true;
+    else if (holder && !f.minion) ai.ubDeny = holder;                      // someone HAS one: fight them for it
     else if (B) {
       const d = distTo(f, B), can = inReach(B);
       let rival = null, dR = 1e9;
@@ -34110,7 +34345,7 @@ function aiUltBall(f, ai, o, level) {
       if (stunned && near < 220) score -= 1.1;                             // got them in a combo: keep hitting them
       else if (stunned) score += 0.5;                                      // sent them flying: go and get it
       if (f.damage > 120) score -= 0.25;
-      if (Math.min(B.x - STAGE.x, STAGE.x + STAGE.w - B.x) < 130) score -= 0.3;
+      if (Math.min(B.x - stageL(), stageR() - B.x) < 130) score -= 0.3;
       if (ai.ubRest > 0) score -= 1.5;                                     // (missed it a few times: leave it a while)
       score += (Math.random() - 0.5) * (level === 'EASY' ? 1.6 : level === 'NORMAL' ? 1 : level === 'HARD' ? 0.6 : 0.3);
       if (f.minion) ai.ubOn = can && d < (feral ? 750 : 420) && !(ai.ubRest > 0);
@@ -34119,6 +34354,12 @@ function aiUltBall(f, ai, o, level) {
       else if (rival && dR < d * 0.75 && dR < 340) ai.ubDeny = rival;      // THEY'RE about to get it: go at them
     }
   }
+  if (f.ground) ai.ubGo = false;
+  ai.ubB = B; ai.ubAirT = Math.max(0, (ai.ubAirT || 0) - STEP);
+  if (B && (ai.ubHitB !== B || B.hp < ai.ubHp)) { ai.ubMiss = 0; ai.ubStill = 0; }   // (a new ball - or it's getting somewhere)
+  if (B) { ai.ubHitB = B; ai.ubHp = B.hp; }
+  if (!ai.ubOn || !B || Math.abs(f.x - (ai.ubX ?? f.x)) > 70) { ai.ubStill = 0; ai.ubX = f.x; } else ai.ubStill = (ai.ubStill || 0) + STEP;
+  if (ai.ubOn && (ai.ubStill > UB_AI.still || ai.ubMiss > UB_AI.misses) && f.ground) { ai.ubStill = 0; ai.ubMiss = 0; ai.ubRest = UB_AI.rest; ai.ubOn = false; }   // (not getting anywhere)
   if (!free) return;
   if (ai.ubDeny && !ai.ubOn) {                                             // KEEP THEM OFF IT / TAKE IT BACK: get right on top of them (the normal fighting does the rest)
     const t = ai.ubDeny; if (!fighters.includes(t) || t.respawnTimer > 0) { ai.ubDeny = null; return; }
@@ -34127,26 +34368,38 @@ function aiUltBall(f, ai, o, level) {
   }
   if (!ai.ubOn || !B) return;
   // RISKY? (in the air near an edge, or on high damage in the air) - let it go: never worth a stock
-  const edge = Math.min(B.x - STAGE.x, STAGE.x + STAGE.w - B.x), myEdge = Math.min(f.x - STAGE.x, STAGE.x + STAGE.w - f.x);
-  if (!f.ground && (edge < 130 || myEdge < 110 || (f.damage > 120 && !feral))) return;
+  const edge = Math.min(B.x - stageL(), stageR() - B.x), myEdge = Math.min(f.x - stageL(), stageR() - f.x);
+  if (!f.ground && (edge < 40 || myEdge < 80)) return;
+  const bare = f.char === 'COLBY' && f.noScythe;                           // (bare-handed Colby's J / up J are the Jajanken stance and the Thunder Bolt: both just stop him there)
+  const hx = B.x + B.vx * 0.1 - (f.x + f.vx * 0.1), hy = B.y + B.vy * 0.1 - (f.y - 60 + (f.ground ? 0 : f.vy * 0.1));   // (as the hit comes out)
   const up0 = f.y - 60 - B.y, lead = clamp(up0 / 900, 0.08, 0.4);          // (the higher it is, the further ahead it aims)
   const dx = B.x + B.vx * lead - f.x, dy = B.y + B.vy * lead - (f.y - 60), toward = Math.sign(dx) || f.face;
-  ai.up = false; ai.down = false; ai.block = false; ai.tapJump = false;
-  if (Math.abs(dx) < 120 && Math.abs(dy) < 105) {                          // in reach: HIT IT
-    f.face = toward; ai.dir = Math.abs(dx) > 45 ? toward : 0; ai.up = dy < -45; ai.tapAtk = true;
-    ai.ubMiss = 0; return;
+  ai.up = false; ai.down = false; ai.block = false; ai.tapJump = ai.tapAtk = ai.tapSpc = ai.tapGrab = false;
+  if (Math.abs(hx) < (bare ? 85 : 105) && hy > (bare ? -60 : f.ground ? -85 : -95) && hy < 85) {   // in reach: HIT IT
+    const way = Math.sign(hx) || f.face, byScythe = bare && scythes.some(q => q.state === 'stuck' && Math.hypot(q.x - f.x, q.y - (f.y - 20)) < SCYTHE_THROW.pickup);
+    if (f.ground) f.face = way;
+    ai.ubMiss = (ai.ubMiss || 0) + 0.5;
+    if (bare) { if (f.ground || byScythe) { ai.dir = way; ai.tapAtk = true; } else { ai.dir = 0; ai.tapSpc = true; } }   // (the flying spin kicks / the split kick)
+    else { ai.dir = Math.abs(hx) > 45 && hy > -45 ? way : 0; ai.up = hy < -45; ai.tapAtk = true; }
+    return;
   }
-  ai.dir = Math.abs(dx) > 40 ? toward : 0;
+  ai.dir = Math.abs(dx) > 30 ? toward : 0;
   if (f.ground && Math.abs(dx) > 300) ai.run = true;                   // (sprints after it)
-  if (dy > -90) return;                                                    // (level with it: just run it down)
-  if (!inReach(B)) { ai.ubOn = false; return; }                            // it's climbed out of reach: back to the fight
+  if (dy > 95 && Math.abs(dx) < 170) {                                     // it's UNDERNEATH: down to it (through the floor, or just falling faster)
+    if (f.ground && f.onPlatform && !f.onPlatform.solid) { ai.down = true; ai.tapDown = true; }
+    else if (!f.ground && f.vy > 0) ai.down = true;
+    return;
+  }
+  if (dy > -80) return;                                                    // (level with it: just run it down)
+  if (!inReach(B)) { if (f.ground) ai.ubOn = false; return; }              // it's climbed out of reach: back to the fight
   if (f.ground) {
-    if (ai.ubJumpT > 0 || Math.abs(dx) > 130) return;                      // (lined up under where it's going, and not straight after the last go)
+    if (ai.ubJumpT > 0 || Math.abs(dx) > 190) return;                      // (near enough under where it's going, and not straight after the last go)
     ai.ubJumpT = UB_AI.jumpCD[0] + Math.random() * (UB_AI.jumpCD[1] - UB_AI.jumpCD[0]);
-    ai.tapJump = true; ai.jumpHold = 0.3;
-    if ((ai.ubMiss = (ai.ubMiss || 0) + 1) > UB_AI.misses) { ai.ubMiss = 0; ai.ubRest = UB_AI.rest; ai.ubOn = false; }
-  } else if (f.vy > -60 && f.vy < 260 && f.airJumps > 0 && Math.abs(dx) < 150 && !ai.ubAir) { ai.ubAir = true; ai.tapJump = true; ai.jumpHold = 0.3; }   // (ONE double jump, at the top of the first)
-  if (f.ground) ai.ubAir = false;
+    ai.tapJump = true; ai.jumpHold = 0.3; ai.ubGo = true; ai.ubAirT = UB_AI.airGap;
+    ai.ubMiss = (ai.ubMiss || 0) + 1;
+  } else if (ai.ubAirT <= 0 && f.vy > -170 && Math.abs(dx) < 300 && airJumpsLeft(f) > (myEdge < 240 && !stageDef.pit ? 1 : 0)) {   // STILL above: the DOUBLE jump (and the next one...), at the top of the last
+    ai.ubAirT = UB_AI.airGap; ai.ubGo = true; ai.tapJump = true; ai.jumpHold = 0.3;
+  }
 }
 function startMatch() {
   if (!netRulesNext) turbo = rulesFor && !sandbox && !(arcade && arcade.active) && !(hb && hb.active) ? !!curRules().turbo : savedTurbo();   // (TURBO: this preset's - online sets its own)
@@ -34167,7 +34420,7 @@ function startMatch() {
     Object.assign(f, { ultBuf: 0, atkBuf: 0, spcBuf: 0, jumpBuf: 0, grabBuf: 0, dodgeBuf: 0, dirBuf: 0, tauntBuf: 0, flyBuf: 0,
                        atkTapT: 9, spcTapT: 9, jumpTapT: 9, ultPower: 1, ultNerfT: 0, cFlick: null, lastInp: null, stompCD: 0,
                        comboTimer: 0, comboKey: null, opening: 0, squat: 0, flip: 0, slide: 0,
-                       riseTop: 0, circle: null, drawZ: 0, repPaidAt: -9, odmPaid: false, sRounds: undefined, sniperN: 0, odm: null, odmHook: null, odmLedge: null, shipSong: null, tfUsedStock: false, bossSwapUsed: false });
+                       riseTop: 0, circle: null, drawZ: 0, repPaidAt: -9, odmPaid: false, sRounds: undefined, sniperN: 0, wfFlung: false, wfFree: 0, wfX: undefined, asPending: false, odm: null, odmHook: null, odmLedge: null, shipSong: null, tfUsedStock: false, bossSwapUsed: false });
     delete f.ai; delete f.odmGas;
   }
   applyStage(gameOptions.stage >= 0 ? gameOptions.stage : (voteStage ?? 0)); voteStage = null;   // (VOTE: the stage that won the vote)
@@ -34964,7 +35217,7 @@ const COLBY_SECTIONS = {
     ['SIDE J, J, J', 'Flying Spin Kicks', 'Three flying spinning kicks, each one carrying him forward off his feet. Press J again for the next - the third sends them flying.'],
     ['UP J', 'Thunder Bolt / Thunder Headbutt', 'A ball of lightning shot straight up - he is HELD where he fired it while he STEERS it with the stick. Steer it back into HIMSELF and it fires him off as a massive flying headbutt the way it was going (his recovery too). J or block lets it go.'],
     ['DOWN J', 'Inferno Axe Kick', 'A blazing axe kick.'],
-    ['RUN + J', 'Superman Punch', 'Leaps into a flying punch.'],
+    ['RUN + J', 'Stormfire Kick', 'Off the run: a flying kick that skims low along the floor, fire and lightning streaming off his heel. Strongest as it starts.'],
     ['AIR J / FWD / BACK / UP / DOWN', 'Split Kick Spin / Air Dash Kick / Back Spin Kick / Dragon Bicycle / Meteor Punch', 'His bare-handed airs - Meteor Punch spikes.'],
     ['SIDE K', 'Annihilator', 'A charged rush punch - hold K to wind it up. Charging (any bare-handed punch) adds damage, not knockback.'],
     ['UP K', 'Rising Uppercut', 'His bare-handed recovery.'],
@@ -35254,7 +35507,7 @@ const MOVESETS = {
     { title: 'MORALE + ULTIMATES (I)', rows: [
       ['TAUNT (UP)', 'For the Emperor!', 'Fills a third of his MORALE meter. (It also builds from the damage he DEALS - not from damage he takes.)'],
       ['I (FULL METER)', 'WARLORD', 'Transforms: more damage and knockback, and NEUTRAL K becomes the .50 CAL - with ANY loadout. All his melee moves, grabs and K moves still work - but he cannot hold up a shield. The .50 CAL: a red laser sight while he lines it up, then a blisteringly fast round that stops in the first person it hits, and hits like a truck. 4 rounds then a reload. Blockable - but two rounds BREAK a shield, and a perfect block sends it straight back at him.'],
-      ['DOWN + I (TRANSFORMED)', 'Air Support', 'He calls it in on the vox: a HUGE armoured gunship roars across the stage and drops a NUKE on the middle of it - a blast that swallows most of the stage and launches everyone in it (hardest at ground zero). Anyone the hull runs into is pinned to its nose, dragged along and flung off the far side.'],
+      ['DOWN + I (TRANSFORMED)', 'Air Support', 'Nothing can interrupt the call (hits still do damage). He calls it in on the vox: a HUGE armoured gunship roars across the stage and drops a NUKE on the middle of it - a blast that swallows most of the stage and launches everyone in it (hardest at ground zero). Anyone the hull runs into is pinned to its nose, dragged along and flung off the far side.'],
       ['I OR SIDE + I (TRANSFORMED)', 'One Punch', 'A close-up: his eyes light up... and he is ENORMOUS behind them.'],
       ['COMEBACK (KNOCKED OUT ON HIS LAST STOCK, FULL METER)', 'The Sun - Comeback', '"Who decided that?" - he is back in the middle of the stage and casts THE SUN - it launches with INSANE force.'] ] },
     { title: 'WHAT MAKES HIM UNIQUE', notes: [
