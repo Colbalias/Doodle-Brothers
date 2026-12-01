@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.100",
+    "version":  "0.7.101",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "423a2a2799c9f9d99fb52b276d7143c3ad31423b9dc1f50811a126238285b1c2",
-                                     "size":  2859703
+                                     "hash":  "3a15ef644920f1a18a5bcf03c195e15b9f87a4afe59db204423cea770980cae0",
+                                     "size":  2863542
                                  },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",

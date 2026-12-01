@@ -8303,7 +8303,7 @@ COLTEN_MOVES.sniper = { name: '.50 Cal', startup: 0.24, active: 0.04, endlag: 0.
     const sc = (f.look && f.look.scale) || 1, F = f.face;
     // a real round: VERY fast, but it travels - line it up, and they can still react (block it, parry it, dodge it)
     spawnShot(f, { x: 110 * sc, y: -80 * sc, vx: SNIPER50.speed, vy: 0, r: 8, ...SNIPER50.hit, life: 1.4, kind: 'bolt', pierce: false }, mult);   // (stops in the FIRST person it hits)
-    const b = projectiles[projectiles.length - 1]; b.color = '#fff3a8'; b.cBolt = true; b.trailLen = 14; b.shieldDmg = SNIPER50.shieldDmg; b.cFifty = true;
+    const b = projectiles[projectiles.length - 1]; b.color = '#fff3a8'; b.cBolt = true; b.trailLen = 14; b.shieldDmg = SNIPER50.shieldDmg; b.cFifty = true; b.shotId = a && a.shotId;
     b.breech = 126 * sc;                                            // (its first step also checks the length of the BARREL, back to just behind his chest)
     const x0 = f.x + F * 110 * sc, y = f.y - 80 * sc;
     burst(x0, y, ['#ffffff', '#ffd23f', '#ff8a1a'], 14, F > 0 ? 0 : Math.PI, 0.45, 520, { grav: 0 }); ring(x0, y);
@@ -8313,6 +8313,7 @@ COLTEN_MOVES.sniper = { name: '.50 Cal', startup: 0.24, active: 0.04, endlag: 0.
   },
   step(f, a) {
     if (f.sRounds === undefined) f.sRounds = SNIPER50.rounds;
+    if (a.shotId === undefined) a.shotId = (f.sniperN = (f.sniperN || 0) + 1) * 16 + (f.slot || 0) + 1;
     if (a.phase === 'startup' && f.sRounds <= 0) { f.action = { type: 'cReload', t: 0, sniper: true }; return true; }
     if (a.reloadNext && a.phase === 'end' && a.t >= 0.1) { f.action = { type: 'cReload', t: 0, sniper: true }; return true; }
     return false;
@@ -9005,7 +9006,7 @@ function coltenAxeMoves() {                                          // (his kit
 // THE HAND FLAMER (gun slot): HOLD K for a stream of fire, like a flamethrower. Anyone in it is CAUGHT - held, burning,
 // a little damage every tick - but the flame gets SHORTER and shorter as the tank runs down, and when it's empty he has to
 // stop and RELOAD. (Let go and the tank keeps what's left.)
-const FLAMER = { fuel: 2.2, reload: 1.3, tick: 0.09, range: [80, 310], hit: { dmg: 1.3, base: 28, growth: 0, angle: 35, noStop: true } };
+const FLAMER = { fuel: 2.2, reload: 1.3, tick: 0.09, stun: 0.45, range: [80, 310], hit: { dmg: 1.3, base: 28, growth: 0, angle: 35, noStop: true } };
 COLTEN_MOVES.flamer = { name: 'Hand Flamer', startup: 0.08, active: 99, endlag: 0.16, landLag: 0.08, bolter: true, flamer: true,
   wind: { ...COLTEN_MOVES.neutralRanged.wind, armB: [1.36, 0.02] }, strike: { ...COLTEN_MOVES.neutralRanged.wind, armB: [1.36, 0.02] },   // (held LOWER - from the hip)
   step(f, a, dt, inp) {
@@ -9045,7 +9046,7 @@ COLTEN_MOVES.flamer = { name: 'Hand Flamer', startup: 0.08, active: 99, endlag: 
         applyHit(t, FLAMER.hit, F, powerOf(f), t.x, y0, { fighter: f });
         if (!t.flHold || t.flHold.by !== f || time - t.flHold.at > 0.3) t.flHold = { by: f, x: t.x, y: t.y };   // (where the flame first CAUGHT them...)
         t.flHold.at = time;
-        if (t.action && t.action.type === 'hitstun') { t.action.dur = Math.max(t.action.dur, t.action.t + FLAMER.tick + 0.16); t.action.locked = true; t.x = t.flHold.x; t.y = t.flHold.y; t.vx = 0; t.vy = 0; }   // (...is where they STAY while it burns them)
+        if (t.action && t.action.type === 'hitstun') { t.action.dur = Math.max(t.action.dur, t.action.t + FLAMER.stun); t.action.locked = true; t.x = t.flHold.x; t.y = t.flHold.y; t.vx = 0; t.vy = 0; }   // (...is where they STAY while it burns them)
         fkEmit(t.x + (Math.random() - 0.5) * 20, t.y - 30 - Math.random() * 60, (Math.random() - 0.5) * 40, -120, 6 * sc, 0.2);
       }
     }
@@ -9055,8 +9056,8 @@ COLTEN_MOVES.flamer = { name: 'Hand Flamer', startup: 0.08, active: 99, endlag: 
 // and harder it hits. Every shot costs ENERGY (the blue bar): a full charge 25%, a quick one much less. Empty = RELOAD. But
 // hold it PAST full and it starts to overheat (red, venting)... hold it too long and it BLOWS UP IN HIS HAND: 25% to HIM.
 const PLASMA = { energy: 100, full: 25, min: 6, charge: 0.9, overheat: 0.7, selfDmg: 25, reload: 1.5, rest: 1, regen: 14,   // (leave it alone for rest seconds and it gets regen energy back a second - but run it EMPTY and he has to reload)
-                 speed: 900, stun: 1.5,
-                 low: { dmg: 4, base: 200, growth: 2 }, high: { dmg: 15, base: 520, growth: 6.6 } };
+                 speed: 900, stun: 1.5, stunKeep: 0.5,   // (stunKeep: how much of the launch a FULL charge keeps through its stun - other stuns keep 0.15)
+                 low: { dmg: 4, base: 200, growth: 2 }, high: { dmg: 15, base: 600, growth: 7.6 } };
 COLTEN_MOVES.plasma = { name: 'Plasma Pistol', startup: 0.06, active: 99, endlag: 0.2, landLag: 0.1, bolter: true, plasma: true,
   wind: COLTEN_MOVES.neutralRanged.wind, strike: COLTEN_MOVES.neutralRanged.strike,
   step(f, a, dt, inp) {
@@ -9091,7 +9092,7 @@ COLTEN_MOVES.plasma = { name: 'Plasma Pistol', startup: 0.06, active: 99, endlag
     const L = PLASMA.low, H = PLASMA.high;
     spawnShot(f, { x: 64 * sc, y: -86 * sc, vx: PLASMA.speed, vy: 0, r: 9 + 15 * k, dmg: lerp(L.dmg, H.dmg, k), base: lerp(L.base, H.base, k), growth: lerp(L.growth, H.growth, k), angle: 30, life: 1.4 }, 1);
     const b = projectiles[projectiles.length - 1]; b.color = '#4fc8ff'; b.plasma = true; b.trailLen = 10;
-    if (k >= 0.98) { b.stun = PLASMA.stun; b.stunColor = '#7fe0ff'; }   // (a FULL charge: they're STUNNED where they stand)
+    if (k >= 0.98) { b.stun = PLASMA.stun; b.stunKeep = PLASMA.stunKeep; b.stunColor = '#7fe0ff'; }   // (a FULL charge: they're knocked back AND stunned)
     burst(mx, my, ['#ffffff', '#7fe0ff', '#2a8cff'], 8 + Math.round(14 * k), F > 0 ? 0 : Math.PI, 0.5, 420, { grav: 0 });
     f.vx -= F * (80 + 220 * k); shake = Math.max(shake, 4 + 8 * k); f.muzzleT = 0.08; sfx.beam ? sfx.beam(0.4 + 0.4 * k) : sfx.whoosh(true);
     f.plCharge = 0; f.plHot = 0;
@@ -24770,8 +24771,10 @@ function updateProjectiles(dt, only = null) {
             if (s.owner && s.owner.look && s.owner.look.timeStop && !frozen0) s.owner.timeMeter = Math.min(100, (s.owner.timeMeter || 0) + TIME_STOP.gain);   // (Colby's shots fill his TIME meter too)
             // STUN (Colbalias's Hell Missile): frozen in place for a moment
             if (s.stun && !(s.owner && s.owner.minion) && t.action && t.action.type === 'hitstun' && !t.action.crit) {   // (a CLONE's never stuns)
+              if (s.stunKeep) t.action.offDur = t.action.dur;         // (it sends them flying: knocked OFF the stage, only the normal hitstun counts - see stepAction)
               t.action.dur = Math.max(t.action.dur, s.stun); t.action.locked = true;   // (locked: landing doesn't end it)
-              t.vx *= 0.15; t.vy = Math.min(t.vy, 0) * 0.15;
+              const keep = s.stunKeep ?? 0.15;
+              t.vx *= keep; t.vy = Math.min(t.vy, 0) * keep;
               painTexts.push({ x: t.x, y: t.y - 130, t: 0.5, max: 0.5, text: 'STUNNED', big: false });
               for (let k = 0; k < 4; k++) bolt(t.x, t.y - 50, Math.random() * Math.PI * 2, 40, 0.12, s.stunColor || '#ff2a2a');
             }
@@ -25558,6 +25561,8 @@ function stepAction(f, inp, dt) {
     const ba = a.by && a.by.action, R = ba && ba.rc;
     if (!R || R.v !== f || R.phase !== 'impale' || a.by.respawnTimer > 0) { a.impaled = false; a.locked = false; a.dur = Math.min(a.dur, a.t + 0.2); }
   }
+  // the PLASMA PISTOL's full charge knocked them OFF the stage: the stun wears off so they can try to get back
+  if (a.type === 'hitstun' && a.offDur && !f.ground && a.t >= a.offDur && (f.x < stageL() || f.x > stageR())) { a.dur = Math.min(a.dur, a.t + 0.1); a.locked = false; a.offDur = 0; }
   if (a.type === 'clash') return stepClash(f, a, dt, inp);
   if (a.type === 'beamClash') return stepBeamClash(f, a, dt, inp);   // (a BEAM CLASH: frozen pushing, power bar duel)
   // Captain Heel: ULT while holding someone (any grab / throw) = DEAD MAN'S DECK MATCH. Works transformed (any meter
@@ -27204,6 +27209,41 @@ function aiAvoidPortals(f, inp, ai, level) {
   } else if (nd < H_PORTAL.r + 30 && !above) inp.dir = away;                                      // in its way: step / drift off it
   inp.runHeld = false;
 }
+// COLTEN'S .50 CAL: every frame (the round is far too fast for the CPU's normal "something's close" check). It reads the LASER
+// while he lines it up, then the round itself, works out when it arrives and whether it'd hit - and gets out of its line:
+//   ground: DUCK under it (free) if it's high enough, otherwise a spot dodge right as it arrives
+//   air: a Z VANISH right as it arrives; none left = a jump out of the line
+// and it won't jump up into one that's going to miss. (react: how often each level does it / how long it takes to notice.)
+const AI_SNIPER = { react: { EASY: 0.5, NORMAL: 0.8, HARD: 0.93, MASTER: 0.98 }, late: { EASY: 0.12, NORMAL: 0.07, HARD: 0.03, MASTER: 0.01 } };
+function aiSniper(f, ai, level) {
+  let eta = 9, line = 0, id = 0;
+  const see = (t, y, key) => { if (t > -0.02 && t < eta) { eta = t; line = y; id = key; } };
+  for (const q of projectiles) if (q.cFifty && q.owner !== f && !allies(q.owner, f) && (f.x - q.x) * q.vx > 0) see((Math.abs(f.x - q.x) - f.w / 2) / Math.abs(q.vx), q.y, q.shotId || 1);
+  for (const c of fighters) {
+    const a = c.action;
+    if (c === f || allies(c, f) || !a || a.type !== 'attack' || a.move !== COLTEN_MOVES.sniper || a.phase !== 'startup' || (f.x - c.x) * c.face <= 0) continue;
+    const sc = (c.look && c.look.scale) || 1, left = (a.move.startup * (a.startupMul || 1) - a.t) / tfStats(c).speed;
+    see(Math.max(0, left) + Math.max(0, Math.abs(f.x - c.x) - 110 * sc) / SNIPER50.speed, c.y - 80 * sc + (c.ground ? 0 : c.vy * left), a.shotId || 1);
+  }
+  if (eta > 1) { ai.snFor = 0; return; }
+  if (ai.snFor !== id) { ai.snFor = id; ai.snOk = Math.random() < (AI_SNIPER.react[level] ?? 1); ai.snWait = AI_SNIPER.late[level] || 0; }
+  ai.snWait -= STEP;
+  if (!ai.snOk || ai.snWait > 0) return;
+  // where they'll be when it gets here
+  const t = Math.max(0, eta), y = f.ground ? f.y : Math.min(f.y + f.vy * t + GRAVITY * t * t / 2, f.x > STAGE.x && f.x < STAGE.x + STAGE.w && f.y <= STAGE.y ? STAGE.y : 1e9);
+  const hits = (feet, h) => line > feet - h - 16 && line < feet + 16;
+  if (!hits(y, f.h)) { if (f.ground && line < f.y) ai.tapJump = false; return; }        // (it's going to miss: don't jump up into it)
+  if (f.action && f.action.type !== 'land') { ai.holdBtn = null; return; }              // (mid-move: let go of any charge)
+  ai.tapAtk = ai.tapSpc = ai.tapGrab = ai.tapUlt = ai.tapJump = ai.tapBlock = ai.block = ai.run = false;
+  ai.tapTaunt = 0; ai.holdBtn = null; ai.up = false;
+  if (f.ground) {
+    ai.dir = 0;
+    if (!hits(f.y, f.h * CROUCH_HEIGHT)) ai.down = true;                                // DUCK
+    else if (eta < 0.085) { ai.tapBlock = true; ai.down = true; }                       // SPOT DODGE, as it arrives
+  } else if (canAirDodge(f)) {
+    ai.down = false; if (eta < 0.085) { ai.tapBlock = true; ai.dir = 0; }               // Z VANISH, as it arrives
+  } else { ai.down = false; if (f.airJumps > 0) { ai.tapJump = true; ai.jumpHold = 0.3; } }
+}
 function aiInput(f, level) {
   const L = AI_LEVELS[level];
   const ai = f.ai || (f.ai = { t: 0, dir: 0, up: false, down: false, block: false,
@@ -27350,6 +27390,7 @@ function aiInput(f, level) {
   }
   // Aiden's CPU sometimes goes for the 360 command grab instead of a plain grab (counts as having spun the stick)
   if (ai.tapGrab && f.look && f.look.spd && Math.random() < 0.35) f.circle = { l: time, r: time, u: time, d: time };
+  if (!f.minion) aiSniper(f, ai, level);                          // COLTEN's .50 CAL: not getting hit by it comes before anything else
   if (ai.tapBlock && ai.dir && !ai.getOut) {                      // (not UNDER the stage: there, OUT is the way home - this used to stop it dead)   NEVER DODGE YOURSELF OFF THE MAP: a roll / Z vanish that would carry
     const reach = f.ground ? 220 : 330, nx = f.x + ai.dir * reach;   // them past the edge (or, on the walk-off stage, toward a KO line) is turned
     const lo = wideFloor() ? BLAST.left + 260 : STAGE.x - 40, hi = wideFloor() ? BLAST.right - 260 : STAGE.x + STAGE.w + 40;   // back in (or done on the spot)
@@ -34124,7 +34165,7 @@ function startMatch() {
     Object.assign(f, { ultBuf: 0, atkBuf: 0, spcBuf: 0, jumpBuf: 0, grabBuf: 0, dodgeBuf: 0, dirBuf: 0, tauntBuf: 0, flyBuf: 0,
                        atkTapT: 9, spcTapT: 9, jumpTapT: 9, ultPower: 1, ultNerfT: 0, cFlick: null, lastInp: null, stompCD: 0,
                        comboTimer: 0, comboKey: null, opening: 0, squat: 0, flip: 0, slide: 0,
-                       riseTop: 0, circle: null, drawZ: 0, repPaidAt: -9, odmPaid: false, sRounds: undefined, odm: null, odmHook: null, odmLedge: null, shipSong: null, tfUsedStock: false, bossSwapUsed: false });
+                       riseTop: 0, circle: null, drawZ: 0, repPaidAt: -9, odmPaid: false, sRounds: undefined, sniperN: 0, odm: null, odmHook: null, odmLedge: null, shipSong: null, tfUsedStock: false, bossSwapUsed: false });
     delete f.ai; delete f.odmGas;
   }
   applyStage(gameOptions.stage >= 0 ? gameOptions.stage : (voteStage ?? 0)); voteStage = null;   // (VOTE: the stage that won the vote)
@@ -34344,7 +34385,6 @@ function drawSelect() {
         text(label, r.x + 10, r.y + 20, 9, hov(r) ? '#0e0c0c' : '#ffffff', 'left', false);
         text(on ? 'ON' : 'OFF', r.x + r.w - 10, r.y + 20, 10, on ? '#7be08a' : '#d63a2a', 'right', false);
       }
-      text('STAGE = PICKED ON THE NEXT SCREEN', P.x + 16, P.y + (netRoom() ? 210 : 180), 6, '#806b5a', 'left', false);
       if (netRoom()) {                                         // ONLINE ROOM: the NETCODE switch (the host's choice)
         const r = GO_NET, on = gameOptions.netcode !== 'DELAY', h2 = !netGuest() && hov(r);
         if (h2) { sctx.fillStyle = '#ffffff'; sctx.fillRect(r.x, r.y - 2, r.w, r.h + 2); }
@@ -34354,7 +34394,7 @@ function drawSelect() {
         if (h3) { sctx.fillStyle = '#ffffff'; sctx.fillRect(rr.x, rr.y - 2, rr.w, rr.h + 2); }
         text('RULES', rr.x + 4, rr.y + 10, 7, h3 ? '#0e0c0c' : '#b4b4bb', 'left', false);
         text(rulesLabel(R) + (netGuest() ? '' : ' >'), rr.x + rr.w - 4, rr.y + 10, 7, h3 ? '#0e0c0c' : R.mode === 'ultball' ? '#c77dff' : '#ffd23f', 'right', false);
-      } else text('FREE = UNLIMITED LIVES  -  HOLD < > = FAST', P.x + 16, P.y + 198, 6, '#806b5a', 'left', false);
+      } else text('FREE = UNLIMITED LIVES  -  HOLD < > = FAST', P.x + 16, P.y + 182, 6, '#806b5a', 'left', false);
     }
     // Controls button
     const hoverC = players.some(p => localHuman(p) && inRect(p.cur, CONTROLS_BTN));
@@ -35196,7 +35236,7 @@ const MOVESETS = {
       ['AIR DOWN J', 'Impaler', 'Driven straight down beneath him - spikes.'] ] },
     { title: 'K', rows: [
       ['K, K, K...', 'Bolter', 'A bolt for every press - mash it to fire fast. EIGHT rounds; empty the magazine and he stops to RELOAD.'],
-      ['K (HOLD, LET GO) - PLASMA', 'Plasma Pistol (loadout)', 'Pick it for his GUN slot. Hold K to charge a blue plasma ball, let go to fire - bigger and harder the longer the charge (a FULL charge stuns them for 1.5s). Costs ENERGY (the blue bar): a full charge 25%, less for a quick one. Leave it alone for a second and it RECHARGES by itself - but run it empty and he has to reload. Hold it PAST full and it OVERHEATS: it blows up in his hand for 25%.'],
+      ['K (HOLD, LET GO) - PLASMA', 'Plasma Pistol (loadout)', 'Pick it for his GUN slot. Hold K to charge a blue plasma ball, let go to fire - bigger and harder the longer the charge (a FULL charge knocks them back AND stuns them for 1.5s - less if it knocks them off the stage). Costs ENERGY (the blue bar): a full charge 25%, less for a quick one. Leave it alone for a second and it RECHARGES by itself - but run it empty and he has to reload. Hold it PAST full and it OVERHEATS: it blows up in his hand for 25%.'],
       ['K (HOLD) - HAND FLAMER', 'Hand Flamer (loadout)', 'Pick it for his GUN slot on the character select screen. Hold K for a stream of fire: anyone in it is caught and burning. The flame gets shorter as the tank empties - then he has to reload.'],
       ['SIDE K, K, K, K', 'Cross Slash', 'A cut for every press: each one STUNS them for a moment, and the 4th hits far harder. Press quickly: if you are slow, they can get out of the way.'],
       ['DOWN K', 'Morale / Warlord\'s Quake', 'With a FULL MORALE meter: sets it off - for 10 seconds every move carries him further forward, hits a bit harder, and his up K climbs much higher. Otherwise: the chainsword plunged into the ground, the floor erupting both sides.'],
