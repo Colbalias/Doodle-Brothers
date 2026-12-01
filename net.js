@@ -93,10 +93,11 @@
   function simHash() {
     let s = '' + time.toFixed(4) + '|' + simRngState();
     for (const f of fighters) {
-      s += '|' + [f.x, f.y, f.vx, f.vy, f.damage, f.stocks, f.ult, f.face, f.action ? f.action.type : '-']
+      s += '|' + [f.x, f.y, f.vx, f.vy, f.damage, f.stocks, f.ult, f.face, f.action ? f.action.type : '-', f.char === 'COLTEN' ? f.colMelee + '/' + f.colGun : '']
         .map(v => typeof v === 'number' ? (isFinite(v) ? v.toFixed(3) : String(v)) : v).join(',');
     }
-    s += '|' + projectiles.length;
+    for (const f of fighters) s += f.ultBall ? 'U' : '-';
+    s += '|' + projectiles.length + '|' + ubTimer.toFixed(3) + '|' + ultBalls.map(B => B.x.toFixed(2) + ',' + B.hp.toFixed(2)).join(';') + '|' + cShips.length;
     let h = 5381;
     for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
     return h;
@@ -105,7 +106,7 @@
 
   // ---------- the room: 8 seats ----------
   // slot = { kind: 'human' | 'cpu' | 'empty', owner (which computer: 0 = host), name, char, team, level, build, ping }
-  const emptySlot = i => ({ kind: 'empty', owner: null, name: 'P' + (i + 1), char: null, alt: 0, team: i % 4, level: 'AI NORMAL', build: null, ping: 0 });
+  const emptySlot = i => ({ kind: 'empty', owner: null, name: 'P' + (i + 1), char: null, alt: 0, melee: null, gun: null, team: i % 4, level: 'AI NORMAL', build: null, ping: 0 });   // (melee / gun: COLTEN's loadout)
   function newState(role) {
     return {
       role, mid: role === 'host' ? 0 : -1, me: role === 'host' ? 0 : -1, inRoom: false,
@@ -263,6 +264,7 @@
       case 'pick':
         if (N.active || !owned(m.p)) break;
         N.slots[m.p].char = ROSTER.includes(m.char) ? m.char : null; N.slots[m.p].alt = m.alt ? 1 : 0;
+        Object.assign(N.slots[m.p], roomKit(m));        // (COLTEN's loadout - only ever real weapons)
         if ([0, 1, 2, 3].includes(m.team)) N.slots[m.p].team = m.team;
         roomChanged(); broadcastRoster(); break;
       case 'in': {                                        // a guest's presses: keep them, and pass them on to everyone else
@@ -400,11 +402,11 @@
       }
       p.mineSeat = false;
       if (s.kind === 'human') {
-        Object.assign(p, { remote: true, cpu: false, off: false, dev: null, char: s.char, alt: s.alt || 0, team: s.team, name: s.name, carry: i });
+        Object.assign(p, { remote: true, cpu: false, off: false, dev: null, char: s.char, alt: s.alt || 0, ...roomKit(s), team: s.team, name: s.name, carry: i });
       } else if (N.role === 'host') {
-        if (p.remote) Object.assign(p, { remote: false, cpu: true, off: s.kind === 'empty', dev: null, char: s.char, alt: s.alt || 0, name: 'P' + (i + 1), carry: i });
+        if (p.remote) Object.assign(p, { remote: false, cpu: true, off: s.kind === 'empty', dev: null, char: s.char, alt: s.alt || 0, ...roomKit(s), name: 'P' + (i + 1), carry: i });
       } else {
-        Object.assign(p, { remote: false, cpu: true, off: s.kind === 'empty', dev: null, char: s.char, alt: s.alt || 0, team: s.team, level: s.level,
+        Object.assign(p, { remote: false, cpu: true, off: s.kind === 'empty', dev: null, char: s.char, alt: s.alt || 0, ...roomKit(s), team: s.team, level: s.level,
                            name: s.kind === 'cpu' ? 'CPU' : 'P' + (i + 1), carry: i });
       }
     });
@@ -426,11 +428,11 @@
         const s = N.slots[i];
         if (s.kind === 'human' && s.owner !== 0) return;  // a guest's seat: theirs to change
         if (p.off) { if (s.kind !== 'empty') N.slots[i] = emptySlot(i); N.slots[i].team = p.team || 0; return; }
-        if (p.cpu) { N.slots[i] = { ...emptySlot(i), kind: 'cpu', name: 'CPU', char: p.char, alt: p.alt || 0, team: p.team || 0, level: p.level }; return; }
+        if (p.cpu) { N.slots[i] = { ...emptySlot(i), kind: 'cpu', name: 'CPU', char: p.char, alt: p.alt || 0, ...roomKit(p), team: p.team || 0, level: p.level }; return; }
         const name = firstLocal ? N.name : 'P' + (i + 1);
         firstLocal = false;
         p.name = name;
-        N.slots[i] = { ...emptySlot(i), kind: 'human', owner: 0, name, char: p.char, alt: p.alt || 0, team: p.team || 0, build: BUILD };
+        N.slots[i] = { ...emptySlot(i), kind: 'human', owner: 0, name, char: p.char, alt: p.alt || 0, ...roomKit(p), team: p.team || 0, build: BUILD };
       });
       N.opts = { stage: gameOptions.stage || 0, stocks: gameOptions.stocks, teams: !!gameOptions.teams, turbo: !!netTurbo, rollback: gameOptions.netcode !== 'DELAY',
                 rules: { mode: curRules().mode, freq: curRules().freq || 'med' } };   // (the GAME RULES: the host's current preset)   // (TURBO: the host's choice, for everyone)
@@ -439,9 +441,9 @@
       for (const i of mySlots(N)) {
         const p = players[i];
         if (p.off) { if (!N.sent[i] || !N.sent[i].drop) { N.sent[i] = { drop: true }; toHost({ k: 'droplocal', p: i }); } continue; }
-        const want = { char: p.char || null, alt: p.alt || 0, team: p.team || 0 };
+        const want = { char: p.char || null, alt: p.alt || 0, team: p.team || 0, ...roomKit(p) };
         const was = N.sent[i];
-        if (!was || was.char !== want.char || was.alt !== want.alt || was.team !== want.team) { N.sent[i] = want; toHost({ k: 'pick', p: i, ...want }); }
+        if (!was || was.char !== want.char || was.alt !== want.alt || was.team !== want.team || was.melee !== want.melee || was.gun !== want.gun) { N.sent[i] = want; toHost({ k: 'pick', p: i, ...want }); }
       }
     }
   }
@@ -532,6 +534,7 @@
     m.slots.forEach((s, i) => {
       const p = players[i];
       p.off = s.kind === 'empty'; p.char = s.char; p.alt = s.alt || 0; p.team = s.team;
+      Object.assign(p, roomKit(s));                     // (COLTEN's loadout: from the room, never this computer's own leftovers - that's what put his kit out of sync)
       p.cpu = s.kind === 'cpu'; p.level = s.level || 'AI NORMAL';
       if (!N.mine.includes(i)) p.dev = s.kind === 'human' ? 'net' : null;   // (our own players keep their controllers)
       p.name = String(s.kind === 'cpu' ? 'CPU' : s.name || 'P' + (i + 1)).slice(0, 12);
@@ -541,7 +544,15 @@
     time = 0; simRng = null; dummyMode = 0;
     netRulesNext = m.opts.rules || { mode: 'anime', freq: 'med' };   // (everyone plays the HOST's game rules)
     cam.x = W / 2; cam.y = 390; cam.z = 1;
-    startMatch();
+    // (anything the match rolls as it STARTS comes from the shared numbers too. It used to be each computer's own: the first
+    //  ULT BALL came at a different moment on each one, so somebody had an ultimate that didn't exist on the other screen)
+    simRng = makeRng((m.seed ^ 0x5bd1e995) >>> 0);
+    try { startMatch(); } finally { simRng = null; }
+    simRng = makeRng((m.seed ^ 0x27d4eb2f) >>> 0);        // (again on its own, so nothing rolled before it can change it)
+    try { resetUltBall(); } finally { simRng = null; }
+    cShips.length = eraserFloods.length = fkFire.length = cNukes.length = cTracers.length = cAxeArcs.length = 0;   // (nothing left over from the last fight)
+    hitstop = 0; slowmo = 0; xray = null;
+    rbFresh();                                            // (this match's platforms and movesets: shared by the snapshots)
     for (const i of N.humans) fighterPool[i].controller = 'net';
     const rollback = m.opts.rollback !== false, delay = rollback ? RB.delay : m.delay;
     const inputs = {}, carry = {}, recvTop = {};

@@ -8110,7 +8110,7 @@ const COLTEN_SWIPES = ['swipe', 'swipe2', 'swipe3', 'swipe4'];   // ('vary': any
 let coltenSfxEls = null;
 function coltenSwordSfx(kind, vol = 1, rate = 1) {
   if (!soundOn) return;
-  if (kind === 'vary') kind = COLTEN_SWIPES[(Math.random() * COLTEN_SWIPES.length) | 0];
+  if (kind === 'vary') kind = COLTEN_SWIPES[(realRandom() * COLTEN_SWIPES.length) | 0];   // (NEVER the fight's shared numbers: this only runs with the sound on - and it's off in rollback's replays)
   if (!coltenSfxEls) { coltenSfxEls = {}; for (const k of [...COLTEN_SWIPES, 'follow', 'kick', 'bolt', 'sniper', 'artillery', 'fist']) { try { const el = new Audio(COLTEN_SFX[k]); el.preload = 'auto'; coltenSfxEls[k] = el; } catch (e) {} } }
   const el = coltenSfxEls[kind]; if (!el) return;
   try { const c = el.cloneNode(); c.volume = clamp(COLTEN_SFX.vol * vol * settings.master * settings.sfx, 0, 1); c.playbackRate = rate; c.play().catch(() => {}); } catch (e) {}
@@ -8324,6 +8324,8 @@ const COLTEN_LOADOUT = {
   gun:   [{ id: 'bolter', name: 'BOLTER' }, { id: 'flamer', name: 'HAND FLAMER' }, { id: 'plasma', name: 'PLASMA PISTOL' }],
   melee: [{ id: 'chainsword', name: 'CHAINSWORD' }, { id: 'axe', name: 'POWER AXE' }, { id: 'psword', name: 'POWER SWORD', both: true }, { id: 'fist', name: 'POWER FIST', both: true }],
 };
+// a player's (or an online seat's) COLTEN kit, checked: anything missing or unknown = the default
+const roomKit = q => { const pick = slot => (COLTEN_LOADOUT[slot].find(o => o.id === (q && q[slot])) || COLTEN_LOADOUT[slot][0]).id; return { melee: pick('melee'), gun: pick('gun') }; };
 const coltenBoth = id => COLTEN_LOADOUT.melee.some(o => o.id === id && o.both);   // (takes the GUN slot too: the POWER SWORD, the POWER FIST)
 // THE POWER SWORD (melee slot - and it takes the GUN slot too: it's a TWO-HANDED sword, no gun). His OLD sword fighting
 // comes back with it - the two-handed Warlord set (Warlord Slash, Rising Backhand, Giant Slam, Heaven Cleaver, Cyclone
@@ -12726,7 +12728,7 @@ function fkSpriteSet() {
 }
 function fkEmit(x, y, vx, vy, r, life) {
   if (fkFire.length > 1400) return;
-  fkFire.push({ x, y, vx, vy, r, life, max: life, seed: Math.random() * 9 });
+  fkFire.push({ x, y, vx, vy, r, life, max: life, seed: realRandom() * 9 });   // (just how it flickers: never the shared numbers - how much fire there is can differ between computers)
 }
 const fkRate = (k, dt) => { const c = k * dt; if (!(c > 0)) return 0; return Math.floor(c) + (Math.random() < c % 1 ? 1 : 0); };   // (never negative - a loop counting down from -1 never ends)
 function updateFkFire(dt) {
@@ -33528,7 +33530,7 @@ function selectClick(p) {
     if (q.char === 'COLTEN') for (const [k, slot] of [[0, 'gun'], [1, 'melee']]) if (inRect(pt, loadoutRect(c, k))) {   // COLTEN's LOADOUT: next option in that slot
       if (q.cpu && netGuest()) { hostOnly(); return; }
       const nx = cycleLoadout(q, slot);
-      selMsg = nx ? { text: 'COLTEN ' + slot.toUpperCase() + ': ' + nx.name + (netActive() ? ' - ONLINE USES THE DEFAULT KIT' : ''), t: 1.4 }
+      selMsg = nx ? { text: 'COLTEN ' + slot.toUpperCase() + ': ' + nx.name, t: 1.4 }
                   : { text: 'THAT TAKES BOTH HANDS - NO GUN (CHANGE THE MELEE SLOT TO GET ONE BACK)', t: 1.8 };
       return;
     }
@@ -34179,10 +34181,11 @@ function startMatch() {
     if (pl.off) return;
     const f = fighterPool[i];
     setCharacter(f, pl.char, pl.alt || 0);
-    f.colMelee = (!netActive() && pl.melee) || 'chainsword'; f.colGun = coltenBoth(f.colMelee) ? 'none' : (!netActive() && pl.gun) || 'bolter'; f.flFuel = undefined; f.plEnergy = undefined; if (f.char === 'COLTEN' && f.colMelee === 'axe' && f.moveset === COLTEN_MOVES) f.moveset = coltenAxeMoves();
+    const kit = roomKit(pl);                                                    // (ONLINE: every computer has every player's kit from the room - see beginMatch in net.js)
+    f.colMelee = kit.melee; f.colGun = coltenBoth(f.colMelee) ? 'none' : kit.gun; f.flFuel = undefined; f.plEnergy = undefined; if (f.char === 'COLTEN' && f.colMelee === 'axe' && f.moveset === COLTEN_MOVES) f.moveset = coltenAxeMoves();
     f.psStore = 0;
     if (coltenFist(f) && f.moveset === COLTEN_MOVES) { f.moveset = coltenFistMoves(); f.look = coltenFistLook(f.look); }   // (the POWER FIST)
-    if (coltenPS(f) && f.moveset === COLTEN_MOVES) { f.moveset = coltenPSMoves(); f.look = coltenPSLook(f.look); }   // (the POWER SWORD: both hands, the old sword set)   // (COLTEN's LOADOUT - online: the default kit)
+    if (coltenPS(f) && f.moveset === COLTEN_MOVES) { f.moveset = coltenPSMoves(); f.look = coltenPSLook(f.look); }   // (the POWER SWORD: both hands, the old sword set)   // (COLTEN's LOADOUT)
     f.controller = pl.cpu ? 'dummy' : pl.dev;
     f.name = pl.cpu ? (cpus > 1 ? 'CPU ' + (i + 1) : 'CPU') : pl.name;
     f.team = matchTeams ? pl.team : undefined;
@@ -34503,6 +34506,9 @@ function drawSelect() {
           drawLoadoutIcon(id, r.x + r.w / 2, r.y + r.h / 2);
           text(lab, r.x + r.w / 2, r.y - 4, 6, '#ffffff', 'center', false);
         });
+        const r1 = loadoutRect(c, 1), both = coltenBoth(q.melee);       // ...and what they ARE, by name (online: everyone's, live)
+        (both ? [loadoutShown(q, 'melee').name] : [loadoutShown(q, 'gun').name, loadoutShown(q, 'melee').name])
+          .forEach((nm, k, all) => text(nm, r1.x + r1.w + 7, r1.y + (all.length > 1 ? 11 + k * 12 : 17), 6, '#ffd23f', 'left', false));
       }
       if (q.char && CHAR_ALTS[q.char]) {                       // ALT SKIN switch: two swatches, the one in use is lit
         const sr = skinRect(c, q), sh = players.some(p => localHuman(p) && inRect(cur(p), sr));
@@ -37434,6 +37440,11 @@ function rbInit() {
   for (const root of [CHARACTERS, CLONE_STRING, COLTEN_GANON, COLTEN_KATANA_KIT, WEAPONS, LANCE_FORMS, THROWS, THROW_ANIM, STAGE_LIST,
                       CHAR_ALTS, altLooks, profiles, STAGE, PLATFORMS]) rbMarkStatic(root, seen);
 }
+// a new online match: mark everything that's shared again (movesets that are only built once they're needed weren't there before)
+function rbFresh() {
+  RB.ready = false; rbInit();
+  for (const mv of [coltenAxeMoves(), coltenPSMoves(), coltenFistMoves(), ...fighterPool.map(f => f.moveset)]) rbMarkStatic(mv);
+}
 function rbClone(v, memo) {
   if (v === null || typeof v !== 'object') return v;       // numbers, strings, functions...
   const m = memo.get(v); if (m !== undefined) return m;
@@ -37447,8 +37458,10 @@ function rbClone(v, memo) {
   for (const k in v) out[k] = rbClone(v[k], memo);
   return out;
 }
+const RB_MORE = () => [cShips, eraserFloods, cNukes, cTracers, cAxeArcs];
 function rbSave() {
   rbInit();
+  for (const pl of PLATFORMS) RB.statics.add(pl);          // (platforms are never copied - whoever's standing on one has to still be on THAT one after a rewind)
   const memo = new Map();
   return {
     pool: fighterPool.map(f => rbClone(f, memo)),
@@ -37456,6 +37469,9 @@ function rbSave() {
     cam: rbClone(cam, memo), weaponLost: rbClone(weaponLost, memo),
     g: rbClone({ time, hitstop, slowmo, xray, lastXray, ult, cage, matchOver, camPunch, ultBanner, simFrame, readyT, ubTimer, ubArmed, ubDoubleT }, memo),
     ultBalls: rbClone(ultBalls, memo),
+    // (COLTEN's gunships, the Eraser Cannon's floods and these effects; and the STAGE itself - Heel's cage match moves everyone to the ring)
+    more: RB_MORE().map(a => rbClone(a, memo)),
+    stage: { def: stageDef, trip: ringTrip ? { ...ringTrip } : null, STAGE: { ...STAGE }, BLAST: { ...BLAST }, plats: PLATFORMS.slice() },
   };
 }
 const RB_SOUND_SLOTS = ['kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'omSong', 'asSong'];
@@ -37466,6 +37482,7 @@ function rbLoad(S) {
   S.pool.forEach((c, i) => memo.set(c, fighterPool[i]));    // the 4 player fighters stay the SAME objects (the rest of the game holds onto them)
   memo.set(S.fighters, fighters); memo.set(S.projectiles, projectiles); memo.set(S.scythes, scythes); memo.set(S.ropeFx, ropeFx);
   memo.set(S.cam, cam); memo.set(S.weaponLost, weaponLost);
+  { const Z = S.stage; stageDef = Z.def; ringTrip = Z.trip ? { ...Z.trip } : null; Object.assign(STAGE, Z.STAGE); Object.assign(BLAST, Z.BLAST); PLATFORMS.length = 0; PLATFORMS.push(...Z.plats); }
   const fill = (live, snap) => { const vals = {}; for (const k in snap) vals[k] = rbClone(snap[k], memo); for (const k of Object.keys(live)) delete live[k]; Object.assign(live, vals); };
   const fillArr = (live, snap) => { const vals = snap.map(x => rbClone(x, memo)); live.length = 0; for (const x of vals) live.push(x); };
   S.pool.forEach((c, i) => fill(fighterPool[i], c));
@@ -37475,6 +37492,7 @@ function rbLoad(S) {
   time = g.time; hitstop = g.hitstop; slowmo = g.slowmo; xray = g.xray; lastXray = g.lastXray; ult = g.ult; cage = g.cage;
   matchOver = g.matchOver; camPunch = g.camPunch; ultBanner = g.ultBanner; simFrame = g.simFrame || 0; readyT = g.readyT || 0;
   ubTimer = g.ubTimer || 0; ubArmed = !!g.ubArmed; ubDoubleT = g.ubDoubleT || 0; fillArr(ultBalls, S.ultBalls || []);   // (the ULT BALLS)
+  RB_MORE().forEach((a, i) => fillArr(a, S.more[i]));
   heardFrame = -1;
   fighterPool.forEach((f, i) => RB_SOUND_SLOTS.forEach((k, j) => { f[k] = liveSounds[i][j]; }));   // (no loop restarted by a rollback - the per-frame checks stop it if it no longer belongs)                                          // (sound labels count from 0 again for the step being replayed)
 }
@@ -37496,7 +37514,7 @@ function rbStepClocks() {
   slowmo = Math.max(0, slowmo - realStep);
   if (xray) { xray.t -= realStep; if (xray.t <= 0) xray = null; }
 }
-Object.assign(window, { rbSave, rbLoad, rbReplay, rbStepClocks });
+Object.assign(window, { rbSave, rbLoad, rbReplay, rbStepClocks, rbFresh });
 </script>
 <!-- Online play (host / join with a code, lockstep netcode) -->
 <script src="net.js"></script>
