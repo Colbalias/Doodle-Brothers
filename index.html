@@ -12379,16 +12379,20 @@ const HAILIE_MOVES = {
 // =====================================================================
 const FK_DUNK = { wind: 0.08, rise: 1150, riseVx: 220, riseT: 0.34, dive: 1500, diveVx: 260, endlag: 0.28,
                   upper: { dmg: 5, base: 120, growth: 0, angle: 88 },
-                  dunk: { dmg: 11, base: 430, growth: 5.4, angle: -72 } };
+                  dunk: { dmg: 11, base: 430, growth: 5.4, angle: -72 },
+                  // THE SLAM (on landing): his fist into the floor - it hits anyone round it, AND whoever he caught with the uppercut
+                  // (if they're still close) - then a WAVE OF FIRE tears along the floor in front of him
+                  slam: { r: 95, catchR: 420, hit: { dmg: 6, base: 300, growth: 3.4, angle: 62 } },
+                  wave: { speed: 950, life: 0.6, r: 28, dmg: 6, base: 260, growth: 3.2, angle: 68 } };
 const FK = {
-  fox: { charge: 0.42, speed: 1550, fly: 0.3, endlag: 0.32 },
+  fox: { charge: 0.42, speed: 1550, fly: 0.45, endlag: 0.32 },   // (fly 0.3 -> 0.45: it shoots him ~50% further out)
   ball: { chargeTime: 1.3, endlag: 0.22 },
   refl: { r: 78, min: 0.2, endlag: 0.16 },
   pillar: { w: 74, h: 150, life: 1.0, every: 0.1, tick: { dmg: 1.1, base: 30, growth: 0, angle: 90, noStop: true }, final: { dmg: 4, base: 320, growth: 3.4, angle: 80 } },
   bury: { sink: 34, min: 0.5, max: 1.6, per: 1 / 150 },
   // FALCON KICK (down K): a flaming kick that rockets him forward (diagonally down in the air). A STORED FIREBALL charge gets
   // poured into it: up to +35% speed, +70% distance and +70% damage at a full one (and it's used up)
-  kick: { wind: 0.14, speed: 1250, dur: 0.26, dmg: 10, base: 360, growth: 5.2, endlag: 0.3 },
+  kick: { wind: 0.14, speed: 1600, dur: 0.38, dmg: 10, base: 360, growth: 5.2, endlag: 0.3 },
   // FIRE RAIN (side K): three fireballs lobbed up in arcs - near, far, middle - that rain down and leave PATCHES OF FIRE that
   // burn ANYONE standing in them (Flame King too)
   rain: { g: 2400, dist: [150, 330, 240], time: [0.55, 0.8, 0.68] },
@@ -12396,6 +12400,22 @@ const FK = {
   noReflect: ['beam', 'disc', 'dragon', 'tiger', 'batarang', 'fkPillar', 'fkBurn', 'tile'],
 };
 const fkMid = f => f.y - 50 * ((f.look && f.look.scale) || 1);
+// POWER DUNK'S SLAM: the fist hits the floor - anyone round it (and whoever the uppercut caught, if they're still close) takes it,
+// and a wave of fire runs out along the floor in front of him
+function fkSlam(f, a) {
+  const D = FK_DUNK, sc = (f.look && f.look.scale) || 1, x = f.x + f.face * 30 * sc, y = f.y - 20;
+  ultHitCtx = false;
+  fxHit(f, a, x, y, D.slam.r * sc, D.slam.hit, f.face, 'slam');
+  const v = a.v || a.caught;
+  if (v && fighters.includes(v) && !(a.hitG.slam && a.hitG.slam.has(v)) && v.respawnTimer <= 0 && !v.dead && !v.out && Math.hypot(v.x - x, v.y - f.y) < D.slam.catchR * sc) {
+    a.hitG.slam.add(v); applyHit(v, D.slam.hit, f.face, powerOf(f), v.x, v.y - 40, { fighter: f });
+  }
+  hitstop = Math.max(hitstop, 0.06); impactFrame = Math.max(impactFrame, 0.04);
+  const W = D.wave, pl = f.onPlatform;
+  projectiles.push({ owner: f, kind: 'wave', fkWave: true, x: x + f.face * 20, y: f.y - W.r + 4, floorY: f.y, vx: f.face * W.speed, vy: 0, r: W.r,
+    dmg: W.dmg, base: W.base, growth: W.growth, angle: W.angle, mult: powerOf(f), life: W.life, color: '#ff7a1a', hit: new Set(), pierce: true, trail: [],
+    edgeL: pl ? pl.x : STAGE.x, edgeR: pl ? pl.x + pl.w : STAGE.x + STAGE.w });
+}
 // one hit of a custom move on everyone in a circle (each group hits a fighter once)
 function fxHit(f, a, x, y, r, h, dir, grp) {
   a.hitG = a.hitG || {}; const set = a.hitG[grp] || (a.hitG[grp] = new Set());
@@ -12420,7 +12440,8 @@ const FLAMEKING_MOVES = {
   ...FK_BASE,
   // SIDE J: POWER DUNK (Terry Bogard) - a rising LEFT UPPERCUT carries them up into the air with him... then at the top he
   // brings the RIGHT down in a flying superman punch that crashes them into the ground
-  sideGround: { name: 'Power Dunk', startup: 0.08, active: 0.6, endlag: 0.28, landLag: 0.32, fkDunk: true,
+  sideGround: { name: 'Power Dunk', startup: 0.08, active: 0.6, endlag: 0.28, landLag: 0.32, fkDunk: true, slamLand: true,
+    onLand(f, a) { if (a.fx === 'dunk') { fkFlames(f.x + f.face * 24, f.y - 6, 22, 1.2, 460); fkSlam(f, a); } },   // (THE SLAM: lands fist first)
     wind: pose({ bob: -14, lean: 0.25, legA: [0.8, 1.0], legB: [-0.6, 0.5], armB: [0.2, -2.2], armA: [-0.4, -1.4] }),
     strike: pose({ bob: 0, lean: -0.15, legA: [0.3, 0.6], legB: [-0.4, 1.0], armB: [2.9, -0.1], armA: [-0.6, -1.0] }),
     step(f, a, dt) {
@@ -12464,7 +12485,8 @@ const FLAMEKING_MOVES = {
         if (f.ground || a.t > 0.8) {                                 // CRASH: the ground takes it
           a.fx = 'end'; a.t = 0; a.phase = 'end'; a.poseOverride = null;
           if (f.ground) { dust(f.x + f.face * 20, f.y, 16, 2.2); cracks.push({ x: f.x + f.face * 20, y: f.y, life: 2.5, max: 2.5, seed: Math.random() * 1000, size: 1.2 });
-            fkFlames(f.x + f.face * 24, f.y - 6, 22, 1.2, 460); ring(f.x + f.face * 20, f.y - 8); shake = Math.max(shake, 14); sfx.slam(); }
+            fkFlames(f.x + f.face * 24, f.y - 6, 22, 1.2, 460); ring(f.x + f.face * 20, f.y - 8); shake = Math.max(shake, 14); sfx.slam();
+            fkSlam(f, a); }
         }
         return true;
       }
@@ -12741,7 +12763,7 @@ function updateFkBurn(s, dt) {
     if (t === o || allies(o, t) || t.respawnTimer > 0 || t.halo > 0 || t.dead || t.poofT > 0 || t.out) continue;
     if (t.fkBurn) {                                                // CAUGHT: it burns them, a bit at a time
       if (t.fkBurn !== s || !tick || isIntangible(t)) continue;
-      const d = B.tick * s.mult;
+      const d = B.tick * s.mult * fkRage(o);                     // (his BURNING RAGE burns hotter too)
       t.damage += d; t.hitFlash = 0.06; t.lastHitBy = o; t.lastHitAt = time;
       if (!t.transformed) t.ult = Math.min(ULT_MAX, (t.ult || 0) + d * ULT_GAIN);
       if (t.minion && t.owner && !t.owner.out && t.owner.respawnTimer <= 0) t.owner.damage += d * cloneLink(t.owner);
@@ -13806,7 +13828,7 @@ const CHARACTERS = {
   SEVON: {
     moves: SEVON_MOVES,
     // The flame samurai: quick on his feet, average weight - and the ODM gear gets him wherever he needs to be
-    stats: { runSpeed: 648, airSpeed: 531, jumpVel: 1230, doubleJumpVel: 1110, weight: 0.97 },   // (720 / 590 -> 10% slower - and see SEVON_PACE)   // (1.0 -> 0.97: a bit easier to launch)
+    stats: { runSpeed: 661, airSpeed: 542, jumpVel: 1230, doubleJumpVel: 1110, weight: 0.97 },   // (720 / 590 -> 10% slower - and see SEVON_PACE)   (648 / 531 -> 661 / 542: +2% speed)   // (1.0 -> 0.97: a bit easier to launch)
     look: {
       body: '#2f6fe0',          // blue
       haori: true,              // Rengoku's white haori with the flame hem (see drawHaori)
@@ -15398,7 +15420,7 @@ const KI_BLADE = { src: 'sounds/battle/lance-ki-blade.mp3', vol: 0.6, len: 24.92
   gap: 70, off: 230, up: 70, middle: 90,                                       // (off / up: how far off the stage they're held; middle: "near the middle")
   reach: 1300, waveR: 54, bigR: 84, finalR: 135, catchMax: 0.4,
   dmg: { catch: 3, stab: 5, cut: 4, wave: 0.1, big: 0.6, other: 0.15 },
-  koAt: 180,                                                                   // (THE KILL: a sure KO on anyone at this % or more WHEN HE CAUGHT THEM - below it, a launch that doesn't kill)
+  koAt: 220,                                                                   // (THE KILL: a sure KO on anyone at this % or more WHEN HE CAUGHT THEM - below it, a launch that doesn't kill)
   end: { dmg: 9, base: 520, growth: 0.5, angle: 42, ultFinal: true },
   endOther: { dmg: 6, base: 560, growth: 0.5, angle: 45, ultHit: true } };
 const kbEnd = (h, start) => start >= KI_BLADE.koAt ? { ...h, koAt: 0.001 } : { ...h, noCrit: true };   // (start: their % before any of this ultimate's damage)
@@ -15463,6 +15485,174 @@ function startKiBlade(f) {
   f.flight = null; f.vx = f.vy = 0; f.running = false;
   f.action = { type: 'kiBlade', t: 0, ph: 'dash', victim: null, F: f.face, pose: KB_P.wind, lit: 0, waves: [], arcs: [], caught: [], starts: [], ev: new Set(), cam: null };
   sfx.beam(0.4);
+}
+// ================= FLAME KING: AMATERASU (SIDE + I, transformed) - THE BLACK FLAME =================
+// The match stops. Close in on his face: his eye shut... a tear of blood runs down... the eye SNAPS OPEN, its black heart
+// swallows the screen - and black fire pours out the way he's facing. Whoever it touches BURNS WITH A BLACK FLAME that never
+// goes out - not till they're knocked out - eating away at them the whole time. (locked to its sound: songT)
+const AMA = { src: 'sounds/battle/flameking-amaterasu.mp3', vol: 0.9, tear: 0.4, open: 3.66, fire: 3.95, end: 4.6,
+              shot: { speed: 1150, range: 1050, r: 36 }, hit: { dmg: 6, base: 170, growth: 0.6, angle: 38 },
+              burn: { every: 0.5, dmg: 1.25 } };               // (the burn: 2.5% a second, for as long as they're alive)
+const AMA_P = {
+  eye:  pose({ lean: 0.05, bob: -4, armA: [-2.4, -1.4], armB: [0.3, 0.2], legA: [0.35, 0.1], legB: [-0.35, 0.1] }),   // a hand up over his face
+  cast: pose({ lean: -0.12, bob: -6, armA: [1.3, 0.1], armB: [-0.5, 0.4], legA: [0.6, 0.3], legB: [-0.6, 0.2] }) };
+function playAmSong(f) {
+  stopAmSong(f);
+  if (!soundOn) return null;
+  let el; try { el = new Audio(AMA.src); } catch (e) { return null; }
+  el.preload = 'auto'; el.volume = clamp(AMA.vol * settings.master * settings.music * 1.6, 0, 1);
+  el.play().catch(() => {});
+  const h = { el, at: performance.now() }; f.amSong = h;
+  return h;
+}
+function stopAmSong(f) { const h = f && f.amSong; if (!h) return; f.amSong = null; try { h.el && h.el.pause(); } catch (e) {} }
+function startAmaterasu(f) {
+  const dir = f.lastInp && f.lastInp.dir;
+  if (f.controller === 'dummy' || f.cpu) { const o = nearestFoe(f); if (o && !dir) f.face = Math.sign(o.x - f.x) || f.face; }
+  if (dir) f.face = dir;                                           // (the way he's holding)
+  f.flight = null; f.vx = f.vy = 0; f.running = false;
+  f.action = { type: 'amaterasu', t: 0, songT: 0, freeze: true, F: f.face, pose: AMA_P.eye, ev: new Set() };
+  playAmSong(f);
+}
+function stepAmaterasu(f, a, dt) {
+  a.songT += dt / uiRealRate();
+  { const h = f.amSong; if (h && h.el && !h.el.paused && !h.el.ended && !netActive()) { const ct = h.el.currentTime; if (ct > 0.05 && Math.abs(ct - a.songT) < 0.6) a.songT = ct; } }   // (offline: locked to its sound)
+  const T = a.songT;
+  f.vx = f.vy = 0; f.shielding = false; f.running = false; f.face = a.F;
+  a.pose = T < AMA.open ? AMA_P.eye : AMA_P.cast;
+  if (T >= AMA.fire && !a.fired) {                                 // THE BLACK FLAME
+    a.fired = true; a.freeze = false;
+    const sc = (f.look && f.look.scale) || 1, x = f.x + f.face * 30 * sc, y = f.y - 74 * sc;
+    projectiles.push({ owner: f, kind: 'amaShot', fkZone: true, x, y, x0: x, vx: f.face * AMA.shot.speed, vy: 0, r: AMA.shot.r * sc, run: 0,
+      mult: powerOf(f) * (f.ultPower || 1), life: 3, color: '#000000', hit: new Set(), trail: [] });
+    shake = Math.max(shake, 14); hitstop = Math.max(hitstop, 0.06); sfx.whoosh(true);
+  }
+  if (T >= AMA.end) f.action = null;
+  return true;
+}
+// catch fire: a black flame that won't leave them till they're knocked out
+function amaIgnite(t, by) {
+  if (!t.amaBurn) { t.amaBurn = { by, tick: AMA.burn.every }; painTexts.push({ x: t.x, y: t.y - 120, t: 0.9, max: 0.9, text: 'AMATERASU', big: true }); }
+  else t.amaBurn.by = by;
+}
+function amaBurnStep(f, dt) {                                       // (every fighter, every step: the black flame eating away)
+  const B = f.amaBurn; if (!B) return;
+  if (f.respawnTimer > 0 || f.out || f.dead) { f.amaBurn = null; return; }
+  if ((B.tick -= dt) > 0) return;
+  B.tick += AMA.burn.every;
+  f.damage += AMA.burn.dmg; f.hitFlash = Math.max(f.hitFlash || 0, 0.03);
+  if (B.by && fighters.includes(B.by)) { f.lastHitBy = B.by; f.lastHitAt = time; }
+  if (f.minion && f.owner && f.owner.respawnTimer <= 0) f.owner.damage += AMA.burn.dmg * cloneLink(f.owner);
+}
+function updateAmaShot(s, dt) {                                     // true = gone
+  const o = s.owner;
+  s.x += s.vx * dt; s.y += s.vy * dt; s.run += Math.abs(s.vx) * dt; s.life -= dt;
+  s.trail.push({ x: s.x, y: s.y }); if (s.trail.length > 16) s.trail.shift();   // (the black fire it leaves hanging behind it)
+  for (const t of fighters) {
+    if (t === o || allies(o, t) || s.hit.has(t) || t.respawnTimer > 0 || t.halo > 0 || t.dead || t.out || t.poofT > 0) continue;
+    if (!circleHitsFighter(s.x, s.y, s.r, t)) continue;
+    if (isIntangible(t)) { t.dodgedFlash = 0.35; s.hit.add(t); continue; }   // (dodged through it)
+    s.hit.add(t);
+    ultHitCtx = true; applyHit(t, AMA.hit, Math.sign(s.vx) || 1, s.mult, s.x, s.y, { shot: s }); ultHitCtx = false;
+    amaIgnite(t, o);
+  }
+  return s.life <= 0 || s.run >= AMA.shot.range || s.x < BLAST.left || s.x > BLAST.right;
+}
+function amaTongue(c, x, y, ang, len, w, seed, now) {               // one lick of BLACK flame (a dark violet rim round it)
+  const fl = 0.82 + 0.22 * Math.sin(now * 13 + seed * 2.3) + 0.1 * Math.sin(now * 29 + seed * 5.1);
+  c.save(); c.translate(x, y); c.rotate(ang + Math.PI / 2);
+  const cols = ['rgba(92,26,120,0.45)', '#0d0812', '#000000'];
+  for (let i = 0; i < 3; i++) {
+    const k = [1.25, 1, 0.55][i], W2 = w * k, L = len * fl * [1.1, 1, 0.6][i], sw = Math.sin(now * 9 + seed * 1.7) * W2 * 0.45;
+    c.beginPath(); c.moveTo(-W2 / 2, 0);
+    c.bezierCurveTo(-W2 * 0.75, -L * 0.4, -W2 * 0.05 + sw * 0.4, -L * 0.7, sw, -L);
+    c.bezierCurveTo(W2 * 0.2 + sw * 0.4, -L * 0.62, W2 * 0.75, -L * 0.36, W2 / 2, 0);
+    c.quadraticCurveTo(0, W2 * 0.35, -W2 / 2, 0);
+    c.fillStyle = cols[i]; c.fill();
+  }
+  c.restore();
+}
+function drawAmaShot(s) {
+  const now = performance.now() / 1000, d = Math.sign(s.vx) || 1, r = s.r;
+  ctx.save();
+  for (let i = 0; i < s.trail.length; i += 2) {                    // the fire left hanging behind it, dying down
+    const t = s.trail[i], k = i / s.trail.length; ctx.globalAlpha = 0.25 + 0.6 * k;
+    amaTongue(ctx, t.x, t.y + r * 0.3, -Math.PI / 2 + 0.3 * Math.sin(now * 6 + i), r * (0.5 + 0.9 * k), r * (0.5 + 0.4 * k), i * 1.7, now);
+  }
+  ctx.restore();
+  for (let q = 0; q < 9; q++) {                                    // a ragged wedge of black fire, licking back from its head
+    const k = q / 8, x = s.x - d * k * r * 2.6, y = s.y + Math.sin(now * 17 + q * 1.9) * r * 0.35 * k;
+    amaTongue(ctx, x, y, d > 0 ? Math.PI - 0.25 * Math.sin(now * 8 + q) : 0.25 * Math.sin(now * 8 + q), r * (1.6 - k), r * (1.1 - 0.6 * k), q * 3.1, now);
+  }
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(s.x, s.y, r * 0.55, 0, Math.PI * 2); ctx.fill();
+}
+function drawAmaBurns() {                                           // the black flame on everyone it's caught
+  const now = performance.now() / 1000;
+  for (const f of fighters) {
+    if (!f.amaBurn || f.respawnTimer > 0 || f.out || f.dead) continue;
+    const sc = (figureOf(f).look && figureOf(f).look.scale) || 1, h = 92 * sc;
+    ctx.save(); ctx.globalAlpha = 0.85;
+    for (let q = 0; q < 11; q++) {
+      const u = (q / 10) * 2 - 1, life = (hash(q * 5.9 + f.slot) + now * (0.9 + 0.8 * hash(q * 2.3))) % 1;
+      const x = f.x + u * 22 * sc, y = f.y - h * (0.05 + 0.75 * hash(q * 7.7)) - life * 30 * sc;
+      amaTongue(ctx, x, y, -Math.PI / 2 + u * 0.35 + 0.2 * Math.sin(now * 5 + q), (26 + 30 * hash(q * 3.7)) * sc * (0.5 + 0.5 * Math.sin(life * Math.PI)), (10 + 8 * hash(q * 8.1)) * sc, q * 2.3 + f.slot, now);
+    }
+    ctx.restore();
+  }
+}
+// THE CUTSCENE (screen space): the closed eye, the tear of blood, the eye opening - its black heart filling the screen
+function drawAmaCut(f) {
+  const a = f.action, T = a.songT || 0, sc = sctx, now = performance.now() / 1000;
+  sc.save();
+  sc.fillStyle = '#070707'; sc.fillRect(-OX, -OY, SW, SH);
+  const zoom = 1 + 0.06 * clamp(T / AMA.open, 0, 1), cx = W * 0.5, cy = H * 0.5;
+  sc.translate(cx, cy); sc.scale(zoom, zoom); sc.translate(-cx, -cy);
+  // his face, right up close: warm skin lit from below by his own fire
+  const g = sc.createRadialGradient(cx, cy + 260, 60, cx, cy, 760);
+  g.addColorStop(0, '#f6c79a'); g.addColorStop(0.55, '#e8b28a'); g.addColorStop(1, '#5a3424');
+  sc.fillStyle = g; sc.fillRect(-OX, -OY + 60, SW, SH - 120);
+  sc.fillStyle = '#000'; sc.fillRect(-OX, -OY, SW, OY + 70); sc.fillRect(-OX, H - 70, SW, OY + 70);   // (letterbox)
+  // embers drifting up past him
+  for (let i = 0; i < 26; i++) { const q = (hash(i * 3.3) + now * (0.15 + 0.2 * hash(i * 1.7))) % 1; sc.fillStyle = i % 3 ? 'rgba(255,140,40,0.8)' : 'rgba(255,220,120,0.9)'; sc.fillRect(hash(i * 9.1) * W, H - 70 - q * (H - 140), 3, 3); }
+  // hair / hat-brim shadow across the top, the brow
+  sc.fillStyle = '#1a1208'; sc.beginPath(); sc.moveTo(-OX, 70); sc.lineTo(SW, 70); sc.lineTo(SW, 170);
+  for (let i = 10; i >= 0; i--) sc.lineTo(W * i / 10, 150 + (i % 2 ? 70 : 10) + 20 * Math.sin(i * 1.7)); sc.closePath(); sc.fill();
+  sc.strokeStyle = '#2a1a0e'; sc.lineWidth = 16; sc.lineCap = 'round';
+  sc.beginPath(); sc.moveTo(cx - 330, cy - 120); sc.quadraticCurveTo(cx, cy - 175, cx + 330, cy - 95); sc.stroke();
+  // THE EYE
+  const ex = cx, ey = cy - 10, ew = 300, op = clamp((T - AMA.open) / 0.1, 0, 1);
+  sc.strokeStyle = '#1b120c'; sc.lineWidth = 12;
+  if (op <= 0) {                                                   // shut
+    sc.beginPath(); sc.moveTo(ex - ew, ey); sc.quadraticCurveTo(ex, ey + 70, ex + ew, ey - 10); sc.stroke();
+    sc.lineWidth = 5; for (let i = 0; i < 7; i++) { const u = -0.8 + i * 0.27, x = ex + u * ew, y = ey + 35 * (1 - u * u) + 2; sc.beginPath(); sc.moveTo(x, y); sc.lineTo(x - 14, y + 26); sc.stroke(); }   // lashes
+    sc.strokeStyle = 'rgba(60,30,20,0.35)'; sc.lineWidth = 3; for (let i = 0; i < 5; i++) { sc.beginPath(); sc.moveTo(ex - 250 + i * 40, ey + 85 + i * 4); sc.lineTo(ex - 210 + i * 40, ey + 92 + i * 4); sc.stroke(); }
+  } else {                                                         // SNAPS OPEN
+    const hgt = 95 * op;
+    sc.save(); sc.beginPath(); sc.moveTo(ex - ew, ey); sc.quadraticCurveTo(ex, ey - hgt * 1.6, ex + ew, ey - 10); sc.quadraticCurveTo(ex, ey + hgt * 1.3, ex - ew, ey); sc.closePath();
+    sc.fillStyle = '#f4ece0'; sc.fill(); sc.clip();
+    const ir = 120, ig = sc.createRadialGradient(ex, ey, 10, ex, ey, ir);
+    ig.addColorStop(0, '#ff3b1a'); ig.addColorStop(0.7, '#b0100a'); ig.addColorStop(1, '#3a0000');
+    sc.fillStyle = ig; sc.beginPath(); sc.arc(ex, ey, ir, 0, Math.PI * 2); sc.fill();
+    // its black heart: a pinwheel of three black flames round a black core, turning
+    const spin = now * 2.2;
+    for (let k = 0; k < 3; k++) { const an = spin + k * Math.PI * 2 / 3; amaTongue(sc, ex + Math.cos(an) * 20, ey + Math.sin(an) * 20, an + 1.2, 95, 46, k * 4.1, now); }
+    sc.fillStyle = '#000'; sc.beginPath(); sc.arc(ex, ey, 34, 0, Math.PI * 2); sc.fill();
+    sc.restore();
+    sc.stroke();
+  }
+  // THE TEAR OF BLOOD (two runs, like the reference: one short, one long)
+  const tk = clamp((T - AMA.tear) / 1.6, 0, 1);
+  if (tk > 0) for (const [ox, len, w0] of [[-150, 80, 22], [110, 240, 32]]) {
+    const L = len * Math.min(1, tk * (ox > 0 ? 1 : 1.4)), x = ex + ox, y0 = ey + 32 + (ox > 0 ? -2 : 18);
+    sc.fillStyle = '#6a0a0a'; sc.beginPath(); sc.moveTo(x - w0 / 2, y0); sc.lineTo(x - w0 * 0.35, y0 + L); sc.arc(x, y0 + L, w0 * 0.55, Math.PI, 0, true); sc.lineTo(x + w0 / 2, y0); sc.closePath(); sc.fill();
+    sc.fillStyle = 'rgba(255,255,255,0.25)'; sc.fillRect(x - w0 * 0.15, y0 + 6, 3, L * 0.6);
+  }
+  sc.restore();
+  // its black heart SWALLOWS THE SCREEN
+  if (T > AMA.open + 0.1) {
+    const k = clamp((T - AMA.open - 0.1) / (AMA.fire - AMA.open - 0.15), 0, 1), R = 40 + easeOut(k) * Math.hypot(SW, SH);
+    sc.save(); sc.fillStyle = '#000'; sc.beginPath(); sc.arc(W / 2, H / 2 - 10, R, 0, Math.PI * 2); sc.fill(); sc.restore();
+  }
 }
 // is he / are they in the middle of it? (nothing else can touch or move either of them till it's over)
 const sceneHeld = f => !!(f && f.action && (f.action.type === 'fallSun' || f.action.type === 'fsVictim' || f.action.type === 'kiBladeVictim' || (f.action.type === 'kiBlade' && f.action.ph === 'scene')));
@@ -18394,6 +18584,7 @@ CHARACTERS.STICKMAN.ult = ({
   perHit: 1.0, final: { dmg: 12, base: 480, growth: 6, angle: 80 }, cutscene: false,
 });
 CHARACTERS.HUNTER.ult = { name: 'ERASER CANNON', hunterMove: HUNTER_ERASER };
+CHARACTERS.FLAMEKING.sideUlt = { name: 'AMATERASU', amaterasu: true };   // (SIDE + I: the black flame)
 CHARACTERS.FLAMEKING.ult = { name: 'PROMINENCE BURN',
   slashes: [FLAMEKING_MOVES.jab.strike, FLAMEKING_MOVES.jab3.strike, FLAMEKING_MOVES.sideGround.strike],
   kicks: [FLAMEKING_MOVES.jab2.strike, FLAMEKING_MOVES.fair.strike, FLAMEKING_MOVES.nair.strike],
@@ -18514,7 +18705,7 @@ function resetFighter(f, atSpawn) {
     vx: 0, vy: 0, face: f.startX < W / 2 ? 1 : -1,
     ground: !atSpawn, onPlatform: null,
     airJumps: AIR_JUMPS, airDodges: AIR_DODGES, upSpecialUsed: false,
-    action: null, fkBurn: null, fkSafe: -9, fkNext: -9, dodgeCool: 0, dodgeCount: 0, dodgeRecover: 0,
+    action: null, fkBurn: null, amaBurn: null, fkSafe: -9, fkNext: -9, dodgeCool: 0, dodgeCount: 0, dodgeRecover: 0,
     shieldHP: SHIELD_MAX, shielding: false,
     slide: 0, squat: 0, jumpBuf: 0, dodgeBuf: 0, dirBuf: 0, atkBuf: 0, spcBuf: 0, grabBuf: 0, fastFall: false,
     dropTimer: 0, canCutJump: false, flip: 0, anim: 0, runPhase: 0, squash: 0,
@@ -18543,7 +18734,7 @@ const fighters = fighterPool.slice(0, 2);            // (rebuilt from the active
 // plain value goes back - so online, every computer starts the fight identically, whatever it played before.
 const FIGHTER_BASE = fighterPool.map(f => { const b = {}; for (const k of Object.keys(f)) { const v = f[k]; if (v === null || typeof v !== 'object') b[k] = v; } return { keys: new Set(Object.keys(f)), prim: b }; });
 const FIGHTER_KEEP = new Set(['slot', 'binds', 'profile', 'name', 'controller', 'color', 'energy', 'team', 'disp', 'smear', 'cpuLevel', 'startX',
-                              'kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong']);   // (who they are + sounds handled elsewhere)
+                              'kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong']);   // (who they are + sounds handled elsewhere)
 function freshFighter(f) {
   const B = FIGHTER_BASE[f.slot]; if (!B) return;
   for (const k of Object.keys(f)) if (!B.keys.has(k) && !FIGHTER_KEEP.has(k)) delete f[k];
@@ -18984,7 +19175,7 @@ function startBattleSong() {
 }
 // ONE ULT SONG AT A TIME: with ultimates and transformations all able to go off together, only the NEWEST one is heard -
 // every older one is CUT (muted, not stopped: it still plays out silently, so anything timed to it stays on time)
-const ULT_AUDIO_SLOTS = ['uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong'];
+const ULT_AUDIO_SLOTS = ['uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong'];
 let ultAudioSeq = 0;
 const ultAudioOrder = new WeakMap();                              // (handle -> when it started)
 const ULT_EXTRA = [];                                            // (voice lines / clips belonging to ultimates and cutscenes)
@@ -19085,7 +19276,7 @@ function updateBattleMusic(dt) {
   }
   // turned down under an ultimate's own music / voice lines, and while the game's paused
   const ultMusic = ult || fighters.some(f => (f.action && f.action.type === 'shipUlt') || f.uiSong);   // (+ Lance's Ultra Instinct theme)
-  const duck = fighters.some(f => f.uiSong || f.ssj2Song || f.l3Song || f.ss1Song || f.sgSong || f.fxSong || f.tsuSong || f.leeSong || f.grindSong || f.sunSong || f.opSong || f.mzSong || f.hkSong || f.rgSong || f.kbSong || f.fsSong || f.omSong || f.asSong) ? 0 : ultMusic ? 0.2 : paused ? 0.45 : 1;   // (Lance's UI theme: the battle music goes silent)
+  const duck = fighters.some(f => f.uiSong || f.ssj2Song || f.l3Song || f.ss1Song || f.sgSong || f.fxSong || f.tsuSong || f.leeSong || f.grindSong || f.sunSong || f.opSong || f.mzSong || f.hkSong || f.rgSong || f.kbSong || f.fsSong || f.omSong || f.asSong || f.amSong) ? 0 : ultMusic ? 0.2 : paused ? 0.45 : 1;   // (Lance's UI theme: the battle music goes silent)
   el.volume = clamp(BATTLE_MUSIC.vol * battleMusic.level * duck * settings.master * settings.music * 1.6, 0, 1);
   if (el.paused && want) el.play().catch(() => {});
 }
@@ -19510,7 +19701,8 @@ playMegazordSong = gateSound('mzSong', playMegazordSong, (h, [f]) => { if (h && 
 playHakaiSong = gateSound('hkSong', playHakaiSong, (h, [f]) => { if (h && f) f.hkSong = h; });   // (Colby's HAKAI)
 playKbSfx = gateSound('kbSfx', playKbSfx);
 playFsSong = gateSound('fsSong', playFsSong, (h, [f]) => { if (h && f) f.fsSong = h; });   // (Flame King's FALLING SUN)
-playKbSong = gateSound('kbSong', playKbSong, (h, [f]) => { if (h && f) f.kbSong = h; });   // (Lance's ENDLESS KI BLADE)
+playKbSong = gateSound('kbSong', playKbSong, (h, [f]) => { if (h && f) f.kbSong = h; });
+playAmSong = gateSound('amSong', playAmSong, (h, [f]) => { if (h && f) f.amSong = h; });   // (Flame King's AMATERASU)   // (Lance's ENDLESS KI BLADE)
 playRgSong = gateSound('rgSong', playRgSong, (h, [f]) => { if (h && f) f.rgSong = h; });
 playOmSong = gateSound('omSong', playOmSong, (h, [f]) => { if (h && f) f.omSong = h; });
 playAsSong = gateSound('asSong', playAsSong, (h, [f]) => { if (h && f) f.asSong = h; });   // (Colten's AIR SUPPORT call-in)   // (The Old Man's MAX POWER KAMEHAMEHA)   // (Colby's GOD OF COMBAT)
@@ -19630,6 +19822,7 @@ function applyHit(t, h, dirSign, mult, hx, hy, src = {}) {
   if (coltenBackShield(t, h, hx, src)) return true;
   { const by = src.fighter || src.by || (src.shot && src.shot.owner), k = by && CHAR_DMG[by.char];   // (per-fighter DAMAGE trims - knockback untouched)
     if (k && h.dmg) h = { ...h, dmg: h.dmg * k };
+    if (h.dmg && by && by.char === 'FLAMEKING' && t !== by) h = { ...h, dmg: h.dmg * fkRage(by) };   // (FLAME KING's BURNING RAGE)
     if (h.dmg && !src.shot && coltenAxe(by) && by.action && by.action.type === 'attack' && moveUsesScythe(by.action.move) && !by.action.move.bolter) h = { ...h, dmg: h.dmg * AXE.dmg };   // (COLTEN's POWER AXE: a lot less damage)
     if (h.dmg && !src.shot && coltenSaw(by) && by.action && by.action.type === 'attack' && moveUsesScythe(by.action.move) && !by.action.move.bolter) h = { ...h, dmg: h.dmg * SAW.dmg };   // (the CHAINSWORD's own damage)
     // COLBALIAS'S CLONES during his 100-Type Guanyin: their hits only CHIP - no hitstun, no knockback (the Guanyin's targets
@@ -21201,6 +21394,7 @@ function startUltimate(f, alt = false, up = false, side = false) {   // (side = 
   if (def.cOnePunch) startColtenOnePunch(f);       // Colten: One Punch
   if (def.reaperGod) startReaperGod(f);            // Colby: God of Combat
   if (def.kiBlade) startKiBlade(f);                // Lance: Endless Ki Blade
+  if (def.amaterasu) startAmaterasu(f);            // Flame King: Amaterasu
   if (def.cAirStrike) startColtenAirStrike(f);     // Colten: Air Support
   if (def.megazord) { startMegazord(f, false); return; }   // Sevon: Samurai Megazord
   if (def.cruelSun) playSunSong(f);                // Colten: THE SUN (its music)
@@ -22784,6 +22978,9 @@ const COLTEN_KIT = { chainsword: 0.9, axe: 0.88, psword: 1.1, fist: 0.95 };   //
 const COLTEN_ULTS = ['cOnePunch', 'cAirStrike', 'cruelSun'];
 const coltenKit = f => f.char !== 'COLTEN' || (f.action && COLTEN_ULTS.includes(f.action.type)) ? 1 : (COLTEN_KIT[f.colMelee || 'chainsword'] || 1);
 // DAMAGE ONLY (not knockback) per fighter - see applyHit
+// FLAME KING'S BURNING RAGE: the more hurt he is, the harder he hits - +1% damage per 4% he's on, up to +50% (at 200%). DAMAGE only
+const FK_RAGE = { per: 1 / 400, max: 0.5 };
+const fkRage = f => f && f.char === 'FLAMEKING' && !f.minion ? 1 + Math.min(FK_RAGE.max, Math.max(0, f.damage || 0) * FK_RAGE.per) : 1;
 const CHAR_DMG = { COLBY: 0.9, LANCE: 0.93 };   // (LANCE: -7% damage - he topped the 3-stock round robin)   // (Colby: -10% damage - he topped the round robin; his knockback's untouched)   // (Hailie: she hits HARD - she's made of glass)   // (Colby: -10%)
 function powerOf(f) {
   if (!f) return 1;
@@ -25948,6 +26145,7 @@ function updateProjectiles(dt, only = null) {
     if (s.kind === 'dragon') { if (updateDragon(s, dt)) projectiles.splice(i, 1); continue; }   // Sevon's Flame Dragon
     if (s.kind === 'tiger') { if (updateTiger(s, dt)) projectiles.splice(i, 1); continue; }     // Sevon's Flame Tiger
     if (s.kind === 'batarang') { if (updateBatarang(s, dt)) projectiles.splice(i, 1); continue; }   // Sevon's batarang
+    if (s.kind === 'amaShot') { if (updateAmaShot(s, dt)) projectiles.splice(i, 1); continue; }     // Flame King's AMATERASU
     if (s.kind === 'fkPillar') { if (updateFkPillar(s, dt)) projectiles.splice(i, 1); continue; }   // Flame King's pillar of fire
     if (s.kind === 'fkBurn') { if (updateFkBurn(s, dt)) projectiles.splice(projectiles.indexOf(s), 1); continue; }   // ...the aura his Fire Bolt explodes into
     if (s.kind === 'fkPatch') { if (updateFkPatch(s, dt)) projectiles.splice(i, 1); continue; }     // ...and the patches his Fire Rain leaves
@@ -26007,6 +26205,10 @@ function updateProjectiles(dt, only = null) {
       if (Math.random() < dt * 50) dust(s.x, STAGE.y, 2, 1.4);
       if (Math.random() < dt * 30) burst(s.x, STAGE.y - 4, ['#cdb79a', '#806b5a'], 1, -Math.PI / 2, 0.6, 300, { grav: 700 });
       if (s.x < STAGE.x || s.x > STAGE.x + STAGE.w) s.life = 0;
+    }
+    if (s.fkWave) {                                         // Flame King's slam: a wave of fire running along the floor
+      for (let k = fkRate(260, dt); k--;) fkEmit(s.x - Math.sign(s.vx) * Math.random() * 40, s.floorY - 4 - Math.random() * 10, -s.vx * 0.12 + (Math.random() - 0.5) * 60, -180 - Math.random() * 260, 7 + Math.random() * 7, 0.22 + Math.random() * 0.14);
+      if (s.x < s.edgeL || s.x > s.edgeR) s.life = 0;
     }
     if (s.fkRain && s.vy > 0) for (const pl of PLATFORMS) if (s.x > pl.x && s.x < pl.x + pl.w && s.y < pl.y && s.y + s.vy * dt >= pl.y) { s.y = pl.y; s.landY = pl.y; s.fkFloor = true; s.life = 0; }   // (Fire Rain lands on platforms too)
     if (s.fkBall || s.fkTrap) for (let k = fkRate(s.fkBall ? 140 : 90, dt); k--;) fkEmit(s.x + (Math.random() - 0.5) * s.r, s.y + (Math.random() - 0.5) * s.r, -s.vx * 0.15 + (Math.random() - 0.5) * 60, -s.vy * 0.15 - 40, Math.max(4, s.r * 0.9), 0.2 + Math.random() * 0.12);   // (Flame King's shots burn)
@@ -26901,6 +27103,7 @@ function stepAction(f, inp, dt) {
   if (a.type === 'fallSun') return stepFallingSun(f, a, dt);        // Flame King's comeback: Falling Sun
   if (a.type === 'fsVictim') { if (!a.by || !a.by.action || a.by.action.type !== 'fallSun' || a.by.action.victim !== f) f.action = null; return; }
   if (a.type === 'kiBlade') return stepKiBlade(f, a, dt);           // Lance's Endless Ki Blade
+  if (a.type === 'amaterasu') return stepAmaterasu(f, a, dt);       // Flame King's Amaterasu
   if (a.type === 'kiBladeVictim') { if (!a.by || !a.by.action || a.by.action.type !== 'kiBlade' || a.by.action.victim !== f) f.action = null; return; }
   if (a.type === 'reaperGod') return stepReaperGod(f, a, dt);       // Colby's Reaper's Judgment
   if (a.type === 'rgVictim') { if (!a.by || !a.by.action || a.by.action.type !== 'reaperGod' || a.by.action.victim !== f) f.action = null; return; }
@@ -27481,6 +27684,7 @@ function updateFighter(f, inp, dt) {
   }
 
   fkBurnStep(f);                                                  // (caught in Flame King's FIRE BOLT aura: held there)
+  amaBurnStep(f, STEP);                                           // (AMATERASU: the black flame, eating away at them)
   if (fkBuryStep(f, dt)) return;                                  // (BURIED by Flame King's headbutt: stuck)
   if (f.char === 'COLBY' && !f.minion) colbyMirrorTick(f);         // (COLBY: his MIRROR, while the scythe's on the ground)
   fkAmbient(f, dt);
@@ -27646,7 +27850,7 @@ function updateFighter(f, inp, dt) {
 
   // Gravity
   const a = f.action;
-  const floating = (f.fkBurn && !f.ground) || (f.flight && !(a && a.type === 'hitstun')) || (a && (a.type === 'fallSun' || a.type === 'fsVictim' || a.type === 'kiBlade' || a.type === 'kiBladeVictim' || a.type === 'cruelSun' || a.type === 'sunFrozen' || a.type === 'hakai' || a.type === 'hakaiVictim' || a.type === 'rgVictim' || a.type === 'omKameCb' || a.type === 'rgEcho' || (a.type === 'reaperGod' && a.ph !== 'fly'))) || a && ((a.type === 'air' && a.t < a.floatTime) || a.type === 'clash' || a.type === 'grabbed' || a.type === 'thrown' || a.type === 'whipped' ||
+  const floating = (f.fkBurn && !f.ground) || (a && a.type === 'amaterasu') || (f.flight && !(a && a.type === 'hitstun')) || (a && (a.type === 'fallSun' || a.type === 'fsVictim' || a.type === 'kiBlade' || a.type === 'kiBladeVictim' || a.type === 'cruelSun' || a.type === 'sunFrozen' || a.type === 'hakai' || a.type === 'hakaiVictim' || a.type === 'rgVictim' || a.type === 'omKameCb' || a.type === 'rgEcho' || (a.type === 'reaperGod' && a.ph !== 'fly'))) || a && ((a.type === 'air' && a.t < a.floatTime) || a.type === 'clash' || a.type === 'grabbed' || a.type === 'thrown' || a.type === 'whipped' ||
     (a.type === 'attack' && a.move.floatWhile && a.move.floatWhile(f, a)) ||
     a.type === 'flydash' || a.type === 'ultBeam' || a.type === 'flameDragon' || a.type === 'uiTransform' || a.type === 'ssj2Cut' || a.type === 'hL3Cut' || a.type === 'ss1Cut' || a.type === 'tsukuyomi' || a.type === 'tsukuVictim' || a.type === 'sgCut' || a.type === 'sgVictim' || a.type === 'sgWait' || a.type === 'fxSac' || a.type === 'fxFrozen' || a.type === 'leeUlt' || a.type === 'leeVictim' || a.type === 'hGrindCut' || a.type === 'shipUlt' || a.type === 'kiBarrage' || a.type === 'impaled' || a.type === 'ledge' || a.type === 'gazeSwap' || a.type === 'swapped' || (a.type === 'hitstun' && a.crit) || a.type === 'timeStop' ||
     (a.type === 'hitstun' && (a.impaled || (a.flat && a.t < a.flat))) ||
@@ -29175,7 +29379,7 @@ function aiDecide(f, o, ai, L) {
   if (CHARACTERS[f.char].uiTransform && f.ground && !f.transformed && (f.ult || 0) < ULT_MAX && adx > 480 && !(oa && oa.type === 'attack') && Math.random() < 0.18) {
     ai.down = true; ai.dir = 0; ai.tapSpc = true; ai.holdBtn = 'spc'; ai.hold = 1.2 + Math.random() * 2.3; return;
   }
-  if (ultBallMode() && f.ultBall && !f.transformed && adx < 560 && Math.abs(dy) < 70 && Math.random() < 0.08) { f.face = toward; ai.dir = f.char === 'LANCE' && adx < 480 && Math.abs(dy) < 50 && Math.random() < 0.5 ? toward : 0; ai.tapUlt = true; return; }   // (Lance: half the time his side one, Endless Ki Blade)   // ULT BALL: use it once they're in range
+  if (ultBallMode() && f.ultBall && !f.transformed && adx < 560 && Math.abs(dy) < 70 && Math.random() < 0.08) { f.face = toward; ai.dir = (f.char === 'LANCE' && adx < 480 && Math.abs(dy) < 50 && Math.random() < 0.5) || (f.char === 'FLAMEKING' && !o.amaBurn && Math.abs(dy) < 60 && f.face === toward) ? toward : 0; ai.tapUlt = true; return; }   // (Lance: half the time his side one, Endless Ki Blade)   // ULT BALL: use it once they're in range
   // COLBALIAS (two bars): transforms as soon as a bar's full; transformed, his ults lock on by themselves, so any range will do
   if (f.look && f.look.doubleUlt) {
     const left = (f.ult || 0) - (f.tfFloor || 0);
@@ -29190,6 +29394,10 @@ function aiDecide(f, o, ai, L) {
   if (alt && alt.godChidori && f.transformed && f.ult > 0 && adx < 520 && Math.abs(dy) < 50 && f.face === toward &&
       !(oa && ['spot', 'roll', 'air'].includes(oa.type)) && (f.ult < 20 || Math.random() < 0.06) && Math.random() < 0.5) {
     ai.down = true; ai.tapUlt = true; return;
+  }
+  // FLAME KING: AMATERASU - when they're lined up in front of him and aren't burning with it already
+  if (f.char === 'FLAMEKING' && !f.minion && f.transformed && f.ult > 0 && !o.amaBurn && adx < 950 && Math.abs(dy) < 60 && f.face === toward && Math.random() < 0.5) {
+    ai.dir = toward; ai.down = false; ai.up = false; ai.tapUlt = true; return;
   }
   // LANCE: his side ultimate (Endless Ki Blade) is a dash - when they're in front of him, close enough to reach
   if (CHARACTERS[f.char].sideUlt && CHARACTERS[f.char].sideUlt.kiBlade && f.transformed && f.ult > 0 && adx < 480 && Math.abs(dy) < 50 && f.face === toward &&
@@ -29289,6 +29497,26 @@ function aiDecide(f, o, ai, L) {
     return;
   }
 
+  // FLAME KING: a ZONER. He sets everything up from range - fireballs, Fire Bolt, the Falcon Kick in - and only gets in
+  // with his fists to COMBO: when they're caught (burning, buried, in hitstun) - or when he's cornered and has to.
+  if (f.char === 'FLAMEKING' && !f.minion && Math.abs(dy) < 170) {
+    const stuckO = !!(o.fkBurn || o.buryT > 0 || (oa && (oa.type === 'hitstun' || oa.type === 'dizzy' || oa.type === 'grabbed')));
+    const behind = toward > 0 ? f.x - STAGE.x : STAGE.x + STAGE.w - f.x;          // (room behind him)
+    if (stuckO) {
+      if (f.ground && adx > 170 && adx < 600 && f.face === toward && Math.abs(dy) < 60 && Math.random() < 0.5) { ai.down = true; ai.tapSpc = true; return; }   // FALCON KICK in to start it
+      if (adx > 150) { ai.dir = toward; ai.run = adx > 280; return; }            // get in there
+      // (close: the melee below does the combo)
+    } else if (adx < 210 && behind > 200 && Math.random() < 0.65) {
+      ai.dir = -toward; if (f.ground && Math.random() < 0.3) ai.tapJump = true;     // too close and they're free: make space
+      return;
+    } else if (adx >= 210 && adx < 820) {
+      if (f.face !== toward) { ai.dir = toward; return; }
+      if (adx < FK_BOLT.range - 40 && !fkBoltOut(f) && Math.random() < 0.45) { ai.dir = toward; ai.tapSpc = true; return; }   // FIRE BOLT
+      if (Math.random() < 0.55) { ai.tapSpc = true; ai.holdBtn = 'spc'; ai.hold = 0.25 + Math.random() * 1.0; return; }       // a FIREBALL (charged a bit)
+      if (adx < 320 && f.ground && Math.random() < 0.3) { ai.dir = -toward; return; }    // keep the gap
+      return;                                                                     // (hold his ground: no rushing in)
+    } else if (adx >= 820) { ai.dir = toward; return; }                           // walk into range
+  }
   // 3) CLOSE RANGE on the ground
   if (f.ground && adx < 75 && Math.abs(dy) < 50) {
     if (stuck || (o.damage > 80 && r < 0.4)) {                           // charged side smash to KO
@@ -29774,7 +30002,7 @@ function updateSim(dt) {
   // LANCE'S ULTRA INSTINCT: the whole match stops to watch - everyone but him and the one he's beating on is frozen
   // (TRANSFORMATIONS - Lance's Super Saiyan / Super Saiyan 2 / Ultra Instinct, Hunter's Legendary / Legendary 3 - DON'T stop the
   //  match any more: they play out while everyone else keeps fighting. Ultra Instinct's victim is held by the scene itself.)
-  const uiCut = fighters.find(f => f.action && ((f.action.type === 'leeUlt' && f.action.freeze && !f.action.comeback) || f.action.type === 'hGrindCut' || f.action.type === 'tsukuyomi' || f.action.type === 'fxSac' || (f.action.type === 'mzUlt' && f.action.freeze) || f.action.type === 'hakai' || (f.action.type === 'reaperGod' && f.action.freeze) || (f.action.type === 'omKameCb' && f.action.freeze) || (f.action.type === 'fallSun' && f.action.freeze)));   // (+ Sevon's Megazord, till the slash; + Colby's HAKAI)
+  const uiCut = fighters.find(f => f.action && ((f.action.type === 'leeUlt' && f.action.freeze && !f.action.comeback) || f.action.type === 'hGrindCut' || f.action.type === 'tsukuyomi' || f.action.type === 'fxSac' || (f.action.type === 'mzUlt' && f.action.freeze) || f.action.type === 'hakai' || (f.action.type === 'reaperGod' && f.action.freeze) || (f.action.type === 'omKameCb' && f.action.freeze) || (f.action.type === 'fallSun' && f.action.freeze) || (f.action.type === 'amaterasu' && f.action.freeze)));   // (+ Sevon's Megazord, till the slash; + Colby's HAKAI)
   // (Sevon's NINTH FORM no longer stops the match: everyone keeps moving while he breathes in - run, or get ready to block)   // (+ Sevon's NINTH FORM wind-up: a cutscene too - but everyone's FREE again on the shout, to block / dodge the rush)
   const TF_TYPES = ['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform'];
   const inTransform = f => !!(f.action && (TF_TYPES.includes(f.action.type) || f.action.type === 'sgCut' || (f.action.type === 'leeUlt' && f.action.comeback) || f.action.type === 'flameDragon' || (f.action.type === 'ultVictim' && fighters.some(g => g.action && g.action.type === 'uiTransform' && g.action.victim === f))));
@@ -31109,6 +31337,7 @@ function basePose(p) {
   const a = p.action;
   if (a && a.odmPose) return { ...a.odmPose };                // Sevon on his ODM gear (reeling in / Levi spin)
   if (a && a.type === 'cruelSun' && a.pose) return { ...a.pose };   // Colten: THE SUN
+  if (a && a.type === 'amaterasu' && a.pose) return { ...a.pose };  // Flame King: Amaterasu
   if (a && (a.type === 'hL3Cut' || a.type === 'ss1Cut' || a.type === 'ssj2Cut' || a.type === 'tsukuyomi' || a.type === 'tsukuVictim' || a.type === 'sgCut' || a.type === 'sgVictim' || a.type === 'fxSac' || a.type === 'leeUlt' || a.type === 'leeVictim' || a.type === 'hGrindCut') && a.pose) return { ...a.pose };   // Hunter powering up into Legendary 3
   if (a && a.type === 'beamClash') { const q = { ...a.pose }; q.lean += Math.sin(p.anim * 70) * 0.04; return q; }   // pushing his beam, shaking
   if (a && a.type === 'attack') {
@@ -33674,12 +33903,13 @@ function drawProjectiles() {
   }
   if (!sketch) drawKameCharge();                                // Lance's ultimate: the ki ball growing in his hand
   for (const f of fighters) if (f.action && f.action.type === 'uiTransform') drawUiKame(f);   // Lance's UI cutscene Kamehameha
-  for (const s of projectiles) if (s.kind === 'fkBurn') drawFkBurn(s); else if (s.psBeam) drawPsBeam(s); else if (s.kunai) drawKunaiShot(s); else if (s.kind === 'beam') drawBeam(s); else if (s.kind === 'tile') drawTile(s); else if (s.kind === 'disc') drawDisc(s); else if (s.kind === 'dragon') drawDragon(s); else if (s.kind === 'tiger') drawTiger(s); else if (s.kind === 'batarang') drawBatarang(s); else if (s.kind === 'fkPillar') drawFkPillar(s); else if (s.kind === 'fkPatch') drawFkPatch(s);
+  for (const s of projectiles) if (s.kind === 'amaShot') drawAmaShot(s); else if (s.kind === 'fkBurn') drawFkBurn(s); else if (s.psBeam) drawPsBeam(s); else if (s.kunai) drawKunaiShot(s); else if (s.kind === 'beam') drawBeam(s); else if (s.kind === 'tile') drawTile(s); else if (s.kind === 'disc') drawDisc(s); else if (s.kind === 'dragon') drawDragon(s); else if (s.kind === 'tiger') drawTiger(s); else if (s.kind === 'batarang') drawBatarang(s); else if (s.kind === 'fkPillar') drawFkPillar(s); else if (s.kind === 'fkPatch') drawFkPatch(s);
   drawFkAuras(); drawOmCb(); drawColtenShields(); drawColtenFury(); drawColtenShips(); drawUltBall();   // (the 火 kanji on his Cross Slash is gone - drawColtenKanji is kept but unused)
   if (sketch) {                          // pen-drawn energy balls with a scribbled fill
     ctx.lineCap = 'round';
     for (const s of projectiles) {
       if (s.cBolt || s.cShell) { drawColtenRound(s); continue; }
+      if (s.fkWave || s.kind === 'amaShot') continue;
       if (s.kind === 'fkBurn' || s.kind === 'fkPillar' || s.kind === 'fkPatch' || s.kind === 'beam' || s.kind === 'disc' || s.kind === 'dragon' || s.kind === 'tiger' || s.kind === 'batarang' || s.kind === 'tile' || s.kunai) continue;
       const ink = s.owner ? inkOf(s.owner) : '#7a4b00';
       ctx.strokeStyle = ink;
@@ -33704,6 +33934,7 @@ function drawProjectiles() {
   }
   for (const s of projectiles) {
     if (s.kind === 'fkBurn' || s.kind === 'fkPillar' || s.kind === 'fkPatch' || s.kind === 'beam' || s.kind === 'disc' || s.kind === 'dragon' || s.kind === 'tiger' || s.kind === 'batarang' || s.kind === 'tile' || s.kunai) continue;
+    if (s.fkWave || s.kind === 'amaShot') continue;                 // (Flame King's floor fire: it's drawn as the fire itself)
     if (s.electric) { drawThunderBolt(s); continue; }
     if (s.cBolt || s.cShell) { drawColtenRound(s); continue; }   // (Colten's bolts, .50 cal rounds and artillery shells: real ammo, not energy)
     if (s.plasma) {                                                // COLTEN's PLASMA: a blue-white ball with a hot glow and a fading streak
@@ -34000,6 +34231,8 @@ function drawHUD() {
   if (grF) { drawHGrindCut(grF); if (ultBanner) drawUltHUD(); return; }   // Hunter's Glacier Grind
   const leeF = fighters.find(f => f.action && f.action.type === 'leeUlt' && !f.action.comeback);
   if (leeF) { drawLeeCut(leeF); if (ultBanner) drawUltHUD(); return; }   // Colby's Primary Lotus
+  const amaF = fighters.find(f => f.action && f.action.type === 'amaterasu' && f.action.freeze);
+  if (amaF) { drawAmaCut(amaF); if (ultBanner) drawUltHUD(); return; }   // Flame King's Amaterasu: the eye
   const tsuF = fighters.find(f => f.action && f.action.type === 'tsukuyomi');
   if (tsuF) { drawTsukuyomi(tsuF); if (ultBanner) drawUltHUD(); return; }   // Colbalias's Tsukuyomi: the sharingan, then the genjutsu world
    // Lance's Super Saiyan moment: the blue + the golden beams                       // Hunter's Legendary 3 cutscene: letterbox + the green glow
@@ -34477,6 +34710,7 @@ function render() {
       // Draw back-to-front (a thrown fighter swung behind the thrower goes behind him)
       const order = fighters.filter(f => f.respawnTimer <= 0 && (!arc || f === arc || f === arc.action.victim)).sort((a, b) => (a.drawZ || 0) - (b.drawZ || 0));   // (the arctic: only the two of them)
       for (const f of order) drawFighter(f);
+      drawAmaBurns();                                                // AMATERASU: the black flame on whoever it caught
       drawShipSeaFront();                                          // (the pirate ship's sea, over anyone swimming in it)
       drawFkFire();                                                // (Flame King's fire, over the fighters)
       for (const f of order) drawSmear(f);              // attack smears on top of the bodies
@@ -34627,7 +34861,7 @@ addEventListener('pointerdown', unlockAudio);
 // The last tile after these is RANDOM.
 // ROOM FOR 16 FIGHTERS: the empty slots (null) show as COMING SOON on the select screen until someone's added there
 const ROSTER_SLOTS = 16;
-const ROSTER = ['COLBY', 'LANCE', 'STICKMAN', 'AIDEN', 'COLBALIAS', 'COLTEN', 'SEVON', 'HUNTER', 'HAILIE', 'FLAMEKING', 'OLDMAN'];
+const ROSTER = ['COLBY', 'LANCE', 'AIDEN', 'COLBALIAS', 'COLTEN', 'SEVON', 'HUNTER', 'HAILIE', 'FLAMEKING', 'OLDMAN'];
 while (ROSTER.length < ROSTER_SLOTS) ROSTER.push(null);
 const RANDOM_TILE = ROSTER.length;                 // tile index of the RANDOM tile
 const GRID_TILES = ROSTER.length + 1;
@@ -36631,16 +36865,17 @@ const MOVESETS = {
   FLAMEKING: { blurb: 'A wandering swordsman wreathed in living fire. Trap them in fire, bounce their shots back, and bury them in the floor.', sections: [
     { title: 'J', rows: [
       ['AIR J', 'Fireball Spin', 'He whirls round with a fireball blazing in each hand - they reach well past his fists, both sides at once. Two quick hits, then a bigger burst.'],
-      ['SIDE J', 'Power Dunk', 'A rising LEFT UPPERCUT that carries them up into the air with him - then the RIGHT comes down in a flying superman punch that crashes them into the ground.'],
+      ['SIDE J', 'Power Dunk', 'A rising LEFT UPPERCUT that carries them up into the air with him - then the RIGHT comes down in a flying superman punch that crashes them into the ground. He lands FIST FIRST: the slam hits anyone round it (and whoever he caught), and sends a wave of fire along the floor.'],
       ['UP J', 'Blast Arc', 'A short, explosive and VERY wide arc of blasts off his hands - from one side of him, over his head, to the other. Great for catching people and juggling them.'],
       ['J, J, J', 'Uppercut > Low Kick > Headbutt', 'The headbutt drives them into the ground - BURIED, stuck in place (longer the more damage they have). Any hit pops them out.'] ] },
     { title: 'K (FIRE)', rows: [
       ['K (HOLD)', 'Fireball', 'Charge it up. BLOCK while charging to store the charge for later - a full charge stores itself. K again fires it.'],
       ['SIDE K', 'Fire Bolt', 'A short-range bolt. Where it hits someone - or where its range runs out - it EXPLODES into a burning aura that lasts 4 seconds. Anyone it hits, or who touches the aura, is STUCK in it till it burns out - or until a hit launches them hard enough to knock them out of it. Light hits just hurt them, and the more damage they have, the easier they are to knock out. A shield keeps you out, a perfect block sends the bolt back. One at a time, and it can\'t catch the same person again for 2 seconds.'],
-      ['UP K', 'Flame Dash', 'Burns in place for a moment, then rockets him whichever way you hold. His recovery.'],
-      ['DOWN K', 'Falcon Kick', 'A flaming kick that rockets him forward (diagonally down in the air). With a STORED fireball it goes further, faster and hits much harder - and uses the charge up.'] ] },
+      ['UP K', 'Flame Dash', 'Burns in place for a moment, then rockets him a long way whichever way you hold. His recovery - and a way in to chase them down.'],
+      ['DOWN K', 'Falcon Kick', 'A fast flaming kick that rockets him a long way forward (diagonally down in the air). With a STORED fireball it goes further, faster and hits much harder - and uses the charge up.'] ] },
+    { title: 'ULTIMATE (TRANSFORMED)', rows: [ ['SIDE + I', 'Amaterasu', 'He shuts his eyes... a tear of blood... then they snap open and BLACK FIRE pours out the way he faces. Whoever it touches burns with a black flame that never goes out till they are knocked out: 2.5% a second, the whole time.'] ] },
     { title: 'COMEBACK', rows: [ ['KNOCKED OUT ON ANY STOCK WITH A FULL METER (ONCE A MATCH)', 'Falling Sun', 'He hangs where he was knocked out and burns: his aura grows bigger and hotter, hurting him and anyone inside it. Then he dashes at WHOEVER KNOCKED HIM OUT and grabs them (Z vanish or roll as he arrives to slip it, or perfect block it - then he burns out alone). He carries them up to the edge of space, burning brighter and brighter, turns over, and his jets drive them both back down. The slam KOs BOTH of them - and blows away anyone else close by. Both on their last stock = a draw.'] ] },
-    { title: 'PASSIVE', rows: [ ['HEAT RISES', 'Extra Jump', 'One more air jump than everyone else - it bursts out of a column of fire.'] ] } ] },
+    { title: 'PASSIVE', rows: [ ['HEAT RISES', 'Extra Jump', 'One more air jump than everyone else - it bursts out of a column of fire.'], ['THE HIGHER HIS %', 'Burning Rage', 'The more hurt he is, the harder he hits: +1% damage for every 4% he is on, up to +50% at 200%.'] ] } ] },
   OLDMAN: { blurb: 'A tiny old master who fights like a Tekken stance fighter: Taido footwork and hard-hitting Mishima karate. Small and light - but fast and relentless.', sections: [
     { title: 'J (MISHIMA KARATE)', rows: [
       ['J, J, J', 'Jab > Cross > Spinning Backfist', 'A fast string that drops him into HEAVEN\'S WRATH.'],
@@ -37170,7 +37405,7 @@ function drawArcadeStars(th) {
     });
   });
 }
-const ARCADE_OUT = ['STICKMAN', 'OLDMAN', 'FLAMEKING'];   // (not in arcade - to play or to fight: Stickman, and the Old Man + Flame King until they're ready)
+const ARCADE_OUT = ['STICKMAN', 'OLDMAN'];   // (not in arcade - to play or to fight: Stickman, and the Old Man until he's ready)   (Flame King: IN)
 const arcadePicks = () => ROSTER.filter(c => c && !ARCADE_OUT.includes(c));
 function openArcade(dev, practice = false) {   // (practice = MINIGAMES > BOSS PRACTICE: straight to the boss, no stars)
   arcade = { phase: 'pick', sel: 0, diff: 1, round: 0, t: 0, dev: dev || 'keyboard', active: false, saved: null, br: null, watch: false, practice };
@@ -39036,7 +39271,7 @@ function rbSave() {
     stage: { def: stageDef, trip: ringTrip ? { ...ringTrip } : null, STAGE: { ...STAGE }, BLAST: { ...BLAST }, plats: PLATFORMS.slice() },
   };
 }
-const RB_SOUND_SLOTS = ['kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong'];
+const RB_SOUND_SLOTS = ['kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong'];
 function rbLoad(S) {
   noteHeldSounds();
   const liveSounds = fighterPool.map(f => RB_SOUND_SLOTS.map(k => f[k]));   // (what's playing right now - kept through the rewind)

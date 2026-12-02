@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.104",
+    "version":  "0.7.105",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "7e7602ff1896f9c51424e15db00d12dc5a2de75b30c3cbd58ad5c900994b951b",
-                                     "size":  3012411
+                                     "hash":  "4d33283c0ff9aead0a606890b68a5e4b22d0047cdfd594f48e72bc746d91947a",
+                                     "size":  3031356
                                  },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
@@ -163,6 +163,10 @@
                                                             "hash":  "cb8215b2cce6335c89824673c3dd0f5f64794fb2f813769b2d898e35e55cc168",
                                                             "size":  3729332
                                                         },
+                  "sounds/battle/flameking-amaterasu.mp3":  {
+                                                                "hash":  "24b4cb93a10ba5665e5acfc9089141e03fcd847460a86791d44987d5f5dc618f",
+                                                                "size":  191663
+                                                            },
                   "sounds/battle/flameking-comeback.mp3":  {
                                                                "hash":  "68fd0f14aa83ea243402bf5bc45181aa81f50392be7c62f0e097375532f44394",
                                                                "size":  623663
