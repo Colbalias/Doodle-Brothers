@@ -12441,10 +12441,10 @@ const HAILIE_MOVES = {
 // =====================================================================
 const FK_DUNK = { wind: 0.08, rise: 1150, riseVx: 220, riseT: 0.34, dive: 1500, diveVx: 260, endlag: 0.28,
                   upper: { dmg: 5, base: 120, growth: 0, angle: 88 },
-                  dunk: { dmg: 11, base: 430, growth: 5.4, angle: -72 },
+                  dunk: { dmg: 11, base: 430, growth: 6.6, angle: -72 },   // (growth 5.4 -> 6.6: a finisher now)
                   // THE SLAM (on landing): his fist into the floor - it hits anyone round it, AND whoever he caught with the uppercut
                   // (if they're still close) - then a WAVE OF FIRE tears along the floor in front of him
-                  slam: { r: 95, catchR: 420, hit: { dmg: 6, base: 300, growth: 3.4, angle: 62 } },
+                  slam: { r: 95, catchR: 420, hit: { dmg: 6, base: 360, growth: 4.6, angle: 62 } },   // (300 / 3.4 -> 360 / 4.6)
                   wave: { speed: 950, life: 0.6, r: 28, dmg: 6, base: 260, growth: 3.2, angle: 68 } };
 const FK = {
   fox: { charge: 0.42, speed: 1550, fly: 0.45, endlag: 0.32 },   // (fly 0.3 -> 0.45: it shoots him ~50% further out)
@@ -12454,7 +12454,7 @@ const FK = {
   bury: { sink: 34, min: 0.5, max: 1.6, per: 1 / 150 },
   // FALCON KICK (down K): a flaming kick that rockets him forward (diagonally down in the air). A STORED FIREBALL charge gets
   // poured into it: up to +35% speed, +70% distance and +70% damage at a full one (and it's used up)
-  kick: { wind: 0.14, speed: 1600, dur: 0.38, dmg: 10, base: 360, growth: 5.2, endlag: 0.3 },
+  kick: { wind: 0.14, speed: 1600, dur: 0.38, dmg: 10, base: 400, growth: 6.4, endlag: 0.3 },
   // FIRE RAIN (side K): three fireballs lobbed up in arcs - near, far, middle - that rain down and leave PATCHES OF FIRE that
   // burn ANYONE standing in them (Flame King too)
   rain: { g: 2400, dist: [150, 330, 240], time: [0.55, 0.8, 0.68] },
@@ -12572,6 +12572,18 @@ const FLAMEKING_MOVES = {
       ring(f.x, f.y - 90); shake = Math.max(shake, 9); sfx.blast ? sfx.blast() : sfx.huge();
     } },
   downGround: { ...FK_BASE.downGround, name: 'Ground Burn' },
+  // ---- AIR UP J: FLAME KICK - his leg snaps straight up with fire jetting off the foot (it reaches well past his boot) ----
+  uair: { name: 'Flame Kick', startup: 0.07, active: 0.1, endlag: 0.16, landLag: 0.1,
+    hitboxes: [{ x: 6, y: -92, r: 34, dmg: 8, base: 330, growth: 5, angle: 85 }, { x: 8, y: -128, r: 28, dmg: 8, base: 330, growth: 5, angle: 85 }],
+    wind: pose({ legA: [0.9, 2.0], legB: [0.4, 1.6] }),
+    strike: pose({ legA: [3.0, 0], legB: [0.4, 1.4], lean: -0.2, armA: [-1.0, 0], armB: [-1.6, 0] }),
+    fire(f) { fkKickJet(f, 0); } },
+  // ---- AIR SIDE J: the SAME Flame Kick, straight out to the side - whichever way you hold (he turns to face it) ----
+  fair: { name: 'Side Flame Kick', startup: 0.07, active: 0.1, endlag: 0.16, landLag: 0.1, turnAir: true,
+    hitboxes: [{ x: 58, y: -44, r: 34, dmg: 8, base: 330, growth: 5, angle: 38 }, { x: 94, y: -46, r: 28, dmg: 8, base: 330, growth: 5, angle: 38 }],
+    wind: pose({ legA: [0.9, 2.0], legB: [0.4, 1.6], lean: 0.1 }),
+    strike: pose({ legA: [1.6, 0], legB: [0.3, 1.4], lean: -0.45, armA: [-1.0, 0], armB: [-1.6, 0] }),
+    fire(f) { fkKickJet(f, 1); } },
   // ---- AIR NEUTRAL J: FIREBALL SPIN - he whirls round with a fireball blazing in each hand: they reach well past his fists
   //      (both sides at once) - two quick hits that keep them in, then a bigger burst that sends them off ----
   nair: { name: 'Fireball Spin', startup: 0.06, active: 0.34, endlag: 0.14, landLag: 0.1, mirrorSpin: 0.05, fkSpin: true,
@@ -12726,8 +12738,8 @@ const FLAMEKING_MOVES = {
 };
 function fkFireBall(f, a) {
   const c = clamp(a.c || 0, 0, 1);
-  spawnShot(f, { x: 38, y: -62, vx: 820 + 380 * c, vy: 0, r: 9 + 20 * c, dmg: 3 + 15 * c, base: 240 + 300 * c, growth: 2.5 + 5 * c, angle: 38, life: 1.4 }, 1);
-  const s = projectiles[projectiles.length - 1]; s.color = '#ff6a1a'; s.fkBall = true; s.trailLen = 10;
+  spawnShot(f, { x: 38, y: -62, vx: 820 + 380 * c, vy: 0, r: 9 + 20 * c, dmg: 3 + 15 * c, base: 240 + 360 * c, growth: 2.5 + 6.5 * c, angle: 38, life: 1.4 }, 1);
+  const s = projectiles[projectiles.length - 1]; s.color = '#ff6a1a'; s.fkBall = true; s.fkNeutral = true; s.trailLen = 10;   // (fkNeutral: his FIREBALL - it beam clashes)
   fkFlames(f.x + f.face * 40, f.y - 62, Math.round(8 + 20 * c), 0.9, 300 + 300 * c);
   if (c > 0.8) { shake = Math.max(shake, 8); ring(f.x + f.face * 40, f.y - 62); sfx.blast ? sfx.blast() : sfx.whoosh(true); } else sfx.whoosh(true);
   a.fx = 'end'; a.phase = 'end'; a.t = 0;
@@ -12825,7 +12837,7 @@ function updateFkBurn(s, dt) {
     if (t === o || allies(o, t) || t.respawnTimer > 0 || t.halo > 0 || t.dead || t.poofT > 0 || t.out) continue;
     if (t.fkBurn) {                                                // CAUGHT: it burns them, a bit at a time
       if (t.fkBurn !== s || !tick || isIntangible(t)) continue;
-      const d = B.tick * s.mult * fkRage(o);                     // (his BURNING RAGE burns hotter too)
+      const d = B.tick * s.mult * fkRage(o) * (CHAR_DMG.FLAMEKING || 1);                     // (his BURNING RAGE burns hotter too)
       t.damage += d; t.hitFlash = 0.06; t.lastHitBy = o; t.lastHitAt = time;
       if (!t.transformed) t.ult = Math.min(ULT_MAX, (t.ult || 0) + d * ULT_GAIN);
       if (t.minion && t.owner && !t.owner.out && t.owner.respawnTimer <= 0) t.owner.damage += d * cloneLink(t.owner);
@@ -12977,6 +12989,15 @@ function fkSpriteSet(cols = FK_FIRE_COLS) {
     gr.addColorStop(0, 'rgba(' + rgb + ',1)'); gr.addColorStop(0.35, 'rgba(' + rgb + ',0.75)'); gr.addColorStop(0.7, 'rgba(' + rgb + ',0.25)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c;
   });
+}
+// FLAME KICK's fire: a jet off his foot the way the kick goes (side 0 = straight up, 1 = out in front)
+function fkKickJet(f, side) {
+  const sc = (f.look && f.look.scale) || 1, x = f.x + f.face * (side ? 60 : 6) * sc, y = f.y - (side ? 44 : 92) * sc;
+  for (let i = 0; i < 22; i++) {
+    const sp = 380 + Math.random() * 420, sw = (Math.random() - 0.5) * 120;
+    fkEmit(x, y, side ? f.face * sp : sw, side ? sw - 40 : -sp, 5 + Math.random() * 5, 0.14 + Math.random() * 0.12);
+  }
+  sfx.whoosh(true);
 }
 function fkEmit(x, y, vx, vy, r, life) {
   if (fkFire.length > 1400) return;
@@ -13964,7 +13985,7 @@ const CHARACTERS = {
   AIDEN: {
     moves: AIDEN_MOVES,
     // The heavyweight: slowest on the ground and in the air, lowest jumps, but very hard to launch
-    stats: { runSpeed: 600, airSpeed: 480, jumpVel: 1150, doubleJumpVel: 1020, weight: 1.16 },   // (1.22 -> 1.18 -> 1.12 -> 1.09 -> back up to 1.16: a bit harder to knock out - HYPE still builds his resistance back up)
+    stats: { runSpeed: 630, airSpeed: 504, jumpVel: 1150, doubleJumpVel: 1020, weight: 1.16 },   // (600 / 480 -> 630 / 504: +5% - he felt stubby chasing the ult ball)   // (1.22 -> 1.18 -> 1.12 -> 1.09 -> back up to 1.16: a bit harder to knock out - HYPE still builds his resistance back up)
     look: {
       body: '#e8e2cf',        // bone white: he's a SKELETON now (a pirate skeleton, same build)
       detail: '#8f8670',
@@ -14481,7 +14502,8 @@ COLBY_PUNCHES.kSpin = { name: 'Spinning Gut Finisher', startup: 0.05, active: 0.
 COLBY_PUNCHES.upGround = { ...COLBY_THUNDER_BOLT, boltUp: true,
   wind: pose({ lean: -0.05, bob: -6, legA: [0.7, 0.6], legB: [-0.6, 0.3], armA: [2.2, -0.6], armB: [2.4, -1.5] }),
   strike: pose({ lean: -0.1, bob: -8, legA: [0.8, 0.7], legB: [-0.7, 0.3], armA: [3.0, -0.05], armB: [2.5, -1.7] }) };   // (hand thrust UP, the other at his temple)
-CHARACTERS.COLBY.bareMoves = { ...COLBY_PUNCHES, uair: COLBY_PUNCHES.upGround };  // used while his scythe is thrown (his AIR up J is the Thunder Bolt too)
+CHARACTERS.COLBY.bareMoves = { ...COLBY_PUNCHES, uair: COLBY_PUNCHES.upGround };  // used while his scythe is thrown (his AIR up J is the Thunder Bolt)
+CHARACTERS.COLBY.bareMoves.upGround = COLBY_MOVES.upGround;   // (bare-handed GROUND up J: the CORKSCREW KICK too - flipped upside down, drilling straight up)
 // SCYTHELESS RUNNING J - STORMFIRE KICK: off the run he throws himself in foot first, skimming low along the floor with his leg
 // locked out, fire and blue lightning streaming off his heel. Hits hardest as it starts; skids to a stop at the edge.
 const STORMFIRE = { speed: [1180, 820], dur: 0.36, strong: 0.16, colors: ['#ff8a1a', '#ffd23f', '#7fd8ff', '#ffffff'] };
@@ -15605,9 +15627,10 @@ function amaBurnStep(f, dt) {                                       // (every fi
   if (f.respawnTimer > 0 || f.out || f.dead) { f.amaBurn = null; return; }
   if ((B.tick -= dt) > 0) return;
   B.tick += AMA.burn.every;
-  f.damage += AMA.burn.dmg; f.hitFlash = Math.max(f.hitFlash || 0, 0.03);
+  const d = AMA.burn.dmg * (CHAR_DMG.FLAMEKING || 1);
+  f.damage += d; f.hitFlash = Math.max(f.hitFlash || 0, 0.03);
   if (B.by && fighters.includes(B.by)) { f.lastHitBy = B.by; f.lastHitAt = time; }
-  if (f.minion && f.owner && f.owner.respawnTimer <= 0) f.owner.damage += AMA.burn.dmg * cloneLink(f.owner);
+  if (f.minion && f.owner && f.owner.respawnTimer <= 0) f.owner.damage += d * cloneLink(f.owner);
 }
 function updateAmaShot(s, dt) {                                     // true = gone
   const o = s.owner;
@@ -19807,7 +19830,8 @@ const TF_HITTABLE = ['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform'];
 const TF_CUT_DMG = 0.5;   // damage taken while in a transformation cutscene (no control): half
 // UNSTOPPABLE: mid-TRANSFORMATION, or COLTEN in THE SUN. Hits on them do their DAMAGE - but no knockback (none stored either),
 // no grabs, no freezing, no swapping, no being carried off by an ultimate. It plays out.
-const unstoppable = t => !!(t && t.action && (t.action.type === 'cruelSun' || t.action.type === 'cAirStrike' ||   // (COLTEN calling in AIR SUPPORT: hits still hurt, they just can't stop it)
+const unstoppable = t => !!(t && t.action && (t.action.type === 'cruelSun' || t.action.type === 'cAirStrike' ||
+   (t.action.type === 'flameDragon' && t.action.phase === 'summon') ||   // (SEVON breathing in for his NINTH FORM: hits HURT now - Z vanish away)   // (COLTEN calling in AIR SUPPORT: hits still hurt, they just can't stop it)
    TF_HITTABLE.includes(t.action.type)));
 // one of COLBALIAS'S SHADOW CLONES while his 100-Type Guanyin is up (their hits don't stun - see applyHit / canBeGrabbed)
 const guanyinClone = c => !!(c && c.minion && c.owner && typeof ult !== 'undefined' && ult && ult.def && ult.def.statue && ult.user === c.owner);
@@ -19820,6 +19844,7 @@ function isIntangible(f) {
   if (a && a.type === 'uiDash' && a.phase === 'vanish') return true;   // (vanished: nothing can touch him)
   if (a && a.type === 'attack' && a.move && a.move.dragonFist && a.ph && a.ph !== 'wind' && a.ph !== 'dash') return true;   // (Hunter mid-Dragon Fist)
   if (a && a.type === 'attack' && a.move && a.move.finalExp) return true;   // (Lance's Final Explosion: NOTHING interrupts it - no hit, grab or throw)
+  if (a && a.type === 'flameDragon' && a.phase === 'summon') return false;   // (SEVON's Ninth Form breath-in: he CAN be hit - see unstoppable)
   if (a && ['sunFrozen', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'hGrindCut', 'shipUlt', 'gazeSwap', 'swapped', 'omKameCb'].includes(a.type)) return true;   // nothing else can hit you mid-throw / ultimate (a CLASH can be broken up, though)
   return !!a && (a.type === 'spot' || a.type === 'roll' || a.type === 'air') && a.t >= a.iStart && a.t <= a.iEnd;
 }
@@ -19888,6 +19913,11 @@ function applyHit(t, h, dirSign, mult, hx, hy, src = {}) {
   { const by = src.fighter || src.by || (src.shot && src.shot.owner), k = by && CHAR_DMG[by.char];   // (per-fighter DAMAGE trims - knockback untouched)
     if (k && h.dmg) h = { ...h, dmg: h.dmg * k };
     if (h.dmg && by && by.char === 'FLAMEKING' && t !== by) h = { ...h, dmg: h.dmg * fkRage(by) };   // (FLAME KING's BURNING RAGE)
+    if (by && by.char === 'FLAMEKING' && t !== by && fkRangedHit(by, src)) {               // FLAME KING's FIRE (his K moves + every shot of his) BURNS THROUGH HYPER ARMOR
+      const armored = hunterFormArmor(t) || (t.action && t.action.type === 'attack' && t.action.move && t.action.move.armor) || (t.transformed && t.look && t.look.auraArmor);
+      h = { ...h, burnThrough: true };
+      if (armored && !(t.btTextT > time)) { t.btTextT = time + 0.6; painTexts.push({ x: t.x, y: t.y - 150, t: 0.6, max: 0.6, text: 'BURNED THROUGH!', big: false }); burst(t.x, t.y - 60, ['#ff7a1a', '#ffd23f', '#ffffff'], 12, 0, Math.PI, 380, { grav: 0 }); }
+    }
     if (h.dmg && !src.shot && coltenAxe(by) && by.action && by.action.type === 'attack' && moveUsesScythe(by.action.move) && !by.action.move.bolter) h = { ...h, dmg: h.dmg * AXE.dmg };   // (COLTEN's POWER AXE: a lot less damage)
     if (h.dmg && !src.shot && coltenSaw(by) && by.action && by.action.type === 'attack' && moveUsesScythe(by.action.move) && !by.action.move.bolter) h = { ...h, dmg: h.dmg * SAW.dmg };   // (the CHAINSWORD's own damage)
     // COLBALIAS'S CLONES during his 100-Type Guanyin: their hits only CHIP - no hitstun, no knockback (the Guanyin's targets
@@ -19936,7 +19966,7 @@ function applyHit(t, h, dirSign, mult, hx, hy, src = {}) {
   }
   if (t.look && t.look.hype) t.hypeStreak = 0;                  // (Captain Heel got HIT: his hit streak's over)
 
-  const hArm = hunterFormArmor(t) && !h.ultFinal && !h.ultHit &&   // HUNTER (Legendary / Legendary 3): an ARMOR charge soaks it
+  const hArm = hunterFormArmor(t) && !h.ultFinal && !h.ultHit && !h.burnThrough &&   // HUNTER (Legendary / Legendary 3): an ARMOR charge soaks it
                !(t.char === 'COLTEN' && t.damage >= COLTEN_ARMOR.maxPct);   // (COLTEN's armor gives out once he's at 100%+ - he can't tank KO hits forever)
   if (hArm) { t.hArmor--; t.hArmorT = 0; }
   knock(t, hArm ? { ...h, hArmorSoak: true } : h, dirSign, mult, hx, hy, src);
@@ -19981,10 +20011,10 @@ function knock(t, h, dirSign, mult, hx, hy, src = {}) {
   if (!t.transformed && !h.ultFinal && !h.ultHit && !beingUlted(t)) t.ult = Math.min(ULT_MAX, (t.ult || 0) + dmg * ULT_GAIN);   // getting hit charges your ultimate (not while transformed, and not from an ULTIMATE)
   // SUPER ARMOR (Colby's 7-hit string): he takes the damage but can't be knocked out of it
   // (HUNTER: his hyper armor only soaks TWO hits per move - the third one gets through. His ultimates keep full armor.)
-  const hArmorOut = t.look && t.look.rage && t.action && t.action.type === 'attack' && t.action.move.armor && !t.action.move.hunterUlt &&
+  const hArmorOut = !h.burnThrough && t.look && t.look.rage && t.action && t.action.type === 'attack' && t.action.move.armor && !t.action.move.hunterUlt &&
                     (t.action.armorHits || 0) >= HUNTER_ARMOR_HITS;
   if (hArmorOut && !t.action.armorBroke) { t.action.armorBroke = true; painTexts.push({ x: t.x, y: t.y - 150, t: 0.6, max: 0.6, text: 'ARMOR BREAK!', big: false }); burst(t.x, t.y - 60, ['#ffffff', '#7fd8ff'], 14, 0, Math.PI, 420, { grav: 200 }); }
-  if (!hArmorOut && t.action && t.action.type === 'attack' && t.action.move.armor && (t.action.phase !== 'end' || t.action.hit.size > 0)) {
+  if (!hArmorOut && !h.burnThrough && t.action && t.action.type === 'attack' && t.action.move.armor && (t.action.phase !== 'end' || t.action.hit.size > 0)) {
     t.action.armorHits = (t.action.armorHits || 0) + 1;
     t.hitFlash = 0.08; shake = Math.max(shake, 4); hitstop = Math.max(hitstop, 0.04);
     burst(hx, hy, ['#ffffff', '#7fd8ff'], 6, 0, Math.PI, 300, { grav: 0 });
@@ -20009,7 +20039,7 @@ function knock(t, h, dirSign, mult, hx, hy, src = {}) {
   if (t.look && t.look.glassJaw && !t.minion && speed > 0 && !h.noGlassJaw) speed = speed * GLASS_JAW.mult + GLASS_JAW.add;   // (noGlassJaw: Colten's One Punch - the same KO point for everyone)
   // COLTEN'S AURA ARMOR (transformed): a bit less knockback, and ULTRA ARMOR - anything that wouldn't launch
   // him hard doesn't even make him flinch (the damage still counts)
-  if (t.transformed && t.look && t.look.auraArmor && !h.ultFinal) {
+  if (t.transformed && t.look && t.look.auraArmor && !h.ultFinal && !h.burnThrough) {
     speed *= AURA_ARMOR.kb;
     if (speed < AURA_ARMOR.threshold) {
       t.hitFlash = 0.08; shake = Math.max(shake, 4); hitstop = Math.max(hitstop, 0.05);
@@ -23036,6 +23066,7 @@ CHARACTERS.OLDMAN.transformStats = { power: OM_MAX.power, speed: OM_MAX.speed, d
 // Some characters' transformations are tuned differently (Lance's Super Saiyan: less power, more speed)
 const tfStats = f => (f.lanceForm && LANCE_FORMS[f.lanceForm]) || (f.ui ? UI_STATS : null) || (f.char && CHARACTERS[f.char] && CHARACTERS[f.char].transformStats) || TRANSFORM;
 // BALANCE: per-fighter damage (round robin, Nov 2026: Colten 85% and Sevon 60% wins - both are meant to sit UNDER Colbalias)
+const AIDEN_REACH = 1.12;   // CAPTAIN HEEL: every move's hitboxes 12% bigger (he felt stubby)
 const CHAR_POWER = { COLTEN: 0.93, SEVON: 0.95, COLBY: 0.9, HAILIE: 1.18 };   // (Aiden's old -8% is gone - he'd dropped to the bottom; HYPE already cuts his power when it's low)   (Colten: 0.883 -> 0.93 - he was down at 36%)
 // COLTEN'S LOADOUTS: the power (damage AND knockback) of everything he does with that melee weapon picked - except his
 // ultimates and comeback. Only the ones winning over half their matches are trimmed (Ult Ball round robin, Nov 2026).
@@ -23045,8 +23076,11 @@ const coltenKit = f => f.char !== 'COLTEN' || (f.action && COLTEN_ULTS.includes(
 // DAMAGE ONLY (not knockback) per fighter - see applyHit
 // FLAME KING'S BURNING RAGE: the more hurt he is, the harder he hits - +1% damage per 4% he's on, up to +50% (at 200%). DAMAGE only
 const FK_RAGE = { per: 1 / 400, max: 0.5 };
+// is this one of FLAME KING's fire attacks? (a shot of his - fireball, Fire Bolt, the slam's floor fire - or one of his K moves)
+const fkRangedHit = (by, src) => { if (src && src.shot) return true; const a = by.action, M = by.moveset || {};
+  return !!(a && a.type === 'attack' && a.move && [M.neutralRanged, M.sideRanged, M.upRanged, M.downRanged].includes(a.move)); };
 const fkRage = f => f && f.char === 'FLAMEKING' && !f.minion ? 1 + Math.min(FK_RAGE.max, Math.max(0, f.damage || 0) * FK_RAGE.per) : 1;
-const CHAR_DMG = { COLBY: 0.9, LANCE: 0.93 };   // (LANCE: -7% damage - he topped the 3-stock round robin)   // (Colby: -10% damage - he topped the round robin; his knockback's untouched)   // (Hailie: she hits HARD - she's made of glass)   // (Colby: -10%)
+const CHAR_DMG = { COLBY: 0.9, LANCE: 0.93, FLAMEKING: 1.15 };   // (FLAME KING: +15% damage on everything - he was bottom of the round robin)   // (LANCE: -7% damage - he topped the 3-stock round robin)   // (Colby: -10% damage - he topped the round robin; his knockback's untouched)   // (Hailie: she hits HARD - she's made of glass)   // (Colby: -10%)
 function powerOf(f) {
   if (!f) return 1;
   if (f.mirror) return powerOf(f.owner);                           // (Colby's mirror hits with his power)
@@ -24865,6 +24899,7 @@ function startSsj2Cut(f) {
   f.ultBuf = 0; f.vx = f.vy = 0;
   f.action = { type: 'ssj2Cut', t: 0, songT: 0 };
   f.ss2Seen = true;
+  f.dodgeCount = 0; f.dodgeRecover = 0;                          // (his Z VANISHES all back as it starts...)
   playSsj2Song(f);
 }
 function playSsj2Song(f) {
@@ -24916,6 +24951,7 @@ function stepSsj2Cut(f, a, dt) {
     burst(f.x, f.y - 55, ['#ffe066', '#ffffff', '#bfeaff'], 70, 0, Math.PI, 1000, { grav: 0 }); ring(f.x, f.y - 55); ring(f.x, f.y - 90);
   }
   if (a.songT >= SSJ2_CUT.len) {
+    f.dodgeCount = 0; f.dodgeRecover = 0;                        // (...and all back again once he's done)
     // ...and straight into IT'S MY TURN on whoever's nearest (like Ultra Instinct's awakening: the transform comes with a beating)
     const v = nearestFoe(f);
     if (v && v.respawnTimer <= 0 && !v.dead && !isIntangible(v) && !(v.halo > 0)) {
@@ -25986,7 +26022,7 @@ function bcClashable(s) {
   if (s.kind === 'beam') return !s.vdir && s.len > 20 && (s.ult || bcSaiyan(s.owner));   // (sideways beams)
   if (s.eraser) return s.phase !== 'hold';
   if (s.kind === 'dragon') return s.state === 'fly';
-  return !!(s.bigKi || s.hShell);
+  return !!(s.bigKi || s.hShell || s.fkNeutral);   // (FLAME KING's FIREBALL clashes too)
 }
 const bcUlt = s => !!(s.ult || s.eraser || s.bigKi || s.kind === 'dragon');
 const bcFree = o => o && o.respawnTimer <= 0 && (!o.action || ['attack', 'ultBeam', 'flameDragon', 'land'].includes(o.action.type));
@@ -26006,15 +26042,22 @@ function bcContact(a, b) {
   }
   return Math.hypot(a.x - b.x, a.y - b.y) < bcSize(a) + bcSize(b) ? (a.x + b.x) / 2 : null;   // two balls
 }
+// could these two attacks BEAM CLASH? (not whether they're touching yet - see bcContact)
+function bcPair(a, b) {
+  if (!bcClashable(a) || !bcClashable(b)) return false;
+  const A = a.owner, B = b.owner;
+  if (A === B || allies(A, B) || a.clash || b.clash) return false;
+  if ((a.kind === 'dragon' && !bcUlt(b)) || (b.kind === 'dragon' && !bcUlt(a))) return false;   // (SEVON's dragon: only another ULTIMATE can clash with it)
+  if (!bcUlt(a) && !bcUlt(b) && a.kind !== 'beam' && b.kind !== 'beam' && !(a.fkNeutral || b.fkNeutral)) return false;   // (two plain ki balls just cancel out as usual - FLAME KING's FIREBALL beam clashes with any of them)
+  if (a.fkNeutral && b.fkNeutral) return false;                       // (two of his fireballs: they just cancel)
+  return bcFree(A) && bcFree(B);
+}
 function beamClashScan() {
   if (matchOver) return;
   const list = projectiles.filter(bcClashable);
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-    const a = list[i], b = list[j], A = a.owner, B = b.owner;
-    if (A === B || allies(A, B) || a.clash || b.clash) continue;
-    if ((a.kind === 'dragon' && !bcUlt(b)) || (b.kind === 'dragon' && !bcUlt(a))) continue;   // (SEVON's dragon: only another ULTIMATE can clash with it)
-    if (!bcUlt(a) && !bcUlt(b) && a.kind !== 'beam' && b.kind !== 'beam') continue;   // (two plain ki balls just cancel out as usual)
-    if (!bcFree(A) || !bcFree(B)) continue;
+    const a = list[i], b = list[j];
+    if (!bcPair(a, b)) continue;
     const cx = bcContact(a, b);
     if (cx === null) continue;
     startBeamClash(a, b, cx);
@@ -26133,6 +26176,7 @@ function endBeamClash(C, w) {
   if (Wa) W.action = Wa.prev && Wa.prev.type !== 'land' ? Wa.prev : null;   // (the winner carries on with their attack)
   if (L.action && L.action.clash === C) { L.action = { type: 'hitstun', t: 0, dur: 0.3 }; L.vx = 0; L.vy = 0; }   // ...and they're caught in its path (only for a moment - they can still DI out)
   sW.clash = null; sW.bcDone = true; sW.mult *= BEAM_CLASH.winMul;    // ...and the winner's runs them over, STRONGER
+  if (sW.scyProxy) sW.scyWon = true;                                  // (COLBY's thrown scythe won it)
   if (sW.kind === 'beam') {
     sW.maxLen = Math.max(sW.maxLen, Math.abs(L.x - sW.x) + 120); sW.life = Math.max(sW.life, 0.45); sW.tickT = 0;
   } else if (sW.kind === 'dragon') { sW.target = L; }
@@ -26357,6 +26401,7 @@ function updateProjectiles(dt, only = null) {
       if (a.eraser || b.eraser) continue;                              // (the Eraser Cannon plows through other shots)
       if (a.fkZone || b.fkZone || a.clash || b.clash || a.kind === 'beam' || b.kind === 'beam' || a.kind === 'tile' || b.kind === 'tile' || a.groundWave || b.groundWave) continue;   // (beam-clashing / beams / Hunter's tile + shockwave plow through)
       if (a.phase === 'hold' || b.phase === 'hold') continue;          // (a disc still forming in his hand)
+      if (!matchOver && bcPair(a, b) && Math.hypot(a.x - b.x, a.y - b.y) < (a.r || 0) + (b.r || 0)) { startBeamClash(a, b, (a.x + b.x) / 2); if (a.clash) continue; }   // (they met this step: a BEAM CLASH, not a cancel)
       const strong = q => q.kind === 'dragon' || q.kind === 'tiger';   // (SEVON's dragon / tiger: one bolt brushing the coil used to delete the whole ultimate)
       if (strong(a) || strong(b)) {
         if (strong(a) && strong(b)) continue;
@@ -26404,7 +26449,7 @@ function tfVanish(f, inp) {
   let dx = inp.dir || 0, dy = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
   if (!dx && !dy) dx = f.face;
   const L = Math.hypot(dx, dy); dx /= L; dy /= L;
-  f.dodgeCount = Math.min(airDodgeMax(f) + FATIGUE_MAX, f.dodgeCount + 1); f.dodgeRecover = DODGE_RECOVER;
+  f.dodgeCount = Math.min(airDodgeMax(f) + FATIGUE_MAX, f.dodgeCount + (ninthSummon(f) ? 0.5 : 1));   /* (SEVON's Ninth Form breath-in: DOUBLE the Z vanishes - half a dot each) */ f.dodgeRecover = DODGE_RECOVER;
   ghosts.push({ fig: figureOf(f), life: 0.35, max: 0.35, color: '#ffffff' });
   burst(f.x, f.y - 45, [f.energy, '#ffffff'], 14, 0, Math.PI, 420, { grav: 0 });
   const nx = clamp(f.x + dx * TF_VANISH, BLAST.left + 120, BLAST.right - 120);
@@ -26555,7 +26600,7 @@ function startAttack(f, inp, btn) {
   const bareJ = btn === 'atk' && f.ground && f.char === 'COLBY' && CHARACTERS[f.char].bareMoves;
   if (f.noScythe && !f.minion && (btn === 'spc' || bareJ) && !inp.dir && !inp.up && !inp.down) {
     // his own (not flying), or ANY weapon lying on the floor - the rival's too
-    const s = scythes.find(q => q.state !== 'fly' && q.state !== 'recall' && (q.owner === f || q.state === 'stuck' || q.state === 'fall') &&
+    const s = scythes.find(q => q.state !== 'fly' && q.state !== 'recall' && q.state !== 'clash' && (q.owner === f || q.state === 'stuck' || q.state === 'fall') &&
                                (f.char === 'COLTEN' || q.weapon === nativeWeapon(f)));   // (COLTEN takes any weapon; everyone else only their own)
     if (s && Math.hypot(s.x - f.x, s.y - (f.y - 20)) < SCYTHE_THROW.pickup) { pickupScythe(f, s); return; }
   }
@@ -26654,6 +26699,9 @@ const SCYTHE_THROW = { speed: 1250, flyTime: 0.45, spin: 28, r: 46, pickup: 90, 
   hoverTime: 1.4, hoverSpin: 30, hoverEvery: 0.4, hoverHit: { dmg: 3, base: 160, growth: 1.2, angle: 70 },
   recallSpeed: 1500, recallHit: { dmg: 6, base: 300, growth: 4, angle: 35 } };
 const scythes = [];     // thrown weapons (scythe or greatsword - see .weapon)
+// COLBY'S RECALL: anyone in the scythe's way home is CAUGHT on it and carried back to him - dropped right in front of him, still
+// stunned for a moment (stun), so he can combo them. (hit: the cut that catches them - light, it's the combo that hurts)
+const SCY_CARRY = { reach: 10, drop: 48, stun: 0.5, hit: { dmg: 5, base: 120, growth: 0.4, angle: 35 } };
 const COLBY_SCYTHE_SPEED = 1.08;   // how fast COLBY's scythe attacks play
 const moveUsesScythe = m => !!m && !!((m.strike && (m.strike.sc || m.strike.sw !== undefined)) || (m.wind && m.wind.sc) || m.spinScythe || m.throwScythe);
 
@@ -26812,7 +26860,8 @@ function startScytheHover(s) {
 function recallScythe(f) {
   const s = scythes.find(q => q.owner === f && q.state === 'hover');
   if (!s) return false;
-  s.state = 'recall'; s.t = 0; s.recallHit = new Set();
+  s.state = 'recall'; s.t = 0; s.recallHit = new Set(); s.fromX = s.x;
+  for (const t of fighters) if (t !== f && circleHitsFighter(s.x, s.y, SCYTHE_THROW.r + 8 + SCY_CARRY.reach, t)) s.recallHit.add(t);   // (whoever it's ALREADY cutting isn't caught by the call-back - only people in its way home)
   burst(s.x, s.y, ['#ffffff', '#cfd8e6'], 10, 0, Math.PI, 300, { grav: 0 });
   sfx.whoosh(true);
   return true;
@@ -26860,6 +26909,35 @@ function weaponWatchdog(dt) {
 function timeMeterHit(o, t, d0) {
   if (o && o.look && o.look.timeStop && !o.minion && t.damage > d0 && !(t.action && t.action.type === 'timeStop')) o.timeMeter = Math.min(100, (o.timeMeter || 0) + TIME_STOP.gain);
 }
+// THE THROWN SCYTHE vs SHOTS: flying, spinning in place or coming home, it CUTS THROUGH ordinary shots (they're stopped dead
+// right there) - and a BEAM / big ki attack that meets it head on (anything that can beam clash) LOCKS INTO A BEAM CLASH
+// with it, Colby pushing his spinning scythe against it. Win: it carries on into them. Lose: it's knocked out of the air.
+const SCY_SHOT_SKIP = ['beam', 'disc', 'dragon', 'tiger', 'batarang', 'fkPillar', 'fkBurn', 'fkPatch', 'amaShot', 'tile', 'wave'];
+function scytheVsShots(s) {
+  const o = s.owner; if (!o || o.minion || (s.weapon && s.weapon !== 'scythe')) return false;
+  for (const q of projectiles) {
+    if (!q.owner || q.owner === o || allies(o, q.owner) || q.clash || q.scyProxy || q.scyStopped) continue;
+    if (bcClashable(q)) {                                          // a BEAM CLASH (if they're both free to fight it out)
+      if (s.state !== 'fly' && s.state !== 'hover') continue;
+      const cx = bcContact(q, { kind: 'scy', x: s.x, y: s.y, r: SCYTHE_THROW.r });
+      if (cx === null) continue;
+      if (!bcFree(o) || !bcFree(q.owner)) { s.state = 'fall'; s.vx = -Math.sign(q.vx || (q.dir || 1)) * 200; s.vy = -300; burst(s.x, s.y, ['#ffffff', '#cfd8e6'], 14, 0, Math.PI, 400, { grav: 0 }); sfx.block(); return true; }   // (can't: knocked away)
+      const P = { owner: o, scyProxy: s, x: s.x, y: s.y, vx: 0, vy: 0, r: SCYTHE_THROW.r, color: '#cfd8e6', life: 5, max: 5, trail: [], hit: new Set(), pierce: false,
+                  dmg: SCYTHE_THROW.hit.dmg, base: SCYTHE_THROW.hit.base, growth: SCYTHE_THROW.hit.growth, angle: SCYTHE_THROW.hit.angle, mult: powerOf(o) };
+      projectiles.push(P); s.state = 'clash'; s.proxy = P;
+      startBeamClash(P, q, cx);
+      if (!P.clash) { const k = projectiles.indexOf(P); if (k >= 0) projectiles.splice(k, 1); s.state = 'hover'; s.hoverT = SCYTHE_THROW.hoverTime; s.chip = s.chip || new Map(); s.proxy = null; }   // (too close to fight it out)
+      return true;
+    }
+    if (q.kind && SCY_SHOT_SKIP.includes(q.kind)) continue;          // (zones / beams / ultimates: it can't stop those)
+    if (q.kunai || q.fkZone || q.ult || q.eraser || q.groundWave || q.phase === 'hold') continue;
+    if (Math.hypot(q.x - s.x, q.y - s.y) > (q.r || 8) + SCYTHE_THROW.r) continue;
+    q.scyStopped = true; q.life = 0; q.vx = 0; q.vy = 0;           // CUT: stopped dead
+    burst(q.x, q.y, ['#ffffff', '#cfd8e6', q.color || '#ffffff'], 14, 0, Math.PI, 420, { grav: 0 });
+    bolt(q.x, q.y, Math.random() * Math.PI * 2, 30, 0.08, '#ffffff'); shake = Math.max(shake, 4); sfx.block();
+  }
+  return false;
+}
 function updateScythes(dt) {
   for (let i = scythes.length - 1; i >= 0; i--) {
     const s = scythes[i];
@@ -26879,6 +26957,16 @@ function updateScythes(dt) {
                                    !(t.action && ['hitstun', 'grabbed', 'thrown', 'ultVictim', 'dizzy'].includes(t.action.type)) &&
                                    circleHitsFighter(s.x, s.y, SCYTHE_THROW.r + CATCH.reach, t));
       if (c) { scythes.splice(i, 1); c.action = null; c.spcBuf = 0; c.spcTapT = -9; catchWeapon(c, s); continue; }
+    }
+    if ((s.state === 'fly' || s.state === 'hover' || s.state === 'recall') && scytheVsShots(s)) continue;
+    if (s.state === 'clash') {                                     // LOCKED IN A BEAM CLASH: it sits where the struggle puts it, spinning
+      const P = s.proxy, alive = P && projectiles.includes(P);
+      s.ang += s.dir * SCYTHE_THROW.spin * 1.4 * dt;
+      if (alive) { s.x = P.x; s.y = P.y; continue; }
+      s.proxy = null;
+      if (P && P.bcDone && P.scyWon) startScytheHover(s);           // (it won and ran them over: it spins there, ready to call back)
+      else { s.state = 'fall'; s.vx = 0; s.vy = -200; }             // (it lost: knocked out of the air)
+      continue;
     }
     const SW = s.weapon === 'sword' ? 1.2 : s.weapon === 'katana' ? 0.85 : s.weapon === 'kunai' ? 0.6 : 1;   // (a kunai: lighter still)   // the Dragonslayer hits harder when thrown, a katana lighter
     if (s.state === 'fly') {
@@ -26932,14 +27020,29 @@ function updateScythes(dt) {
       ubSweep(o, s.x, s.y, SCYTHE_THROW.r, SCYTHE_THROW.recallHit.dmg * powerOf(o), Math.sign(dx) || -s.dir, s, 'recall');
       for (const t of fighters) {
         if (t === o || allies(o, t) || t.respawnTimer > 0 || s.recallHit.has(t) || projPhase(t)) continue;
-        if (!circleHitsFighter(s.x, s.y, SCYTHE_THROW.r, t)) continue;
+        if (!circleHitsFighter(s.x, s.y, SCYTHE_THROW.r + SCY_CARRY.reach, t)) continue;
         s.recallHit.add(t);
         const d0 = t.damage;
-        applyHit(t, { ...SCYTHE_THROW.recallHit }, Math.sign(dx) || -s.dir, powerOf(o), s.x, s.y, { by: o });
+        if (applyHit(t, { ...SCY_CARRY.hit }, Math.sign(dx) || -s.dir, powerOf(o), s.x, s.y, { by: o }) && t.action && t.action.type === 'hitstun' && o.char === 'COLBY') {
+          (s.carry || (s.carry = [])).push(t);                     // CAUGHT on the blade
+          if (gore) burst(t.x, t.y - 50, BLOOD, 8, 0, Math.PI, 300, { stain: true });
+        }
         timeMeterHit(o, t, d0);
       }
+      if (s.carry) s.carry = s.carry.filter(t => {                 // ...carried along on it, back to him
+        if (t.respawnTimer > 0 || !t.action || t.action.type !== 'hitstun') return false;
+        t.x = s.x - Math.sign(dx || 1) * 10; t.y = s.y + 52; t.vx = 0; t.vy = 0; t.ground = false;
+        t.action.dur = Math.max(t.action.dur, t.action.t + 0.2); t.action.locked = true;
+        return true;
+      });
       if (d < 40 || s.t > 2) {                                                     // caught it!
         scythes.splice(i, 1);
+        for (const t of s.carry || []) {                           // ...and whoever came with it lands right in front of him, still reeling: COMBO THEM
+          const side = Math.sign((s.fromX ?? o.x + o.face) - o.x) || o.face;   // (on the side it came from)
+          t.x = clamp(o.x + side * SCY_CARRY.drop, BLAST.left + 40, BLAST.right - 40); t.y = Math.min(t.y, o.y); t.vx = 0; t.vy = 0;
+          t.face = -side; o.face = side; t.action.dur = t.action.t + SCY_CARRY.stun; t.action.locked = true;
+          dust(t.x, o.y, 8, 1.4);
+        }
         if (o.noScythe) equipWeapon(o, s.weapon || 'scythe');
         else giveWeaponBack(s.weapon);                       // (his hands are full: it goes home to its owner)
         burst(tx, ty, ['#ffffff', '#cfd8e6'], 12, 0, Math.PI, 300, { grav: 0 });
@@ -27879,7 +27982,7 @@ function updateFighter(f, inp, dt) {
   const spamming = (f.repCount || 0) >= MOVE_REPEAT.from && time - (f.repAt ?? -9) < MOVE_REPEAT.hold;   // (still SPAMMING the same move: the dots it cost DON'T come back - every spam takes one more)
   if (!dodging && !spamming && f.dodgeCount > 0 && (f.ground || f.halo > 0 || unstoppable(f))) {   // (and through a transformation, wherever they are)
     f.dodgeRecover -= dt;
-    if (f.dodgeRecover <= 0) { f.dodgeCount--; f.dodgeRecover = f.dodgeCount > airDodgeMax(f) ? DODGE_RECOVER_TIRED : DODGE_RECOVER; }
+    if (f.dodgeRecover <= 0) { f.dodgeCount = Math.max(0, f.dodgeCount - 1); f.dodgeRecover = f.dodgeCount > airDodgeMax(f) ? DODGE_RECOVER_TIRED : DODGE_RECOVER; }
   }
   if (!f.shielding) f.shieldHP = Math.min(SHIELD_MAX, f.shieldHP + SHIELD_REGEN * dt);
 
@@ -30120,13 +30223,14 @@ function updateSim(dt) {
     hitLoop:
     for (const h of boxes) {
       const SM = f.sizeMul || 1, hx = f.x + h.x * f.face * SM, hy = f.y + h.y * SM;   // (Hunter's reach grows with him)
-      if (ultBalls.length && (h.from === undefined || (a.t >= h.from && a.t <= h.to))) ubMelee(f, a, h, hx, hy, h.r * SM, blade);   // THE ULT BALL
+      const HR = h.r * SM * (f.char === 'AIDEN' && !f.minion ? AIDEN_REACH : 1);       // (CAPTAIN HEEL: a bit bigger hitboxes)
+      if (ultBalls.length && (h.from === undefined || (a.t >= h.from && a.t <= h.to))) ubMelee(f, a, h, hx, hy, HR, blade);   // THE ULT BALL
       for (const t of fighters) {
         // Multi-hit moves: each hitbox can have its own time window and "group" (each group hits once)
         if (h.from !== undefined && (a.t < h.from || a.t > h.to)) continue;
         const key = fighters.indexOf(t) + ':' + (h.group || 0);
         if (t === f || a.hit.has(key) || allies(f, t) || t.dead || t.poofT > 0) continue;   // (Colbalias and his clones never hit each other)
-        if (!circleHitsFighter(hx, hy, h.r * SM, t) && bladeBox(t) !== h) continue;
+        if (!circleHitsFighter(hx, hy, HR, t) && bladeBox(t) !== h) continue;
         if (cloneShielded(f, t)) continue;                    // (Colbalias's clones can't break up his grabs / clashes)
         // Darkest Lariat loses to PHYSICAL attacks: someone in the middle of a J attack is passed over (their hit wins)
         if (a.move.losesToPhysical && h.group !== 5 && t.action && t.action.type === 'attack' && t.action.btn === 'atk' && t.action.phase !== 'end') continue;
@@ -33970,13 +34074,13 @@ function drawProjectiles() {
   }
   if (!sketch) drawKameCharge();                                // Lance's ultimate: the ki ball growing in his hand
   for (const f of fighters) if (f.action && f.action.type === 'uiTransform') drawUiKame(f);   // Lance's UI cutscene Kamehameha
-  for (const s of projectiles) if (s.kind === 'amaShot') drawAmaShot(s); else if (s.kind === 'fkBurn') drawFkBurn(s); else if (s.psBeam) drawPsBeam(s); else if (s.kunai) drawKunaiShot(s); else if (s.kind === 'beam') drawBeam(s); else if (s.kind === 'tile') drawTile(s); else if (s.kind === 'disc') drawDisc(s); else if (s.kind === 'dragon') drawDragon(s); else if (s.kind === 'tiger') drawTiger(s); else if (s.kind === 'batarang') drawBatarang(s); else if (s.kind === 'fkPillar') drawFkPillar(s); else if (s.kind === 'fkPatch') drawFkPatch(s);
+  for (const s of projectiles) if (s.scyProxy) { } else if (s.kind === 'amaShot') drawAmaShot(s); else if (s.kind === 'fkBurn') drawFkBurn(s); else if (s.psBeam) drawPsBeam(s); else if (s.kunai) drawKunaiShot(s); else if (s.kind === 'beam') drawBeam(s); else if (s.kind === 'tile') drawTile(s); else if (s.kind === 'disc') drawDisc(s); else if (s.kind === 'dragon') drawDragon(s); else if (s.kind === 'tiger') drawTiger(s); else if (s.kind === 'batarang') drawBatarang(s); else if (s.kind === 'fkPillar') drawFkPillar(s); else if (s.kind === 'fkPatch') drawFkPatch(s);
   drawFkAuras(); drawOmCb(); drawColtenShields(); drawColtenFury(); drawColtenShips(); drawUltBall();   // (the 火 kanji on his Cross Slash is gone - drawColtenKanji is kept but unused)
   if (sketch) {                          // pen-drawn energy balls with a scribbled fill
     ctx.lineCap = 'round';
     for (const s of projectiles) {
       if (s.cBolt || s.cShell) { drawColtenRound(s); continue; }
-      if (s.fkWave || s.kind === 'amaShot') continue;
+      if (s.fkWave || s.kind === 'amaShot' || s.scyProxy) continue;
       if (s.kind === 'fkBurn' || s.kind === 'fkPillar' || s.kind === 'fkPatch' || s.kind === 'beam' || s.kind === 'disc' || s.kind === 'dragon' || s.kind === 'tiger' || s.kind === 'batarang' || s.kind === 'tile' || s.kunai) continue;
       const ink = s.owner ? inkOf(s.owner) : '#7a4b00';
       ctx.strokeStyle = ink;
@@ -34001,7 +34105,7 @@ function drawProjectiles() {
   }
   for (const s of projectiles) {
     if (s.kind === 'fkBurn' || s.kind === 'fkPillar' || s.kind === 'fkPatch' || s.kind === 'beam' || s.kind === 'disc' || s.kind === 'dragon' || s.kind === 'tiger' || s.kind === 'batarang' || s.kind === 'tile' || s.kunai) continue;
-    if (s.fkWave || s.kind === 'amaShot') continue;                 // (Flame King's floor fire: it's drawn as the fire itself)
+    if (s.fkWave || s.kind === 'amaShot' || s.scyProxy) continue;   // (Flame King's floor fire: it's drawn as the fire itself)
     if (s.electric) { drawThunderBolt(s); continue; }
     if (s.cBolt || s.cShell) { drawColtenRound(s); continue; }   // (Colten's bolts, .50 cal rounds and artillery shells: real ammo, not energy)
     if (s.plasma) {                                                // COLTEN's PLASMA: a blue-white ball with a hot glow and a fading streak
@@ -36821,7 +36925,8 @@ const COLBY_SECTIONS = {
     ['K, then J / K...', 'Kick String', 'K starts it (J and K carry it on): his bare-handed 7-hit kick string - high kicks and spinning hooks, finished with a spinning gut kick. Mix in K for the punches.'],
     ['J (GROUND OR AIR)', 'Jajanken', 'The stance - his aura gathers in his fist, the longer the harder. LEFT / RIGHT = a big hop that way. Then J = ROCK (a giant lunging punch that LAUNCHES), K = PAPER (a projectile - and the palm sends incoming shots back), BLOCK = SCISSORS (a huge lunging rising slash that cuts through any shot - beams and thrown weapons too).'],
     ['SIDE J, J, J', 'Flying Spin Kicks', 'Three flying spinning kicks, each one carrying him forward off his feet. Press J again for the next - the third sends them flying.'],
-    ['UP J', 'Thunder Bolt / Thunder Headbutt', 'A ball of lightning shot straight up - he is HELD where he fired it while he STEERS it with the stick. Steer it back into HIMSELF and it fires him off as a massive flying headbutt the way it was going (his recovery too). J or block lets it go.'],
+    ['UP J (GROUND)', 'Corkscrew Kick', 'Flips upside down and drills straight up, feet first - four full turns. Anyone he catches is carried up with him, hit once a turn, and the fourth turn kicks them off the top.'],
+    ['AIR UP J', 'Thunder Bolt / Thunder Headbutt', 'A ball of lightning shot straight up - he is HELD where he fired it while he STEERS it with the stick. Steer it back into HIMSELF and it fires him off as a massive flying headbutt the way it was going (his recovery too). J or block lets it go.'],
     ['DOWN J', 'Inferno Axe Kick', 'A blazing axe kick.'],
     ['RUN + J', 'Stormfire Kick', 'Off the run: a flying kick that skims low along the floor, fire and lightning streaming off his heel. Strongest as it starts.'],
     ['AIR J / FWD / BACK / UP / DOWN', 'Split Kick Spin / Air Dash Kick / Back Spin Kick / Dragon Bicycle / Meteor Punch', 'His bare-handed airs - Meteor Punch spikes.'],
@@ -36933,6 +37038,8 @@ const MOVESETS = {
     { title: 'J', rows: [
       ['AIR J', 'Fireball Spin', 'He whirls round with a fireball blazing in each hand - they reach well past his fists, both sides at once. Two quick hits, then a bigger burst.'],
       ['SIDE J', 'Power Dunk', 'A rising LEFT UPPERCUT that carries them up into the air with him - then the RIGHT comes down in a flying superman punch that crashes them into the ground. He lands FIST FIRST: the slam hits anyone round it (and whoever he caught), and sends a wave of fire along the floor.'],
+      ['AIR UP J', 'Flame Kick', 'His leg snaps straight up with fire jetting off the foot - it reaches well past his boot.'],
+      ['AIR SIDE J', 'Side Flame Kick', 'The same Flame Kick, straight out to the side - whichever way you hold, he turns to face it.'],
       ['UP J', 'Blast Arc', 'A short, explosive and VERY wide arc of blasts off his hands - from one side of him, over his head, to the other. Great for catching people and juggling them.'],
       ['J, J, J', 'Uppercut > Low Kick > Headbutt', 'The headbutt drives them into the ground - BURIED, stuck in place (longer the more damage they have). Any hit pops them out.'] ] },
     { title: 'K (FIRE)', rows: [
