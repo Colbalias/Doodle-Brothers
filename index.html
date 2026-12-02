@@ -10703,6 +10703,46 @@ function drawLee(hip, shoulder, f, fig, opts, main, layer, pz) {
   if (!tint && !sk) { const kn = at(hip, 4, -7); ctx.fillStyle = C.belt; ctx.beginPath(); ctx.moveTo(kn.x, kn.y); ctx.lineTo(kn.x - f * 6, kn.y + 7); ctx.lineTo(kn.x - f * 2, kn.y + 8); ctx.closePath(); ctx.fill(); }   // (the knot's tail at the back)
   ctx.restore(); ctx.lineWidth = w0;
 }
+// SEVON'S CORPS UNIFORM (his non-Ranger skins): a white belt with a silver buckle and gold buttons up the jacket, and on
+// each leg a FLAME-PATTERNED WRAP (gold, with red flames licking up it) above a dark sandal
+const SLAYER = { wrap: '#f2b21f', flame: '#d8261c', flame2: '#ff7a1a', sandal: '#3a2418', belt: '#f4f1ea', buckle: '#b9c0c9', button: '#d9a640' };
+function drawSlayer(hip, shoulder, f, fig, opts, main, layer, pz) {
+  const S = SLAYER, tint = opts.tint, sk = sketch, w0 = ctx.lineWidth;
+  const ux = (shoulder.x - hip.x) / TORSO, uy = (shoulder.y - hip.y) / TORSO, px = -uy * f, py = ux * f;
+  const at = (o, up, fw) => ({ x: o.x + ux * up + px * fw, y: o.y + uy * up + py * fw });
+  ctx.save(); ctx.lineJoin = 'round';
+  if (layer === 'legs') {                                       // one leg (pz = that leg's pose)
+    const th = pz[0], bend = pz[1], mid = { x: hip.x + Math.sin(th) * LEG_UP * f, y: hip.y + Math.cos(th) * LEG_UP }, a2 = th - bend;
+    const end = { x: mid.x + Math.sin(a2) * LEG_LOW * f, y: mid.y + Math.cos(a2) * LEG_LOW };
+    const P = k => ({ x: lerp(mid.x, end.x, k), y: lerp(mid.y, end.y, k) });
+    const A = P(0.3), B = P(0.84);
+    ctx.strokeStyle = tint || (sk ? PAPER : S.wrap); ctx.lineWidth = 9; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    if (!tint && !sk) {                                         // red flames licking UP the wrap from the ankle
+      const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, ax = -dx / L, ay = -dy / L, nx = -ay, ny = ax;   // (a: up the shin)
+      for (const [k, h, w, c] of [[0.0, 0.85, 3.2, S.flame], [0.5, 0.65, 2.6, S.flame], [-0.55, 0.7, 2.6, S.flame], [0.05, 0.45, 1.6, S.flame2]]) {
+        const bx = B.x + nx * k * 3, by = B.y + ny * k * 3, tx = bx + ax * L * h + nx * 1.2, ty = by + ay * L * h + ny * 1.2;
+        ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(bx - nx * w, by - ny * w);
+        ctx.quadraticCurveTo(bx + ax * L * h * 0.5 - nx * w * 0.8, by + ay * L * h * 0.5 - ny * w * 0.8, tx, ty);
+        ctx.quadraticCurveTo(bx + ax * L * h * 0.45 + nx * w, by + ay * L * h * 0.45 + ny * w, bx + nx * w, by + ny * w); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1;   // the wrap's top edge
+      ctx.beginPath(); ctx.moveTo(A.x + nx * 4.5, A.y + ny * 4.5); ctx.lineTo(A.x - nx * 4.5, A.y - ny * 4.5); ctx.stroke();
+    }
+    ctx.strokeStyle = tint || (sk ? main : S.sandal); ctx.lineWidth = 9.5; ctx.lineCap = 'round';   // the sandal
+    const C = P(0.86); ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(end.x, end.y); ctx.stroke();
+    ctx.restore(); ctx.lineWidth = w0; return;
+  }
+  // FRONT: the white belt + buckle, and gold buttons up the jacket
+  const b1 = at(hip, 3, 9), b2 = at(hip, 3, -9);
+  ctx.strokeStyle = tint || (sk ? PAPER : S.belt); ctx.lineWidth = 4.5; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+  if (!tint) {
+    const k = at(hip, 3, 1.5); ctx.fillStyle = sk ? main : S.buckle; ctx.fillRect(k.x - 2.6, k.y - 2.6, 5.2, 5.2);
+    if (!sk) { ctx.fillStyle = S.button; for (const up of [9, 14, 19]) { const q = at(hip, up, 2); ctx.beginPath(); ctx.arc(q.x, q.y, 1.3, 0, Math.PI * 2); ctx.fill(); } }
+  }
+  ctx.restore(); ctx.lineWidth = w0;
+}
 function drawHaori(hip, shoulder, f, fig, opts, main, layer = 'back') {
   const sway = clamp(-(fig.vx || 0) * 0.016, -16, 16), lift = clamp(-(fig.vy || 0) * 0.01, -10, 12);
   const ux = (shoulder.x - hip.x) / TORSO, uy = (shoulder.y - hip.y) / TORSO;     // up his spine
@@ -10738,46 +10778,68 @@ function drawHaori(hip, shoulder, f, fig, opts, main, layer = 'back') {
   haoriHem(bot1, bot2, up, layer === 'back' ? 1 : 0.9);
   ctx.restore();
 }
-// GINGER SWOOP (Sevon): a Bieber-style cut - short and neat at the back and sides, with all the length on top brushed
-// FORWARD into a big side-swept fringe that swoops down over his forehead. Plain ginger (no dyed tips), with darker
-// strands following the sweep and a shine across the top. The fringe bounces a little as he moves.
-const SEVON_HAIR = { base: '#bf4a1c', shade: '#8a3311', light: '#e2763a' };
+// FLAME MANE (Sevon): lots of LAYERED LOCKS, each one solid GOLD at the root with a hard-edged RED FLAME burning at its end
+// (darker red right at the tip) and a thin dark line round it so the layers read: long locks hanging down his back, a
+// layer of big swept-back spikes over them, a top layer, a lock down past his jaw, and bangs falling over his forehead.
+const SEVON_HAIR = { gold: '#f7c02e', gold2: '#e9a21c', red: '#e0301e', deep: '#9e1610', line: 'rgba(95,30,8,0.7)' };
+const SEVON_MANE = [   // back to front - each lock: [angle from straight up (+ = toward his back), length, half-width, sweep (how far it bends back)]
+  { r: 10.5, gold: '#e9a21c', locks: [[1.35, 20, 0.5, 1.05], [1.8, 23, 0.5, 0.9], [2.25, 21, 0.46, 0.65], [2.65, 16, 0.4, 0.45]] },          // hanging down his back
+  { r: 11.5, gold: '#f2b326', locks: [[-0.3, 14, 0.5, 0.55], [0.25, 18, 0.55, 0.55], [0.8, 19, 0.55, 0.55], [1.35, 17, 0.5, 0.62]] },
+  { r: 12.5, gold: '#f7c02e', locks: [[-0.8, 9, 0.42, 0.45], [-0.3, 12, 0.45, 0.45], [0.2, 13, 0.45, 0.45], [0.7, 12, 0.42, 0.48], [1.15, 10, 0.4, 0.52]] } ];
+const SEVON_BANGS = [[-1.3, 8, 0.2, 1.0], [-1.02, 11, 0.24, 1.35], [-0.72, 8, 0.2, 1.05]];   // [angle, length, half-width, how far they fall forward/down]
 function drawFlameHair(head, f, opts, main, fig) {
   const H = SEVON_HAIR, tinted = !!(opts.tint || sketch);
-  const bob = fig ? clamp((fig.vy || 0) * 0.005, -2.5, 3) : 0, sway = fig ? clamp(-(fig.vx || 0) * 0.004, -2.5, 2.5) : 0;
-  const P = (x, y, k = 0) => ({ x: head.x + f * (x + sway * k), y: head.y + y + bob * k });   // (k: how much the point bounces)
-  const col = c => opts.tint || (sketch ? main : c);
-  ctx.save();
-  ctx.fillStyle = col(H.base);
-  // the outline: up the back of the head, over the top, out into the swoop, its tip, back under it to the hairline
-  const pts = {
-    nape: P(-10.5, 4.5), back: P(-14.2, -3), crownB: P(-9, -14.5), top: P(2, -17.5, 0.3), front: P(13, -13, 0.6),
-    out: P(19, -8, 1), tip: P(16.5, -0.5, 1), under: P(10.5, -4, 0.8), brow: P(4, -6.5, 0.4), temple: P(-2, -4), ear: P(-6.5, 1.5),
-  };
-  ctx.beginPath();
-  ctx.moveTo(pts.nape.x, pts.nape.y);
-  ctx.quadraticCurveTo(P(-14.8, 2).x, P(-14.8, 2).y, pts.back.x, pts.back.y);
-  ctx.quadraticCurveTo(P(-14.5, -11).x, P(-14.5, -11).y, pts.crownB.x, pts.crownB.y);
-  ctx.quadraticCurveTo(P(-4, -18.5).x, P(-4, -18.5).y, pts.top.x, pts.top.y);
-  ctx.quadraticCurveTo(P(9, -17.5, 0.4).x, P(9, -17.5, 0.4).y, pts.front.x, pts.front.y);
-  ctx.quadraticCurveTo(P(18, -11.5, 0.8).x, P(18, -11.5, 0.8).y, pts.out.x, pts.out.y);       // the swoop bulging forward...
-  ctx.quadraticCurveTo(P(19.5, -3.5, 1).x, P(19.5, -3.5, 1).y, pts.tip.x, pts.tip.y);        // ...and curling down to its tip
-  ctx.quadraticCurveTo(P(13.5, -4.5, 0.9).x, P(13.5, -4.5, 0.9).y, pts.under.x, pts.under.y);
-  ctx.quadraticCurveTo(P(7, -4, 0.6).x, P(7, -4, 0.6).y, pts.brow.x, pts.brow.y);
-  ctx.lineTo(pts.temple.x, pts.temple.y);
-  ctx.quadraticCurveTo(P(-5, -2).x, P(-5, -2).y, pts.ear.x, pts.ear.y);
-  ctx.quadraticCurveTo(P(-8, 4).x, P(-8, 4).y, pts.nape.x, pts.nape.y);
-  ctx.closePath(); ctx.fill();
-  if (!tinted) {
-    // strands following the sweep: from the crown, forward over the top and down into the fringe
-    ctx.strokeStyle = H.shade; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
-    for (const [a, c, b] of [[[-10, -11], [2, -18, 0.3], [16, -5, 1]], [[-8, -6], [4, -14, 0.4], [14, -2.5, 1]], [[-11, -3], [-2, -9], [9, -5, 0.7]], [[-12, 1], [-7, -4], [1, -6]]]) {
-      const A = P(...a), C = P(...c), B = P(...b);
-      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, B.x, B.y); ctx.stroke();
+  const vx = fig ? fig.vx || 0 : 0, vy = fig ? fig.vy || 0 : 0;
+  const blow = clamp(Math.abs(vx) * 0.00045, 0, 0.35) + clamp(vy * 0.0003, -0.15, 0.2), now = performance.now() / 1000;
+  const at = (a, r) => ({ x: head.x - f * Math.sin(a) * r, y: head.y - Math.cos(a) * r });   // (a: 0 = up, + = toward his back)
+  const lockPath = (b1, b2, tip, m1, m2) => { const P = new Path2D(); P.moveTo(b1.x, b1.y); P.quadraticCurveTo(m1.x, m1.y, tip.x, tip.y); P.quadraticCurveTo(m2.x, m2.y, b2.x, b2.y); P.closePath(); return P; };
+  // the flame at a lock's end: everything past a wavy line, a set distance along it (fork-edged, like a flame)
+  const flameEnd = (P, base, tip, w, seed) => {
+    const dx = tip.x - base.x, dy = tip.y - base.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    ctx.save(); ctx.clip(P);
+    for (const [k, col] of [[0.58, H.red], [0.86, H.deep]]) {
+      ctx.fillStyle = col; ctx.beginPath();
+      const c = { x: base.x + ux * L * k, y: base.y + uy * L * k };
+      ctx.moveTo(c.x + nx * w * 3, c.y + ny * w * 3);
+      for (let q = 0; q <= 6; q++) {                               // the zigzag flame edge across the lock
+        const t = 1.5 - q / 2, z = (q % 2 ? -1 : 1) * L * 0.09 + Math.sin(seed + q) * L * 0.03;
+        ctx.lineTo(c.x + nx * w * t + ux * z, c.y + ny * w * t + uy * z);
+      }
+      ctx.lineTo(c.x - nx * w * 3 + ux * L, c.y - ny * w * 3 + uy * L); ctx.lineTo(c.x + nx * w * 3 + ux * L, c.y + ny * w * 3 + uy * L); ctx.closePath(); ctx.fill();
     }
-    // a shine across the top of the swoop
-    ctx.strokeStyle = H.light; ctx.lineWidth = 2;
-    { const A = P(-6, -14), C = P(3, -18, 0.3), B = P(12, -11, 0.6); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, B.x, B.y); ctx.stroke(); }
+    ctx.restore();
+  };
+  const drawLock = (b1, b2, tip, m1, m2, gold, seed) => {
+    const P = lockPath(b1, b2, tip, m1, m2);
+    if (tinted) { ctx.fillStyle = opts.tint || main; ctx.fill(P); return; }
+    ctx.fillStyle = gold; ctx.fill(P);
+    const base = { x: (b1.x + b2.x) / 2, y: (b1.y + b2.y) / 2 };
+    flameEnd(P, base, tip, Math.hypot(b1.x - b2.x, b1.y - b2.y) * 0.5, seed);
+    ctx.strokeStyle = H.line; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(P);
+  };
+  ctx.save();
+  SEVON_MANE.forEach((L, li) => {
+    if (li === 2) {                                                 // the cap under the top layer: over the top and back of his head (his face stays clear)
+      const C = new Path2D(), c0 = at(-1.05, 13.2); C.moveTo(c0.x, c0.y);
+      for (let a = -1.05; a <= 2.7; a += 0.15) { const q = at(a, 13.2); C.lineTo(q.x, q.y); }
+      { const q = at(2.85, 6); C.lineTo(q.x, q.y); } { const q = at(0.6, 4); C.lineTo(q.x, q.y); } { const q = at(-1.2, 8); C.lineTo(q.x, q.y); }
+      C.closePath(); ctx.fillStyle = tinted ? (opts.tint || main) : '#f2b326'; ctx.fill(C);
+    }
+    L.locks.forEach(([a, len, hw, sw0], n) => {
+      const sw = sw0 + blow * (0.6 + 0.4 * Math.sin(a)) + 0.045 * Math.sin(now * 6 + n * 1.3 + li);
+      const b1 = at(a - hw, L.r), b2 = at(a + hw, L.r), tip = at(a + sw, L.r + len);
+      const m1 = at(a - hw * 0.55 + sw * 0.7, L.r + len * 0.6), m2 = at(a + hw * 0.9 + sw * 0.35, L.r + len * 0.4);   // (full, wavy locks: the leading edge bulges out)
+      drawLock(b1, b2, tip, m1, m2, L.gold, a * 7 + li);
+    });
+  });
+  // a long lock down past his jaw (in front of his ear), red at the end
+  { const b1 = at(-1.75, 11), b2 = at(-1.45, 11.5), tip = { x: head.x + f * 4, y: head.y + 17 }, m1 = { x: head.x + f * 7.5, y: head.y + 4 }, m2 = { x: head.x + f * 2.5, y: head.y + 6 };
+    drawLock(b1, b2, tip, m1, m2, H.gold, 3.3); }
+  // the BANGS: gold locks falling forward over his forehead, flame-red at the ends
+  for (const [a, len, hw, fall] of SEVON_BANGS) {
+    const b1 = at(a - hw, 12), b2 = at(a + hw, 12), tip = { x: head.x + f * (Math.sin(-a) * 12 + len * 0.55), y: head.y - Math.cos(a) * 12 + len * fall };
+    const m1 = { x: (b1.x + tip.x) / 2 + f * 2, y: (b1.y + tip.y) / 2 - 1 }, m2 = { x: (b2.x + tip.x) / 2 - f * 0.5, y: (b2.y + tip.y) / 2 + 1 };
+    drawLock(b1, b2, tip, m1, m2, H.gold, a * 5);
   }
   ctx.restore();
 }
@@ -13830,7 +13892,9 @@ const CHARACTERS = {
     // The flame samurai: quick on his feet, average weight - and the ODM gear gets him wherever he needs to be
     stats: { runSpeed: 661, airSpeed: 542, jumpVel: 1230, doubleJumpVel: 1110, weight: 0.97 },   // (720 / 590 -> 10% slower - and see SEVON_PACE)   (648 / 531 -> 661 / 542: +2% speed)   // (1.0 -> 0.97: a bit easier to launch)
     look: {
-      body: '#2f6fe0',          // blue
+      body: '#2b2226',          // the corps uniform: near-black (his non-Ranger skins - see drawSlayer)
+      slayer: true,             // white belt, gold buttons, FLAME LEG WRAPS and sandals (see drawSlayer)
+      headColor: '#f2c8a2',     // (a face, not a black head: the uniform's dark)
       haori: true,              // Rengoku's white haori with the flame hem (see drawHaori)
       flameHair: true,          // ginger haircut with orange tips (see drawFlameHair)
       greatsword: true,         // (the sword system: drawn in his hands, two-handed grip)...
@@ -13961,7 +14025,7 @@ const LANCE_TEAL_GI = { main: '#1d5c63', dark: '#123e44', blue: '#8fe38a' };
 const CHAR_ALTS = {
   LANCE:     [{ name: 'PURPLE', swatch: '#7b3fd1', look: { body: '#7b3fd1', gi: LANCE_TEAL_GI } },
               { name: 'PURPLE CLASSIC', swatch: '#9b5ae8', look: { body: '#7b3fd1', gi: { main: '#f2761e', dark: '#c4560f', blue: '#5a2aa8' } } }],   // (the old orange gi)
-  SEVON:     { name: 'BLUE RANGER', swatch: '#1f55d6', look: { body: '#1f55d6', haori: false, flameHair: false, ranger: true } },
+  SEVON:     { name: 'BLUE RANGER', swatch: '#1f55d6', look: { body: '#1f55d6', haori: false, flameHair: false, ranger: true, headColor: undefined } },
   COLBY:     [{ name: 'WHITE', swatch: '#ececec', look: { body: '#ececec', headColor: '#ececec', longHair: '#f2f2f2', sandal: '#2f4fa8' } }, { name: 'GREEN', swatch: '#2ef06a', look: { body: '#2ef06a', headColor: '#2ef06a', longHair: '#f2f2f2', sandal: '#2f4fa8' } },
               { name: 'RED', swatch: '#c4271f', look: { body: '#c4271f', headColor: '#c4271f', longHair: '#f2f2f2', sandal: '#2f4fa8' } }],   // (the other alts keep their old red/white head + white hair)   // (RED: his old all-red look, still in Lee's gear)   // (GREEN: bright)
   COLBALIAS: [{ name: 'BLACK', swatch: '#161616', look: { body: '#161616', headColor: '#161616', madara: '#2e2e2e' } },
@@ -13992,12 +14056,13 @@ for (const ch of Object.keys(CHARACTERS)) {
   for (const A of A0) if (A.look && A.look.body) extra.push({ name: word(A.look.body) + ' ' + A.name, swatch: twinShade(A.look.body), look: { ...A.look, body: twinShade(A.look.body) } });
   CHAR_ALTS[ch] = [...A0, ...extra];
 }
+for (const A of CHAR_ALTS.SEVON) if (!A.look.ranger && (A.name === 'DARK' || A.name === 'LIGHT')) Object.assign(A, { name: 'MIDNIGHT', swatch: '#1c2540', look: { body: '#1c2540' } });   // (SEVON: the corps uniform in navy)
 for (const A of CHAR_ALTS.LANCE) if (A.name === 'DARK') A.look.gi = LANCE_TEAL_GI;   // (the dark blue skin wears it too)
 // COLBY: his DARK skin keeps the old red head + white hair - and his old default look is its own skin now, CLASSIC (added
 // last, so nobody's saved skin number moves)
 for (const A of CHAR_ALTS.COLBY) if (A.name === 'DARK') Object.assign(A.look, { headColor: '#c4271f', longHair: '#f2f2f2', sandal: '#2f4fa8' });
 for (const [name, c, trim] of [['RED RANGER', '#d8262c'], ['PINK RANGER', '#e85aa6'], ['GREEN RANGER', '#2fae4a'], ['YELLOW RANGER', '#f2c21a'], ['WHITE RANGER', '#f4f4f0', '#d9a531']])
-  CHAR_ALTS.SEVON.push({ name, swatch: c, look: { body: c, haori: false, flameHair: false, ranger: true, ...(trim ? { rangerTrim: trim } : {}) } });   // (white on white would vanish: the WHITE RANGER's trim is gold)
+  CHAR_ALTS.SEVON.push({ name, swatch: c, look: { body: c, haori: false, flameHair: false, ranger: true, headColor: undefined, ...(trim ? { rangerTrim: trim } : {}) } });   // (white on white would vanish: the WHITE RANGER's trim is gold)
 CHAR_ALTS.COLBY.push({ name: 'CLASSIC', swatch: '#c4271f', look: { headColor: '#c4271f', longHair: '#f2f2f2', sandal: '#2f4fa8' } });   // (the red head and white hair, in the ivory jumpsuit)
 CHAR_ALTS.FLAMEKING.push({ name: 'ASHEN RONIN', swatch: '#ddd5c3', look: { body: '#34323d', headColor: '#dcae88', fkRonin: true } });   // (a wandering swordsman - see drawRoninSuit; added last, so saved skin numbers don't move)
 // ...and EVERY one of his alternate colours wears that outfit now (his normal look does too - see CHARACTERS.FLAMEKING), each in its own colours.
@@ -32107,7 +32172,9 @@ function drawFigure(fig, opts = {}) {
     line(hip, shoulder);
     limb(hip, pz.legA, LEG_UP, LEG_LOW, f);
   }
+  if (look.slayer && !look.ranger) { drawSlayer(hip, shoulder, f, fig, opts, main, 'legs', pz.legB); drawSlayer(hip, shoulder, f, fig, opts, main, 'legs', pz.legA); }   // SEVON: flame leg wraps + sandals
   if (look.haori) drawHaori(hip, shoulder, f, fig, opts, main, 'front');   // SEVON: the haori's front panel, over his torso and near leg
+  if (look.slayer && !look.ranger) drawSlayer(hip, shoulder, f, fig, opts, main, 'front');   // SEVON: the white belt + gold buttons
   if (look.madara) { drawMadara(hip, shoulder, f, fig, opts, main, 'legs', pz.legB); drawMadara(hip, shoulder, f, fig, opts, main, 'legs', pz.legA);
                      drawMadara(hip, shoulder, f, fig, opts, main, 'front'); }   // COLBALIAS: shin wraps + sandals, then the armour
   if (look.buffLegs) { drawBuffLegs(hip, f, opts, pz.legB, look.knight); drawBuffLegs(hip, f, opts, pz.legA, look.knight); }   // COLTEN transformed: his armoured legs
