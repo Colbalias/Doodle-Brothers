@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.108",
+    "version":  "0.7.109",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,9 +8,85 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "9ae90f1541a7114ed886c46349b8be539dd739509c2d86df7b8504054de36541",
-                                     "size":  3091544
+                                     "hash":  "68414168a8d5deb3a3ad4d190478565ec6bedb17fcd15405cd1c19055648b5e9",
+                                     "size":  3059
                                  },
+                  "js/01-setup-input-map-camera.js":  {
+                                                          "hash":  "46386e1e7d4b2ae3168e7e65ca24c4c95b4a3e03a7e76ad2ea1703b7effee760",
+                                                          "size":  125750
+                                                      },
+                  "js/02-moves.js":  {
+                                         "hash":  "4b264a3685181bb3be478d563a8e34c7510b37581c8253a936db994a88a9d584",
+                                         "size":  487556
+                                     },
+                  "js/03-characters.js":  {
+                                              "hash":  "aa6ec628c9b4436eff385c08b4354861fab4d65b01d57f892acfed620328c4a5",
+                                              "size":  257052
+                                          },
+                  "js/04-hunter.js":  {
+                                          "hash":  "688644a80fe9b87fc68c8cc46895d7ba500e7404865a959056ca5408e24f933d",
+                                          "size":  268686
+                                      },
+                  "js/05-ultimates.js":  {
+                                             "hash":  "2f141f44fdd89a4a1deb057eb26abc2cea08f11a563718a70bcd4b821c650cf5",
+                                             "size":  392765
+                                         },
+                  "js/06-fighters-effects.js":  {
+                                                    "hash":  "b996a1ce29540277df069816929a7b74b67645936096e11bc18a872ab29b1f0a",
+                                                    "size":  73031
+                                                },
+                  "js/07-hits-grabs.js":  {
+                                              "hash":  "e87ad03bf0a836a48f0cd93192deaf3e3a9a39a4f4afdbeafc22dc63455ac53e",
+                                              "size":  220761
+                                          },
+                  "js/08-transforms.js":  {
+                                              "hash":  "6c4021a144b00e02a732b51a9a769983facf04698dfc9d925f34a9770d1b8f88",
+                                              "size":  211751
+                                          },
+                  "js/09-projectiles-attacks.js":  {
+                                                       "hash":  "3e97160f014eb7520712a0f55644f938ae80931b84026ce99a2e5146bdad5901",
+                                                       "size":  97281
+                                                   },
+                  "js/10-actions-physics.js":  {
+                                                   "hash":  "a51b425c7855114d2962c2f03446c57ed12f557dfe8f8f68f32bd2cb0f783ef7",
+                                                   "size":  87940
+                                               },
+                  "js/11-inputs-ai.js":  {
+                                             "hash":  "a9c1fbce6cbcfcccbe7572d21aa77214bfea9819db4c2bb75311890c8c9dedc0",
+                                             "size":  126510
+                                         },
+                  "js/12-update.js":  {
+                                          "hash":  "c619d3d98127b48dbaf5542f9256c43dbbaf98178311edb57363f331462f3a44",
+                                          "size":  57615
+                                      },
+                  "js/13-stages-draw.js":  {
+                                               "hash":  "579e7a08cde48b2e38e7aa6d209955988e44af9967e0c0c1ef5797eaf69d23d0",
+                                               "size":  77078
+                                           },
+                  "js/14-draw-fighters.js":  {
+                                                 "hash":  "a4c73381f5c2e213d1fa73cd2ef026763a97ba78349555a73a03675169a764e0",
+                                                 "size":  229864
+                                             },
+                  "js/15-hud.js":  {
+                                       "hash":  "b270ad071efe73075dddae8f363f8bc82f6b5fd6a5ce5785fea3e9044d2d687c",
+                                       "size":  49773
+                                   },
+                  "js/16-select-rules.js":  {
+                                                "hash":  "cd67207bbf569a3174e794163fe52be6490419d241333c3714522f64ca2524b0",
+                                                "size":  126250
+                                            },
+                  "js/17-controls-home-movesets.js":  {
+                                                          "hash":  "e9ed09a620019baebf0d1e8b9c88c31212bbb93d5eafc7a85331b5227abb1ee7",
+                                                          "size":  96171
+                                                      },
+                  "js/18-modes-menus.js":  {
+                                               "hash":  "d658672c136f619e78c9fea4ac59b5db4a983bcb47925f6815a34fc10677e6d7",
+                                               "size":  138048
+                                           },
+                  "js/19-main-loop.js":  {
+                                             "hash":  "6e9d1c07aa5dc9b90ebd2f67aeb2fd12a08b0a2aaafa25ed47c2d56780cd8132",
+                                             "size":  18609
+                                         },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
@@ -435,18 +511,150 @@
                                                       "hash":  "752a77509cbffa52b197f8f77697701c8982aa9c071989e6eea768f46b93a513",
                                                       "size":  120863
                                                   },
-                  "sounds/menu-mix-1.mp3":  {
-                                                "hash":  "0742ae6882d9133e78c3ebf571514b77c092946b53d7ed1f565a944c7c39dd22",
-                                                "size":  37213179
-                                            },
-                  "sounds/menu-mix-2.mp3":  {
-                                                "hash":  "606ca3f655a91cf1f692091024b7be6db49486a838c5f7e8d4afd0dc92d8437b",
-                                                "size":  37213074
-                                            },
-                  "sounds/menu-mix-3.mp3":  {
-                                                "hash":  "e8b92a4a192744788f24ae16e48ceab0eac58e595e891f250642b8f292ee7486",
-                                                "size":  37213255
-                                            },
+                  "sounds/menu/menu-01.mp3":  {
+                                                  "hash":  "f0ad4b6a0cdfec777e87a9b356c0ff88f598f8b1234c5b972e84a04ed9bbdbd3",
+                                                  "size":  3751239
+                                              },
+                  "sounds/menu/menu-02.mp3":  {
+                                                  "hash":  "f7f0ecea0b3cd798432b6ded90c8f033d4fda7063edad4c69808490f1868777f",
+                                                  "size":  3030930
+                                              },
+                  "sounds/menu/menu-03.mp3":  {
+                                                  "hash":  "b915a5a217bd6e83d143b3050ab36b344f5df3e9427c0722421254a80e4a652b",
+                                                  "size":  2899959
+                                              },
+                  "sounds/menu/menu-04.mp3":  {
+                                                  "hash":  "36ec7dd8059d8624604a3cb59c020dea13fa4c351ca0a51c9087dc240b7fc6b6",
+                                                  "size":  2910148
+                                              },
+                  "sounds/menu/menu-05.mp3":  {
+                                                  "hash":  "7b0f31571f39abb36a3bd2aef08392479311d1dab586dc7e4d9c11bf89de46fd",
+                                                  "size":  2215992
+                                              },
+                  "sounds/menu/menu-06.mp3":  {
+                                                  "hash":  "24a0fe43a0693b14a738ac0c78d17b5d9504de33968d648b5eff43116e5346f0",
+                                                  "size":  2608113
+                                              },
+                  "sounds/menu/menu-07.mp3":  {
+                                                  "hash":  "a6aa21ecce832cc7cccac8ac9d4f5b8761bac43bd91da325c8ff0a285f6704cf",
+                                                  "size":  2745904
+                                              },
+                  "sounds/menu/menu-08.mp3":  {
+                                                  "hash":  "141c028302ad4fcf87df7c7c5d377bcafb348267b6d8ead030a50046f35a2ff2",
+                                                  "size":  3821879
+                                              },
+                  "sounds/menu/menu-09.mp3":  {
+                                                  "hash":  "929ab3b87ced3438eb881087741d9cb31478923a5da937fb611a6ebedede54fe",
+                                                  "size":  3568750
+                                              },
+                  "sounds/menu/menu-10.mp3":  {
+                                                  "hash":  "63a04724c6164add8fd9d0963cad5a7a278d18f6bdb1df9af64d934cbd06c547",
+                                                  "size":  1822647
+                                              },
+                  "sounds/menu/menu-11.mp3":  {
+                                                  "hash":  "ff72057b73d8e22ab574b2380ba4c64f7eed3b8e66de015220e9a63957e8b402",
+                                                  "size":  2336366
+                                              },
+                  "sounds/menu/menu-12.mp3":  {
+                                                  "hash":  "ebe6ef283d3cc27c725292c7a62b04d5878ae1987275a46be8728bc327c0313f",
+                                                  "size":  2763989
+                                              },
+                  "sounds/menu/menu-13.mp3":  {
+                                                  "hash":  "35466eda5dfa1ac2e39a4d107f45574cba54cf1e1c999f500454b691e6a45139",
+                                                  "size":  2900503
+                                              },
+                  "sounds/menu/menu-14.mp3":  {
+                                                  "hash":  "cc81783832b140ac4c6ae108d59fabcc9dfdf6857d8dfaf87f7562f2ceae1999",
+                                                  "size":  2132623
+                                              },
+                  "sounds/menu/menu-15.mp3":  {
+                                                  "hash":  "c9d2c2f9bebfd7e2f3c701625f35f84ca0921bf2c6ad6220299b2b9941f0e530",
+                                                  "size":  3422103
+                                              },
+                  "sounds/menu/menu-16.mp3":  {
+                                                  "hash":  "7f8ba6070412090ea65c068a82974c1857d0b49148204aa5ea9dc32e5f90e553",
+                                                  "size":  2376873
+                                              },
+                  "sounds/menu/menu-17.mp3":  {
+                                                  "hash":  "64eed40b9d5d2f539fb3bd648301818b72ac5a6f355bcbfd5b6ad57a3f5af784",
+                                                  "size":  3444536
+                                              },
+                  "sounds/menu/menu-18.mp3":  {
+                                                  "hash":  "0c8a76648fb879b3512f5c2a2191e6861be91036ef62f5e969976f40399f93b8",
+                                                  "size":  3873584
+                                              },
+                  "sounds/menu/menu-19.mp3":  {
+                                                  "hash":  "c04ab39c21e629284ba6e0921e8bc93c03852069bf6d1e539d0587800098c5fc",
+                                                  "size":  4847983
+                                              },
+                  "sounds/menu/menu-20.mp3":  {
+                                                  "hash":  "f72dec2e112c62a13ffe73ed529c7541fe415e8e499666a9285afa83d1606d05",
+                                                  "size":  2371801
+                                              },
+                  "sounds/menu/menu-21.mp3":  {
+                                                  "hash":  "96a2fdff86959dfd887aa790863b4d795449b19e9c2b25687123b7ac50aaa794",
+                                                  "size":  3386829
+                                              },
+                  "sounds/menu/menu-22.mp3":  {
+                                                  "hash":  "407c48b61261deb514d14b0efae750bf1b56ba2d992173c8e49ddb6af943ed9c",
+                                                  "size":  3953096
+                                              },
+                  "sounds/menu/menu-23.mp3":  {
+                                                  "hash":  "6f26752dfce3ceaaf2b28971e160078ec15684947b797bec96dca257141e0e55",
+                                                  "size":  3657309
+                                              },
+                  "sounds/menu/menu-24.mp3":  {
+                                                  "hash":  "03e7a56562ad06f74e07cc963a6cf71374126c0d172d7859ff8c31048b867313",
+                                                  "size":  2756882
+                                              },
+                  "sounds/menu/menu-25.mp3":  {
+                                                  "hash":  "34e176be1112c2ea8657f3d5fcb25855f75f6f372d66f51c9fc70e1eca10759e",
+                                                  "size":  2857832
+                                              },
+                  "sounds/menu/menu-26.mp3":  {
+                                                  "hash":  "44a74d2c084e8ad48fa98257fb6c20415ee4f0e0d8b3dba2ae9cf0de1c7b59c7",
+                                                  "size":  3981484
+                                              },
+                  "sounds/menu/menu-27.mp3":  {
+                                                  "hash":  "46ca2751c00180de9a6395ad25cafeb8bb2f153461ba65cc85b555c07eb004de",
+                                                  "size":  4301323
+                                              },
+                  "sounds/menu/menu-28.mp3":  {
+                                                  "hash":  "e9265af00356242f4a86e11712f328b80cf86898eb59ff39a24ac7124aa9fc92",
+                                                  "size":  3874594
+                                              },
+                  "sounds/menu/menu-29.mp3":  {
+                                                  "hash":  "abd9e0ccd6ac3a509901f61afe8a1c530737eecd38008d672c6bb63c63d65395",
+                                                  "size":  2633699
+                                              },
+                  "sounds/menu/menu-30.mp3":  {
+                                                  "hash":  "4eae50dd14c722fe5217e61b3323104b80a6dd568a991b3a00b4a5b657627dc0",
+                                                  "size":  2600825
+                                              },
+                  "sounds/menu/menu-31.mp3":  {
+                                                  "hash":  "e23df3b17c0e2d79eb97a2796aec9d771ab20d5cf50db8c2a6536906c42ae1c4",
+                                                  "size":  2449761
+                                              },
+                  "sounds/menu/menu-32.mp3":  {
+                                                  "hash":  "f84d80eec48127720f6dbdddc347a9932b45cc66478b0aad3347fcde3fab9f97",
+                                                  "size":  2213503
+                                              },
+                  "sounds/menu/menu-33.mp3":  {
+                                                  "hash":  "b858b307f96bf7b9b54e3dda1d179e874070002139b07c0ba586e8ce96a8de85",
+                                                  "size":  2738194
+                                              },
+                  "sounds/menu/menu-34.mp3":  {
+                                                  "hash":  "67e6e3134d75ff902180c71e34155d47868ab917a0a76eb8fe2ccf46fa4ef78c",
+                                                  "size":  4868004
+                                              },
+                  "sounds/menu/menu-35.mp3":  {
+                                                  "hash":  "8efbe29965221857e8c32d7a0a5c74b310296e6c3033383130b68b45fd21d15d",
+                                                  "size":  2301775
+                                              },
+                  "sounds/menu/menu-36.mp3":  {
+                                                  "hash":  "0e0d74f12638c9ecd19a0073bbd8577c4146e883d882d0e6953319babf088ed2",
+                                                  "size":  3233488
+                                              },
                   "sounds/netero-99-hands-sfx.js":  {
                                                         "hash":  "14d58196a2f0317a292b909b55b8f596bdde6d172d3b9fe926f3c26c3ed1fae4",
                                                         "size":  213422

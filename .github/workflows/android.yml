@@ -36,11 +36,11 @@ jobs:
       - name: Put the game files in the app
         run: |
           W=android/app/src/main/assets/www
-          mkdir -p $W/sounds/battle android/app/src/main/res/mipmap
+          mkdir -p $W/sounds/battle $W/sounds/menu android/app/src/main/res/mipmap
           cp index.html net.js patch.json android/web/android.js $W/
-          cp -r lib $W/
+          cp -r lib js $W/
           cp sounds/*.js $W/sounds/
-          cp sounds/menu-mix-*.mp3 $W/sounds/ 2>/dev/null || true
+          cp sounds/menu/*.mp3 $W/sounds/menu/ 2>/dev/null || true
           cp sounds/battle/*.mp3 sounds/battle/*.mp4 sounds/battle/*.wav $W/sounds/battle/ 2>/dev/null || true
           cp build/icon.png android/app/src/main/res/mipmap/ic_launcher.png
       - name: Build
