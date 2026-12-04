@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.107",
+    "version":  "0.7.108",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "47d3b2b3312b670bfadc6cab0968c6d5dbedf574e78a309e30e828761835cadc",
-                                     "size":  3048329
+                                     "hash":  "9ae90f1541a7114ed886c46349b8be539dd739509c2d86df7b8504054de36541",
+                                     "size":  3091544
                                  },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
@@ -171,6 +171,10 @@
                                                                "hash":  "68fd0f14aa83ea243402bf5bc45181aa81f50392be7c62f0e097375532f44394",
                                                                "size":  623663
                                                            },
+                  "sounds/battle/flameking-prominence.mp3":  {
+                                                                 "hash":  "9af31e3cdd60c3efd93d12056a9983616673dbef402a5bff1f60d06d003a7729",
+                                                                 "size":  104112
+                                                             },
                   "sounds/battle/gas-gas-gas.mp3":  {
                                                         "hash":  "8633b693f12f22b3093ef00dc5a7f2747f00cedb2fc97bd88a839899b2e33b89",
                                                         "size":  6180563
