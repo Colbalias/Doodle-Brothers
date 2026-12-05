@@ -915,7 +915,6 @@ function unlockAudio() {
 }
 addEventListener('keydown', unlockAudio);
 addEventListener('pointerdown', unlockAudio);
-addEventListener('touchend', unlockAudio);   // (iPHONE / iPAD: Safari only lets sound start from a real tap)
 addEventListener('load', () => { if (window.appInfo) unlockAudio(); });   // the desktop app allows sound right away: music on the title screen (once every sound file has loaded)
 
 function playCustom(name, vol) {

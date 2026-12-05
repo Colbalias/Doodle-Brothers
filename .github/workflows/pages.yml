@@ -2,6 +2,9 @@
 # Rebuilt for every version tag (and by hand from the Actions tab). On an iPhone: open the link in Safari, Share >
 # Add to Home Screen = a full-screen app with its own icon, always the newest version. A Bluetooth controller to play.
 # Only the game's own files go up (never the android-signing-key folder or anything else in the repo).
+# SEPARATE FROM THE EXE AND THE APK: the iPhone bits (home-screen tags, the controller / tap-to-start screen, the tap
+# that turns the sound on) live in web/ and are only spliced into THIS copy of index.html - the PC app, its quick
+# updates and the Android app never contain them.
 name: Web (iOS)
 
 on:
@@ -43,7 +46,21 @@ jobs:
           cp sounds/menu/* $S/sounds/menu/ 2>/dev/null || true
           cp sounds/battle/* $S/sounds/battle/ 2>/dev/null || true
           touch $S/.nojekyll
-          du -sh $S
+      - name: Make it the iPhone / iPad version (only here - the PC app and the APK never get these)
+        run: |
+          python3 - <<'PY'
+          p = '_site/index.html'
+          s = open(p, encoding='utf-8').read()
+          head = open('web/ios-head.html', encoding='utf-8').read()
+          body = open('web/ios-body.html', encoding='utf-8').read()
+          assert '</title>' in s and '</body>' in s
+          s = s.replace('</title>', '</title>\n' + head, 1)
+          s = s.replace('</body>', body + '</body>', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          rm -f _site/web/ios-head.html _site/web/ios-body.html
+          grep -c 'apple-mobile-web-app-capable' _site/index.html
+          du -sh _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

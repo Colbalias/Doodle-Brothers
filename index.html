@@ -4,14 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Doodle Brothers</title>
-<!-- iPhone / iPad: open the GitHub Pages link in Safari, Share > Add to Home Screen = a full-screen app (a Bluetooth controller to play) -->
-<link rel="manifest" href="web/manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Doodle Bros">
-<meta name="theme-color" content="#0e0c0c">
-<link rel="apple-touch-icon" href="web/icon-512.png">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Patrick+Hand&family=Permanent+Marker&display=swap" rel="stylesheet">
 <!-- Fight sound effects (your mp3, wrapped so it loads even when the page is opened straight from disk) -->
 <script src="sounds/fight-sfx.js"></script>
@@ -46,23 +38,6 @@
 </style>
 </head>
 <body>
-<!-- iPHONE / iPAD (the GitHub Pages version): one tap turns the sound on (Safari's rule) - and how to make it an app -->
-<div id="iosTip" style="display:none;position:fixed;inset:0;z-index:9;background:rgba(14,12,12,0.92);color:#fff;font:16px/1.5 -apple-system,sans-serif;text-align:center;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
-  <div><div style="font-size:26px;font-weight:700;margin-bottom:10px">DOODLE BROTHERS</div>
-  <div>Connect a <b>Bluetooth controller</b> (Xbox, PlayStation or MFi) to play.</div>
-  <div id="iosAdd" style="margin-top:8px;opacity:0.85">For a full-screen app: tap <b>Share</b> &gt; <b>Add to Home Screen</b>.</div>
-  <div style="margin-top:18px;font-size:20px;font-weight:700">TAP TO START</div></div>
-</div>
-<script>
-(() => {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!ios || window.appInfo) return;
-  const tip = document.getElementById('iosTip'), app = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-  if (app) document.getElementById('iosAdd').style.display = 'none';
-  tip.style.display = 'flex';
-  tip.addEventListener('touchend', () => { tip.style.display = 'none'; }, { once: true });
-})();
-</script>
 <canvas id="game" width="1280" height="720"></canvas>
 <!-- THE GAME: split into files under js/ (loaded in order; they all share one global scope, like one big script) -->
 <script src="js/01-setup-input-map-camera.js"></script>
