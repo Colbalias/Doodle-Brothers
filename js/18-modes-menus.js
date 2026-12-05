@@ -12,7 +12,7 @@ const ARCADE_STOCKS = 3;
 // WATCH CPU: the whole tournament played out by a CPU (your fighter + difficulty) - no stars, just a show. Each screen moves
 // itself on after a moment, and a finished tournament (won or lost) rolls straight into a brand new one. ESC = leave.
 const ARCADE_WATCH = { vs: 2.6, lose: 4, win: 7 };
-const ARCADE_NO_REPEAT = 0.97;                                 // (the chance a same-character rematch next round gets swapped out)
+const ARCADE_NO_REPEAT = 0.99;                                 // (the chance a character you've already fought this run gets swapped out of your next match)
 // THE TITLE you're chasing: the arcade tournament is THE BIGGEST RICHARD: LEGENDS COLLIDE - win it and the belt is yours
 const ARCADE_TITLE = 'THE BIGGEST RICHARD', ARCADE_SUB = 'LEGENDS COLLIDE';
 // COLTEN's loadout in ARCADE (and BOSS PRACTICE): picked on its fighter screen, and remembered
@@ -141,14 +141,16 @@ function arcadeAdvance(A) {
     const a = R[i], b = R[i + 1];
     next.push(a.me ? a : b.me ? b : (realRandom() < 0.5 ? a : b));
   }
-  // NO REMATCH OF THE SAME FIGHTER TWICE IN A ROW (almost never): if whoever comes through to face you next is the same
-  // character you just beat, the OTHER one from their match goes through instead - and if both of them were that
-  // character, the one coming through is someone else
-  const last = R[arcadeMeIdx(A, A.round) ^ 1].c, mi = next.findIndex(e => e.me), ni = mi ^ 1;
-  if (next[ni] && next[ni].c === last && realRandom() < ARCADE_NO_REPEAT) {
+  // NO REPEAT OPPONENTS IN ONE RUN (almost never): if whoever comes through to face you next is a character you've
+  // ALREADY fought this tournament, the OTHER one from their match goes through instead - and if that one's a repeat
+  // too, the one coming through turns out to be someone you haven't fought yet
+  const fought = new Set();
+  for (let r = 0; r <= A.round; r++) { const Rr = A.br.rounds[r], k = Rr ? Rr.findIndex(e => e.me) : -1; if (k >= 0 && Rr[k ^ 1]) fought.add(Rr[k ^ 1].c); }
+  const mi = next.findIndex(e => e.me), ni = mi ^ 1;
+  if (next[ni] && fought.has(next[ni].c) && realRandom() < ARCADE_NO_REPEAT) {
     const a = R[ni * 2], b = R[ni * 2 + 1], other = next[ni] === a ? b : a;
-    if (other && other.c !== last) next[ni] = other;
-    else { const pool = arcadePicks().filter(c => c !== 'COLBALIAS' && c !== last); if (pool.length) next[ni].c = pool[Math.floor(realRandom() * pool.length)]; }
+    if (other && !other.me && !fought.has(other.c)) next[ni] = other;
+    else { const pool = arcadePicks().filter(c => c !== 'COLBALIAS' && !fought.has(c)); if (pool.length) next[ni].c = pool[Math.floor(realRandom() * pool.length)]; }
   }
   A.br.rounds[A.round + 1] = next;
 }

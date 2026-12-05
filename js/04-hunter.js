@@ -810,6 +810,7 @@ function stepHunterChain(f, a, dt) {
 // mouth. I WHILE HOLDING SOMEONE = GLACIER GRIND (see below).
 const H_ERASER = { grow: 0.6, release: 0.74, end: 1.15, speed: 640, r: 34, blastR: 200, life: 1.6,
                    blast: { dmg: 24, base: 540, growth: 6.4, angle: 55 } };
+const ERASER_KO_AT = 140;   // (ULT BALL mode: the ball is a sure KO only from this % up - under it, it's just its normal hit)
 const H_ROAR = { wind: 1.38, beam: 3.3, end: 0.3 };   // (timed to sounds/battle/hunter-gigantic-roar.mp3: the charge, then the ROAR at 1.3s - the beam lasts the rest of the clip)
 let roarSfxEl = null;
 function playRoarSfx() {                                        // the Gigantic Roar clip (Broly's, 0:25 - 0:30 - the mp3 itself is cut)

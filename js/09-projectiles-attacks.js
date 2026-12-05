@@ -499,7 +499,7 @@ function updateProjectiles(dt, only = null) {
           }
           const dirSign = Math.sign(s.vx) || (s.owner ? s.owner.face : 1);
           const frozen0 = t.action && t.action.type === 'timeStop';
-          if (applyHit(t, s.eraser && ultBallMode() ? { ...s, koAt: 0.001 } : s, dirSign, s.mult, s.x, s.y, { shot: s })) {   // (ULT BALL: the Eraser Cannon's ball itself = a sure KO)
+          if (applyHit(t, s.eraser && ultBallMode() && t.damage >= ERASER_KO_AT ? { ...s, koAt: 0.001 } : s, dirSign, s.mult, s.x, s.y, { shot: s })) {   // (ULT BALL: the Eraser Cannon's ball itself = a sure KO - only on someone already at 140%+)
             if (s.reflected) { s.reflected = false; s.run = 0; break; }      // perfect-blocked: it's flying back now
             if (s.owner && s.owner.look && s.owner.look.timeStop && !frozen0) s.owner.timeMeter = Math.min(100, (s.owner.timeMeter || 0) + TIME_STOP.gain);   // (Colby's shots fill his TIME meter too)
             // STUN (Colbalias's Hell Missile): frozen in place for a moment

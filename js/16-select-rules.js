@@ -824,7 +824,7 @@ const UB = { r: 30, hp: 20, good: 10, weak: 6, weakMul: 0.6, pity: 0.35, speed: 
 // ULTIMATES IN ULT BALL MODE are rarer - so some are BUFFED there (ANIME mode keeps them as they were):
 //   LANCE's Final Kamehameha: charges in UB_ULT.kameWind of the time, the beam shoots out faster - and it's a sure KO
 //   CAPTAIN HEEL's Dead Man's Deck Match: UB_ULT.heelDeck x power
-//   HUNTER's Eraser Cannon: a DIRECT hit with the ball is a sure KO (blowing up on the stage: the normal blast)
+//   HUNTER's Eraser Cannon: a DIRECT hit with the ball is a sure KO on anyone at 140%+ (under that, or blowing up on the stage: the normal blast)
 //   COLBY's Hakai: erases anyone at UB_ULT.hakaiKill% or more (ANIME: HAKAI.kill)
 //   EVERYTHING ELSE: UB_ULT.dmg x damage (the ones above - and Colbalias's two unblockable ones - already have their buff)
 const UB_ULT = { dmg: 1.5, kameWind: 0.45, kameGrow: 16000, heelDeck: 1.3, hakaiKill: 200 };

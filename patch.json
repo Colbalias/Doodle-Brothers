@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.111",
+    "version":  "0.7.112",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -24,8 +24,8 @@
                                               "size":  257052
                                           },
                   "js/04-hunter.js":  {
-                                          "hash":  "688644a80fe9b87fc68c8cc46895d7ba500e7404865a959056ca5408e24f933d",
-                                          "size":  268686
+                                          "hash":  "52b352b6777800486276269d2ff00fd950874fb703d5bd1de2de4558d7895da5",
+                                          "size":  268813
                                       },
                   "js/05-ultimates.js":  {
                                              "hash":  "8726540e8e00b5b4f2065e41c46f540a78e1821b1adabb50ec8f5d36a820d68c",
@@ -44,8 +44,8 @@
                                               "size":  211895
                                           },
                   "js/09-projectiles-attacks.js":  {
-                                                       "hash":  "d0e5ee82152953df5e475b0aa545b0119c5bfb89ceb1a9a8e19c3dbee399cd22",
-                                                       "size":  97415
+                                                       "hash":  "41f04c149e3eb8089d3ba774c29446bea43b5e76e932a8b22c862ffa960b8d11",
+                                                       "size":  97478
                                                    },
                   "js/10-actions-physics.js":  {
                                                    "hash":  "faea16f07ba31f9b3244b02b829f0dd6a418e8486a24aa6cf65ee8484de39793",
@@ -72,16 +72,16 @@
                                        "size":  49773
                                    },
                   "js/16-select-rules.js":  {
-                                                "hash":  "1bd823d2209ecf05a420d409f8b59f94a7e0be0293b6c0cb5d00feadad6b61af",
-                                                "size":  126336
+                                                "hash":  "070fd9fa05039b4ba7850b784a74192b67b10b45f5d4b81fce66b09e63c7a55a",
+                                                "size":  126370
                                             },
                   "js/17-controls-home-movesets.js":  {
                                                           "hash":  "48a95612c15648c0e5bdf6f6d1ddda9925a24f90c208cfe0c26e4e92f9af825f",
                                                           "size":  96816
                                                       },
                   "js/18-modes-menus.js":  {
-                                               "hash":  "d658672c136f619e78c9fea4ac59b5db4a983bcb47925f6815a34fc10677e6d7",
-                                               "size":  138048
+                                               "hash":  "00317fae55d6604bc94464dfc8b4c6ec020d721c7008c796c195d81745908c8b",
+                                               "size":  138266
                                            },
                   "js/19-main-loop.js":  {
                                              "hash":  "31d8583e3cd8bba29f503c7a582b118ca0ca896407908e3969d8511898e948ba",
