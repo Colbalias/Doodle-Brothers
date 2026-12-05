@@ -1,0 +1,51 @@
+# iPHONE / iPAD (and any browser): the game on GitHub Pages - https://colbalias.github.io/Doodle-Brothers/
+# Rebuilt for every version tag (and by hand from the Actions tab). On an iPhone: open the link in Safari, Share >
+# Add to Home Screen = a full-screen app with its own icon, always the newest version. A Bluetooth controller to play.
+# Only the game's own files go up (never the android-signing-key folder or anything else in the repo).
+name: Web (iOS)
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag to publish (blank = main)'
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: Put the game files together
+        run: |
+          S=_site
+          mkdir -p $S/sounds/battle $S/sounds/menu
+          cp index.html net.js patch.json $S/
+          cp -r lib js web $S/
+          cp sounds/*.js $S/sounds/
+          cp sounds/*.mp3 $S/sounds/ 2>/dev/null || true
+          cp sounds/menu/* $S/sounds/menu/ 2>/dev/null || true
+          cp sounds/battle/* $S/sounds/battle/ 2>/dev/null || true
+          touch $S/.nojekyll
+          du -sh $S
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
