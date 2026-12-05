@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.112",
+    "version":  "0.7.113",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -52,8 +52,8 @@
                                                    "size":  89179
                                                },
                   "js/11-inputs-ai.js":  {
-                                             "hash":  "02f173da2b3d3a27be64b40362c33e133ba171941bd71e96cc99a47ccc77bd29",
-                                             "size":  129367
+                                             "hash":  "7420962b825e8d570feb269cdf4a22be3eb56fdb9e2628e7e8c3a4112c60bfe5",
+                                             "size":  134599
                                          },
                   "js/12-update.js":  {
                                           "hash":  "2f20ae4f8bcc3ac9aeec39e4a0a0ff7ebc43501a94a91d5aad44618a93acfe05",

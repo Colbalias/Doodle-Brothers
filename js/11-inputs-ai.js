@@ -523,7 +523,7 @@ function aidenLariatReflex(f, ai, level) {
 }
 // CPU SEVON: knocked off below the ledge - ODM hook the nearest ledge, then reel up onto it
 function aiSevonOdm(f, ai) {
-  if (!f.look || !f.look.odm || f.minion || !odmLedgeSave(f)) return;
+  if (!f.look || !f.look.odm || f.minion || !odmLedgeSave(f) || sanctumZone(f) > 0) return;   // (SKY SANCTUM: down in the dungeon isn't off the stage)
   const a = f.action;
   if (a && a.type !== 'land') return;
   if (f.odmLedge || (!f.odmHook && Math.hypot((f.x < STAGE.x + STAGE.w / 2 ? STAGE.x : STAGE.x + STAGE.w) - f.x, STAGE.y - f.y) < ODM_LEDGE.reach - 40)) {
@@ -853,6 +853,7 @@ function aiInput(f, level) {
     }
   }
   aiSafety(f, ai);
+  aiSanctumNav(f, ai, o);                                     // SKY SANCTUM: the way down to them (or back up) through the dungeon
   aiDodgeKame(f, ai, level);
   aidenLariatReflex(f, ai, level);
   aiFetchWeapon(f, ai);                                       // going to get the thrown weapon: walk / drop / climb to it
@@ -1512,6 +1513,74 @@ function aiSacrifice(f, ai) {
   return quit();
 }
 // Every frame: get back to the stage if knocked off, and don't run off the edge.
+// SKY SANCTUM: the dungeon UNDER the island is part of the stage - one long walk: TOP (the floor and everything over it)
+// -> the SHAFT's ramp (in through the hole) -> THE CAVE -> THE FORK's ramp -> THE LOWER ISLAND. A CPU on a different level
+// from whoever it's after walks that chain to them (down: into the hole, down the ramps; up: back up them, and a jump from
+// the cave floor up onto the shaft's ramp) instead of standing over them, and down there it isn't "off the stage".
+const SANC_ZONE = { TOP: 0, RAMP: 1, CAVE: 2, FORK: 3, LOW: 4 };
+const sancRampY = x => 500 + (x - 380) / 440 * 240, sancForkY = x => 1020 - (x - 120) / 440 * 180;
+function sanctumZone(q) {
+  if (!stageDef || !stageDef.sanctum || !q) return null;
+  const x = q.x, y = q.y;
+  if (y <= STAGE.y + 5) return x > STAGE.x - 20 && x < STAGE.x + STAGE.w + 20 ? SANC_ZONE.TOP : null;
+  if (x > 360 && x < 850 && y < sancRampY(Math.min(Math.max(x, 380), 820)) + 30) return SANC_ZONE.RAMP;
+  if (x >= 560 && x < 1600 && y <= 862) return SANC_ZONE.CAVE;
+  if (x >= 100 && x < 560 && y <= sancForkY(x) + 22 && y > 740) return SANC_ZONE.FORK;
+  if (x > -680 && x < 120 && y <= 1042 && y > 700) return SANC_ZONE.LOW;
+  return null;
+}
+const SANC_NAV = { close: 170, closeY: 130, hole: [430, 780], caveJumpX: 860 };
+function aiSanctumNav(f, ai, o) {
+  if (!stageDef || !stageDef.sanctum || !o) return;
+  const a = f.action;
+  if (a && !['run', 'land'].includes(a.type)) return;           // (busy - attacking, hit, dodging... - leave it be)
+  const me = sanctumZone(f), them = sanctumZone(o);
+  if (me === null || them === null) return;
+  if (Math.abs(o.x - f.x) < SANC_NAV.close && Math.abs(o.y - f.y) < SANC_NAV.closeY) return;   // (right there: just fight)
+  const [h0, h1] = stageHoles()[0] || [380, 830];
+  if (me === SANC_ZONE.TOP && them === SANC_ZONE.TOP) {            // both up top, the HOLE between them: jump it (don't walk in)
+    const side = f.x < h0 ? -1 : f.x > h1 ? 1 : 0, oside = o.x < h0 ? -1 : o.x > h1 ? 1 : 0;
+    if (!f.ground && !a && f.x > h0 && f.x < h1 && oside && f.vy > 0 && f.y > STAGE.y - 90 && f.airJumps > 0) {   // (over it, dropping: the double jump the rest of the way)
+      ai.dir = oside; ai.tapJump = true; ai.jumpHold = 0.3; ai.tapAtk = ai.tapSpc = false; return;
+    }
+    if (!side || !oside || side === oside || f.y < STAGE.y - 5) return;
+    const edge = side < 0 ? h0 : h1, toward = -side;
+    if (f.ground && Math.abs(f.x - edge) < 70 && (ai.dir === toward || Math.sign(f.vx) === toward)) {
+      ai.dir = toward; ai.run = true; ai.tapJump = true; ai.jumpHold = 0.3; ai.tapAtk = ai.tapSpc = ai.tapGrab = false; ai.flyTap = 0; ai.holdBtn = null;
+    }
+    return;
+  }
+  if (me === them) return;
+  ai.tapAtk = ai.tapSpc = ai.tapGrab = ai.tapBlock = false; ai.holdBtn = null; ai.hold = 0; ai.flyTap = 0; ai.block = false;
+  ai.up = false; ai.down = false; ai.tapJump = false; ai.run = true;
+  const deeper = them > me, go = x => { ai.dir = Math.abs(x - f.x) > 12 ? Math.sign(x - f.x) : 0; };
+  if (me === SANC_ZONE.TOP) {                                      // DOWN: into the hole (over whichever end's nearer them)
+    const hx = Math.min(SANC_NAV.hole[1], Math.max(SANC_NAV.hole[0], o.x));
+    if (f.ground && f.onPlatform && f.y < STAGE.y - 5) { go(hx); if (Math.abs(f.x - hx) < 260) { ai.down = true; ai.tapDown = true; } return; }   // (up on a platform: drop off it)
+    if (f.ground) go(hx); else { go(hx); ai.down = f.x > SANC_NAV.hole[0] && f.x < SANC_NAV.hole[1]; }
+    if (f.ground && ai.dir === 0) ai.dir = Math.sign(hx - 600) || 1;   // (on the spot over the hole: just step in)
+    return;
+  }
+  if (me === SANC_ZONE.RAMP) { ai.dir = deeper ? 1 : -1; return; }  // the shaft's ramp: right = down into the cave, left = up onto the floor (then the hole gets jumped, up top)
+  if (me === SANC_ZONE.CAVE) {
+    if (deeper) { go(500); if (!ai.dir) ai.dir = -1; return; }    // on to the fork (left, past the end of the cave floor)
+    // UP: under the bottom of the shaft's ramp, then jump up onto it (heading left, up the slope)
+    if (f.ground) {
+      if (f.x > SANC_NAV.caveJumpX + 30) ai.dir = -1;
+      else if (f.x < SANC_NAV.caveJumpX - 50) ai.dir = 1;         // (in from the fork side: over to the jump spot first)
+      else { ai.dir = -1; ai.tapJump = true; ai.jumpHold = 0.3; }
+    } else {
+      ai.dir = -1;
+      if (f.vy > 0 && f.y > sancRampY(Math.max(380, Math.min(820, f.x))) - 10 && f.airJumps > 0) { ai.tapJump = true; ai.jumpHold = 0.3; }
+    }
+    return;
+  }
+  if (me === SANC_ZONE.FORK) { ai.dir = deeper ? -1 : 1; return; }  // the fork's ramp: left = down to the lower island, right = up to the cave
+  if (me === SANC_ZONE.LOW) {                                        // the lower island: right, up the fork
+    ai.dir = 1;
+    if (f.ground && f.onPlatform && f.onPlatform.tag === 'step') { ai.down = true; ai.tapDown = true; }
+  }
+}
 function aiSafety(f, ai) {
   const a = f.action;
   ai.getOut = false;
@@ -1521,6 +1590,7 @@ function aiSafety(f, ai) {
   if (ai.sac && aiSacrifice(f, ai)) return;                       // Colbalias mid gaze-swap sacrifice (see aiDecide)
   if (a && (a.type === 'hitstun' || a.type === 'dizzy')) return;
   const offLeft = f.x < STAGE.x, offRight = f.x > STAGE.x + STAGE.w;
+  if (sanctumZone(f) > 0) return;                                 // (SKY SANCTUM: down in the dungeon - that's still the stage)
   if (!f.ground && (offLeft || offRight || f.y > STAGE.y + 5)) {
     ai.block = false; ai.down = false; ai.hold = 0; ai.tapAtk = false; ai.tapSpc = false; ai.holdBtn = null;   // (no attacking / charging shots while trying to get home)
     // UNDER THE STAGE: straight OUT to the nearest side first (a Z vanish SIDEWAYS - going up only bangs his head on the
