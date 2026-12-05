@@ -553,6 +553,7 @@ function render() {
     drawFallingSunBack();                               // Flame King's Falling Sun: his aura, his jets, the burning sky
     drawReaperGodBack();                                // Colby's Reaper's Judgment: the world dark blue, flashing cyan
     drawGhosts();
+    drawClashClones();                                  // Colbalias's clones, fighting his clashes for him
     drawHunterDragons(false);                           // Hunter's golden dragon: the coils behind him
     if (ult && ult.phase === 'cutscene') drawUltCutscene();
     else {

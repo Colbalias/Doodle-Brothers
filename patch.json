@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.113",
+    "version":  "0.7.114",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -28,16 +28,16 @@
                                           "size":  268813
                                       },
                   "js/05-ultimates.js":  {
-                                             "hash":  "8726540e8e00b5b4f2065e41c46f540a78e1821b1adabb50ec8f5d36a820d68c",
-                                             "size":  402236
+                                             "hash":  "a0bfdfc5cb2ea8111a4ac7dbd34226084aca08c74c073ebd2be77d6266f29a3a",
+                                             "size":  404240
                                          },
                   "js/06-fighters-effects.js":  {
                                                     "hash":  "39163436d2616cb70eabacc86fd7fef8eaad610f63bcac97f7c72bf19224c144",
                                                     "size":  73602
                                                 },
                   "js/07-hits-grabs.js":  {
-                                              "hash":  "a0f15e38c90fbd80efc08f386bec602fae3dfe4c64ef4ddeae545ed62f5d5ef6",
-                                              "size":  220838
+                                              "hash":  "51ccd979a8f01d4a9149e26aefa593cfc579d4558c27bd75e69433406a2ba330",
+                                              "size":  224002
                                           },
                   "js/08-transforms.js":  {
                                               "hash":  "fcc50a5c7ec916fc79c6bfc6854c78764edd96460ea2f7a38db0a03c48deaf95",
@@ -64,12 +64,12 @@
                                                "size":  77078
                                            },
                   "js/14-draw-fighters.js":  {
-                                                 "hash":  "43c8ffb89bb95fc105336babcaf02dbfd93a29f2893edfe55a69e06e63d4dcc6",
-                                                 "size":  229975
+                                                 "hash":  "8ed695c65d9fd5943581de3258b2ee3677fbaba685631ce4690439540b4c4532",
+                                                 "size":  232048
                                              },
                   "js/15-hud.js":  {
-                                       "hash":  "b270ad071efe73075dddae8f363f8bc82f6b5fd6a5ce5785fea3e9044d2d687c",
-                                       "size":  49773
+                                       "hash":  "fa8c28c9ad72ef3daaac9680d0e4292cf2339c99b05c902b7480b4e372d8ed3c",
+                                       "size":  49881
                                    },
                   "js/16-select-rules.js":  {
                                                 "hash":  "070fd9fa05039b4ba7850b784a74192b67b10b45f5d4b81fce66b09e63c7a55a",

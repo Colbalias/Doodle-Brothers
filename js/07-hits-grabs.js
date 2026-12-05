@@ -1343,6 +1343,39 @@ function perfectBlock(def, src, hx, hy) {
 //  blows face to face, then both spring backward and land at neutral together.
 // =====================================================================
 let clashText = null;
+// CLASH STYLES: who fights a clash with what. Each spot of the clash he uses the NEXT of his keys (so it's a different
+// swing at every stop), and its blows throw that weapon's sparks / sound. (Everyone else: the move they clashed with.)
+//   COLBY      - the SCYTHE (not if it's thrown / stuck in the floor: then his kicks)
+//   HAILIE     - her KNIFE
+//   COLTEN     - whatever he's holding: chainsword / axe / power sword swings - his fists, if that's his loadout
+//   COLBALIAS  - he doesn't fight it at all: his CLONES do, while he stands back with his arms folded (and still zips
+//                round the map with the clash - they come with him). See drawClashClones.
+const CLASH_STYLE = {
+  COLBY:  { keys: ['neutralRanged', 'scythe3', 'scythe2', 'upGround', 'counter'], spark: ['#ffffff', '#c9b8ff', '#8a6bff'], sfx: 'scythe' },
+  HAILIE: { keys: ['jab2', 'jab3', 'jab', 'bair'], spark: ['#ffffff', '#dff6ff', '#ff4d5e'], sfx: 'knife' },
+  COLTEN: { keys: ['jab', 'jabB', 'upGround', 'bair', 'dashAttack'], fist: ['jab', 'jab3', 'runAttack'], spark: ['#ffffff', '#ffb347', '#ff6a00'], sfx: 'colten' },
+  COLBALIAS: { keys: ['hookKick', 'hellCross', 'upGround', 'jab2', 'dashAttack'], air: ['fair', 'nair', 'bair', 'uair'], spark: ['#ffffff', '#ff3b3b', '#7a0a1a'], sfx: 'clone', clones: true },
+};
+function clashStyleOf(p) {
+  if (!p || p.minion) return null;
+  const st = CLASH_STYLE[p.char]; if (!st) return null;
+  if (p.char === 'COLBY' && p.noScythe) return null;
+  if (p.char === 'COLTEN' && (p.colMelee === 'fist' || coltenFist(p))) return { ...st, keys: st.fist };
+  return st;
+}
+// the move a fighter's clash pose comes from right now (k = which spot of the clash they're at; alt = the second clone's)
+function clashMoveOf(p, a, alt = false) {
+  const st = clashStyleOf(p), k = Math.max(0, (a.duel && a.duel.stop) || 0);
+  const keys = st ? (alt && st.air ? st.air : st.keys) : null;
+  if (keys) for (let i = 0; i < keys.length; i++) { const m = p.moveset[keys[(k + i) % keys.length]]; if (m && m.wind && m.strike) return m; }
+  return p.moveset[a.key] || p.moveset.jab;
+}
+// a clash blow's sound, for whoever's swinging it
+function clashBlowSfx(p) {
+  const st = clashStyleOf(p); if (!st) return;
+  if (st.sfx === 'colten') coltenSwordSfx(p.colMelee === 'fist' || coltenFist(p) ? 'fist' : 'vary', 0.55);
+  else if (st.sfx === 'scythe' || st.sfx === 'knife') sfx.cut(st.sfx === 'scythe' ? 0.5 : 0.4);
+}
 function startClash(a, b, keyA, keyB) {
   // A SHADOW CLONE never gets a clash: whoever clashed with it just blows it away with one mighty hit,
   // and it bursts into smoke. (Two clones clashing: both go.)
@@ -1482,7 +1515,8 @@ function stepClash(f, a, dt, inp) {
     return;
   }
   // Hold position face to face (in the air too)
-  f.x = lerp(f.x, a.anchorX, 0.35);
+  const back = f.char === 'COLBALIAS' && a.key !== 'grab' && clashStyleOf(f) ? (a.cur !== undefined ? a.cur : a.side) * 72 : 0;   // (COLBALIAS: stood back - his clones are in there)
+  f.x = lerp(f.x, a.anchorX + back, 0.35);
   f.y = a.anchorY;
   f.vx = 0; f.vy = 0;
   clashLockInput(f, a, inp);                                        // press attack = lock in your power bar
@@ -1505,8 +1539,11 @@ function stepClash(f, a, dt, inp) {
       a.blowN = oa.blowN = (a.blowN || 0) + 1;                // flips who's swinging (poses alternate)
       const first = blowIdx === 0, n = a.blowN;
       // the blows meet in the middle: sparks + lightning + a little shake
-      const mx = (f.x + a.other.x) / 2, my = f.y - 55 + (n % 2 ? -18 : 12);
-      burst(mx, my, ['#ffffff', '#ffd23f', '#fff3a8'], first ? 14 : 8, 0, Math.PI, 600, { grav: 200 });
+      const ax = a.anchorX, bx = oa.anchorX !== undefined ? oa.anchorX : a.other.x;   // (where the two of them - or Colbalias's clones - meet)
+      const mx = (ax + bx) / 2, my = f.y - 55 + (n % 2 ? -18 : 12);
+      const swinger = (n + a.parity) % 2 === 0 ? f : a.other, sst = a.key === 'grab' ? null : clashStyleOf(swinger);   // (whoever's on the strike this blow)
+      burst(mx, my, sst ? sst.spark : ['#ffffff', '#ffd23f', '#fff3a8'], first ? 14 : 8, 0, Math.PI, 600, { grav: 200 });
+      if (sst && sst.sfx !== 'clone') { clashBlowSfx(swinger); if (sst.sfx !== 'colten' || (swinger.colMelee || 'chainsword') !== 'fist') slashLine(mx, my, (n % 3 - 1) * 0.7 + (swinger.face > 0 ? 0 : Math.PI), first ? 120 : 80, 0.08); }
       bolt(mx, my, Math.random() * Math.PI * 2, 50 + Math.random() * 40, 0.1);
       bolt(mx, my, Math.random() * Math.PI * 2, 40 + Math.random() * 30, 0.1, '#ffffff');
       particles.push({ x: mx, y: my, vx: 0, vy: 0, life: 0.07, max: 0.07, r: first ? 18 : 12, type: 'impact' });

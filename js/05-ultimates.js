@@ -1375,7 +1375,8 @@ function rgTrail(f, a, key, color, life) {
 // =====================================================================
 const KI_BLADE = { src: 'sounds/battle/lance-ki-blade.mp3', vol: 0.6, len: 24.92, fade: 0.3,
   dash: { wind: 0.16, v: 2300, time: 0.26, r: 60, miss: 0.6 },
-  stab: 5.01, step: 0.09935, cutAt: 18, first: 22, last: 193, final: 198,      // (step: HALF a beat - cutAt / first / last / final are counted in those, from the stab)
+  scream: 3.2, stab: 5.01, step: 0.09935,                                       // (scream: Trunks SCREAMS in the song (3.2 - 4.3) - Lance powers up with it: a transformation stance, no transformation)
+  cutAt: 18, first: 22, last: 193, final: 198,      // (step: HALF a beat - cutAt / first / last / final are counted in those, from the stab)
   gap: 70, off: 230, up: 70, middle: 90,                                       // (off / up: how far off the stage they're held; middle: "near the middle")
   reach: 1300, waveR: 54, bigR: 84, finalR: 135, catchMax: 0.4,
   dmg: { catch: 3, stab: 5, cut: 4, wave: 0.1, big: 0.6, other: 0.15 },
@@ -1392,6 +1393,7 @@ const KB_P = {   // him (sw: where the blade points, in radians - 0 = straight a
   draw:  { ...pose({ lean: -0.18, bob: -12, armA: [-0.9, -1.7], armB: [1.1, -0.5], legA: [0.8, 0.9], legB: [-0.8, 0.4] }), kb: Math.PI * 2 - 1.35 },   // (up - the long way round, behind him)
   stab:  { ...pose({ lean: 0.5, bob: -10, armA: [1.5, 0], armB: [-1.0, -0.5], legA: [1.05, 0.6], legB: [-0.95, 0.25] }), kb: Math.PI * 2 },
   giant: { ...pose({ lean: -0.3, bob: -8, armA: [3.5, 0.2], armB: [3.1, -0.1], legA: [0.8, 0.5], legB: [-0.8, 0.4] }), kb: -2.4 },
+  power: { ...pose({ lean: -0.2, bob: -14, armA: [0.55, -1.9], armB: [-0.55, -1.9], legA: [0.85, 0.8], legB: [-0.85, 0.8] }), kb: 1.25 },   // POWERING UP: hunched, fists clenched, the blade pointed down at the floor
   over:  { ...pose({ lean: 0.6, bob: -16, armA: [1.1, 0.1], armB: [0.8, -0.2], legA: [1.1, 1.0], legB: [-1.0, 0.4] }), kb: 0.7 },
 };
 const KB_CUTS = [                                                  // the slashes: [arm from, arm to, blade from, blade to, lean]
@@ -1737,7 +1739,22 @@ function stepKiBlade(f, a, dt) {
     v.x = lerp(a.vx0, a.vx, k); v.y = lerp(a.vy0, a.gy, k);
     f.x = lerp(a.fx0, a.vx + side, k); f.y = lerp(a.fy0, a.gy, k); f.face = k < 0.5 ? F : D; v.face = -D;
     const d = clamp((T - (K.stab - 0.7)) / 0.45, 0, 1);            // (...and the blade drawn back, just before it)
-    a.pose = d > 0 ? { ...lerpPose(KB_P.stand, KB_P.draw, easeOut(d)), kb: lerp(KB_P.stand.kb, KB_P.draw.kb, easeOut(d)), raw: true } : KB_P.stand;
+    const pu = clamp((T - K.scream) / 0.3, 0, 1);                  // THE SCREAM: he powers up with it (like a transformation - but he doesn't)
+    let base = KB_P.stand;
+    if (pu > 0) {
+      const sh = Math.sin(T * 60) * (1 - d);
+      base = { ...lerpPose(KB_P.stand, { ...KB_P.power, lean: KB_P.power.lean + sh * 0.05 }, easeOut(pu)), kb: lerp(KB_P.stand.kb, KB_P.power.kb, easeOut(pu)), raw: true };
+      a.lit = 1 + 0.45 * pu * (1 - d);                             // (the blade flares up with him)
+      if (d < 1) {
+        const cy = f.y - 55;
+        shake = Math.max(shake, 6 + 6 * pu);
+        if ((a.puWave = (a.puWave ?? 0) - dt) <= 0) { a.puWave = 0.22; auraWaves.push({ x: f.x, y: cy, t: 0, dur: 0.5, max: 170, color: col }); }
+        if (Math.random() < dt * 40) particles.push({ x: f.x + (Math.random() - 0.5) * 260, y: a.gy - 2, vx: 0, vy: -260 - Math.random() * 420, life: 0.6, max: 0.6, size: 2 + Math.random() * 4, color: Math.random() < 0.5 ? '#806b5a' : '#b4b4bb', type: 'bit', grav: 0 });   // (rocks lifting off the floor)
+        if (Math.random() < dt * 50) { const g = Math.random() * Math.PI * 2, r = 40 + Math.random() * 30; particles.push({ x: f.x + Math.cos(g) * r, y: cy + Math.sin(g) * r * 1.4, vx: 0, vy: -500 - Math.random() * 300, life: 0.35, max: 0.35, size: 2 + Math.random() * 2, color: Math.random() < 0.5 ? col : '#ffffff', type: 'bit', grav: 0 }); }
+        if (ev('scream')) { auraWaves.push({ x: f.x, y: cy, t: 0, dur: 0.45, max: 260, color: '#ffffff' }); burst(f.x, cy, [col, '#ffffff'], 30, 0, Math.PI * 2, 700, { grav: 0 }); camPunch = Math.max(camPunch, 0.5); }
+      }
+    }
+    a.pose = d > 0 ? { ...lerpPose(base, KB_P.draw, easeOut(d)), kb: lerp(base.kb, KB_P.draw.kb, easeOut(d)), raw: true } : base;
     v.action.pose = KB_V.caught;
   } else if (T < cutT) {                                          // THE STAB - driven all the way to the edge on the blade
     f.face = D; v.face = -D;

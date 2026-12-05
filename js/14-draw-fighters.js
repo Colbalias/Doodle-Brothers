@@ -231,10 +231,14 @@ function basePose(p) {
     return pose({ lean: 0.35 + push * 0.15, bob: -8, legA: [0.85, 0.8], legB: [-0.75, 0.15],
                   grip: [(a.other.x - p.x) * p.face * 0.5 + push * 4, -66] });
   }
+  if (a && a.type === 'clash' && p.char === 'COLBALIAS' && clashStyleOf(p)) {   // COLBALIAS: stood back, arms folded - his clones are doing it
+    const br = Math.sin(p.anim * 3);
+    return pose({ lean: -0.1, bob: br * 1.2, legA: [0.32, 0.06], legB: [-0.3, 0.06], armA: [0.55, -2.35], armB: [0.25, -2.45] });
+  }
   if (a && a.type === 'clash') {
-    // Trading blows: each fighter flips between wind-up and strike of the move they clashed with,
-    // offset by one beat from the other fighter, so the hits alternate back and forth.
-    const m = p.moveset[a.key] || p.moveset.jab;
+    // Trading blows: each fighter flips between wind-up and strike of the move they clashed with (or THEIR weapon's
+    // swings - see CLASH_STYLE), offset by one beat from the other fighter, so the hits alternate back and forth.
+    const m = clashMoveOf(p, a);
     const beat = (a.blowN || 0) + a.parity;                     // flips on every exchanged blow
     const s = { ...(beat % 2 ? m.wind : (m.strike2 || m.strike)) };
     s.bob = (s.bob || 0) - 3;
@@ -515,7 +519,7 @@ function fistFig(p) {                                          // (the POWER FIS
 }
 function figureOf(p) {
   return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, face: p.face, pose: p.disp || getPose(p), squash: p.squash,
-           color: bodyColorOf(p), ink: inkOf(p), look: p.look, muzzle: (p.muzzleT || 0) > 0, ...(coltenFist(p) ? fistFig(p) : null), ...(p.char === 'COLTEN' ? { rifle: rifleOut(p) } : null), colGun: p.colGun, colMelee: p.colMelee, psStore: p.psStore || 0, plCharge: p.plCharge || 0, plHot: p.plHot || 0, transformed: !!p.transformed, noScythe: !!p.noScythe || p.spareSwordT > 0 || !!(p.action && p.action.type === 'reaperGod'), ui: !!p.ui, lanceForm: p.lanceForm || 0, ssg: !!p.ssg, odmGas: p.odmGas, sizeMul: p.sizeMul || 1, hForm: p.hForm || 0, hairGrow: p.hairGrow,
+           color: bodyColorOf(p), ink: inkOf(p), look: p.look, muzzle: (p.muzzleT || 0) > 0, ...(coltenFist(p) ? fistFig(p) : null), ...(p.char === 'COLTEN' ? { rifle: rifleOut(p) && !(p.action && p.action.type === 'clash') } : null), colGun: p.colGun, colMelee: p.colMelee, psStore: p.psStore || 0, plCharge: p.plCharge || 0, plHot: p.plHot || 0, transformed: !!p.transformed, noScythe: !!p.noScythe || p.spareSwordT > 0 || !!(p.action && p.action.type === 'reaperGod'), ui: !!p.ui, lanceForm: p.lanceForm || 0, ssg: !!p.ssg, odmGas: p.odmGas, sizeMul: p.sizeMul || 1, hForm: p.hForm || 0, hairGrow: p.hairGrow,
            ...(p.hForm && p.look && p.look.rage ? { look: hunterFormLook(p.look, p.hForm) } : {}),
            ...(p.transformed && p.look && p.look.escanorForm ? { look: escLook(p.look), color: escLook(p.look).body } : {}),
            ...(omMaxNow(p) && !p.look.roshiMax ? { look: omMaxLook(p.look) } : {}) };   // (THE OLD MAN at MAX POWER)   // (Colten transformed: his skin, not steel)
@@ -2467,6 +2471,27 @@ function drawAura(p, col = kiColor(p), big = false, scale = null, alphaMul = 1) 
   if (big && Math.random() < 0.06) bolt(cx + (Math.random() - 0.5) * 30, cy, Math.random() * Math.PI * 2, 35, 0.06, '#ffffff');   // crackling sparks
 }
 
+// COLBALIAS'S CLASH CLONES: two copies of him fight the clash where he'd be standing - one toe to toe, one coming over
+// the top in the air - each swinging on the opposite beat, popping out of smoke at every new spot
+function drawClashClones() {
+  for (const p of fighters) {
+    const a = p.action;
+    if (!a || a.type !== 'clash' || a.key === 'grab' || p.char !== 'COLBALIAS' || !clashStyleOf(p) || p.respawnTimer > 0) continue;
+    const sd = a.cur !== undefined ? a.cur : a.side, x0 = a.anchorX, y0 = a.anchorY, beat = (a.blowN || 0) + a.parity;
+    const within = a.t % CLASH_STOP;
+    const pop = clamp((a.t % CLASH_STOP) / 0.06, 0, 1);           // (fading in at each new spot)
+    const base = figureOf(p);
+    const clone = (x, y, m, ph, al) => {
+      const pz = { ...(ph % 2 ? m.wind : (m.strike2 || m.strike)) }; pz.bob = (pz.bob || 0) - 3; if (pz.sc) pz.sc = { ...pz.sc, raw: false };
+      const fig = { ...base, x, y, face: -sd, pose: pz };
+      if (!sketch && !pixelMode) drawFigure(fig, { alpha: al * 0.95, tint: FIG_OUTLINE_COLOR, outline: FIG_OUTLINE });
+      drawFigure(fig, { alpha: al });
+    };
+    clone(x0, y0, clashMoveOf(p, a), beat, 0.95 * pop);                                    // toe to toe
+    clone(x0 - sd * 6, y0 - 78 + Math.sin(within * 30) * 4, clashMoveOf(p, a, true), beat + 1, 0.9 * pop);   // over the top, on the other beat
+    if (pop < 1 && !sketch && Math.random() < 0.5) particles.push({ x: x0 + (Math.random() - 0.5) * 40, y: y0 - 40 - Math.random() * 60, vx: (Math.random() - 0.5) * 80, vy: -60, life: 0.3, max: 0.3, size: 4 + Math.random() * 4, color: '#3a2a3a', type: 'bit', grav: -100 });   // (the smoke they pop out of)
+  }
+}
 function drawGhosts() {
   // Colored after-images, like the motion smears in the animation. Each one is a whole figure to draw, so only the
   // newest 30 are drawn (PERFORMANCE quality: every other one, newest 14)
