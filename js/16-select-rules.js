@@ -497,8 +497,8 @@ function selectClick(p) {
       selMsg = { text: q.name + ' LEFT THE ROOM (PRESS A ON THAT CONTROLLER TO COME BACK)', t: 2 }; menuSfx('back'); return;
     }
     if (inRect(pt, toggleRect(c))) {
-      if (watchMode) selMsg = { text: 'WATCH MODE IS ON - PRESS START ON A CONTROLLER TO PLAY', t: 2.2 };
-      else if (q.cpu && i >= 2) { q.off = true; q.char = null; for (const o of players) if (o.carry === i) o.carry = players.indexOf(o); menuSfx('back'); }   // CPU -> OFF (P3 / P4)
+      if (watchMode && !(q.cpu && i >= 2)) selMsg = { text: 'WATCH MODE IS ON - PRESS START ON A CONTROLLER TO PLAY', t: 2.2 };
+      else if (q.cpu && i >= 2) { q.off = true; q.char = null; for (const o of players) if (o.carry === i) o.carry = players.indexOf(o); menuSfx('back'); }   // CPU -> OFF (P3 / P4) - in WATCH MODE too
       else if (!q.cpu) {
         const dev = q.dev;
         makeCpu(q);
@@ -1192,7 +1192,7 @@ function startMatch() {
     f.color = matchTeams ? TEAM_COLORS[pl.team].main : FIGHTER_INIT[i].color;   // TEAMS: the team's colour
     f.binds = profileOf(pl.profile);                                              // this player's CONTROLS PRESET
     if (!pl.cpu) rememberDevPreset(pl.dev, pl.profile || 'DEFAULT');               // (so the MOVESETS page shows this device's buttons later)
-    f.kos = 0; f.kills = 0; f.killsOn = {}; f.sds = 0; f.lastHitBy = null; f.lastHitAt = -99; f.lastGroundAt = 0; f.ult = 0; f.disp = null; f.ss2Seen = false; f.ss1Seen = false; f.sgUsed = false; f.ssg = false; f.lotusUsed = false; f.hcbUsed = false; f.mzUsed = false; f.sunCbUsed = false; f.omCbUsed = false; f.fsUsed = false; f.fsBoom = null; stopFsSong(f); f.fury = 0; f.furyT = 0; f.furyDmg0 = 0; f.bolts = undefined; cShips.length = 0; stopSsgSong(f);   // (Lance: the Super Saiyan / Super Saiyan 2 cutscenes play again in a new match)
+    f.kos = 0; f.kills = 0; f.killsOn = {}; f.sds = 0; f.lastHitBy = null; f.lastHitAt = -99; f.lastGroundAt = 0; f.ult = 0; f.disp = null; f.ss2Seen = false; f.ss1Seen = false; f.sgUsed = false; f.ssg = false; f.lotusUsed = false; f.hcbUsed = false; f.mzUsed = false; f.sunCbUsed = false; f.omCbUsed = false; f.madCbUsed = false; f.fsUsed = false; f.fsBoom = null; stopFsSong(f); f.fury = 0; f.furyT = 0; f.furyDmg0 = 0; f.bolts = undefined; cShips.length = 0; stopSsgSong(f);   // (Lance: the Super Saiyan / Super Saiyan 2 cutscenes play again in a new match)
     f.stocks = gameOptions.stocks > 0 ? gameOptions.stocks : Infinity;   // lives
     f.cpuLevel = pl.cpu ? pl.level : null;                                // each CPU plays at its own level
     f.timeMeter = 0; f.tsCD = 0;
@@ -1206,7 +1206,7 @@ function startMatch() {
   if (sandbox && netActive()) sandbox = false;
   SHOW_FIGHT_TEXT = sandbox;
   if (sandbox) { showControls = true; for (const f of fighters) f.stocks = Infinity; }
-  projectiles.length = 0; particles.length = 0; ghosts.length = 0; stains.length = 0; cracks.length = 0; pitCracks.length = 0; painTexts.length = 0; scythes.length = 0; auraWaves.length = 0; ropeFx.length = 0;
+  madMeteors.length = 0; projectiles.length = 0; particles.length = 0; ghosts.length = 0; stains.length = 0; cracks.length = 0; pitCracks.length = 0; painTexts.length = 0; scythes.length = 0; auraWaves.length = 0; ropeFx.length = 0;
   ult = null; demo = null; timeScale = 1; hitstop = 0; impactFrame = 0; critText = null; clashText = null; xray = null; slowmo = 0;
   lastXray = -1e9; camPunch = 0; ultBanner = null; for (const k of Object.keys(weaponLost)) delete weaponLost[k];   // (nothing left over from the last match - online, every computer must start the fight identically)
   paused = false; scene = 'fight';

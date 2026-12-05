@@ -48,12 +48,13 @@ function stepAction(f, inp, dt) {
   if (a.type === 'leeUlt') return stepLeeLotus(f, a, dt);          // Colby: Primary Lotus
   if (a.type === 'hGrindCut') return stepHunterGrindCut(f, a, dt);  // Hunter: Glacier Grind (Broly demolishes Goku)
   if (a.type === 'leeVictim') { if (!a.by.action || a.by.action.type !== 'leeUlt') f.action = null; return; }
-  if (a.type === 'sgWait') { f.vx = f.vy = 0; if (!ult && !fighters.some(o => o !== f && o.action && (['tsukuyomi', 'fxSac', 'leeUlt', 'hGrindCut', 'sgCut', 'flameDragon', 'shipUlt', 'ultSeq'].includes(o.action.type) || o.action.type === 'fallSun' || ((a.hL3 || a.heel) && ['mzUlt', 'omKameCb', 'cruelSun'].includes(o.action.type)) || (a.fs && ['tsukuyomi', 'fxSac', 'leeUlt', 'hGrindCut', 'sgCut', 'flameDragon', 'shipUlt', 'ultSeq', 'mzUlt', 'omKameCb', 'cruelSun', 'kiBlade', 'reaperGod', 'hakai', 'cOnePunch', 'fallSun'].includes(o.action.type))))) { if (a.lotus) startLotusComeback(f); else if (a.mz) startMegazord(f, true); else if (a.sun) startSunComeback(f); else if (a.heel) startHeelComeback(f); else if (a.om) startOmComeback(f); else if (a.hailie) startHailieComeback(f); else if (a.hL3) startHunterL3Comeback(f); else if (a.fs) startFallingSun(f); else { f.sgUsed = false; startSsgCut(f); } } return; }
+  if (a.type === 'sgWait') { f.vx = f.vy = 0; if (!ult && !fighters.some(o => o !== f && o.action && (['tsukuyomi', 'fxSac', 'leeUlt', 'hGrindCut', 'sgCut', 'flameDragon', 'shipUlt', 'ultSeq'].includes(o.action.type) || o.action.type === 'fallSun' || ((a.hL3 || a.heel) && ['mzUlt', 'omKameCb', 'cruelSun'].includes(o.action.type)) || (a.fs && ['tsukuyomi', 'fxSac', 'leeUlt', 'hGrindCut', 'sgCut', 'flameDragon', 'shipUlt', 'ultSeq', 'mzUlt', 'omKameCb', 'cruelSun', 'kiBlade', 'reaperGod', 'hakai', 'cOnePunch', 'fallSun'].includes(o.action.type))))) { if (a.lotus) startLotusComeback(f); else if (a.mz) startMegazord(f, true); else if (a.sun) startSunComeback(f); else if (a.heel) startHeelComeback(f); else if (a.om) startOmComeback(f); else if (a.hailie) startHailieComeback(f); else if (a.hL3) startHunterL3Comeback(f); else if (a.fs) startFallingSun(f); else if (a.mad) startMadComeback(f); else { f.sgUsed = false; startSsgCut(f); } } return; }
   if (a.type === 'hCome') return stepHailieComeback(f, a, dt);
   if (a.type === 'hRasenDrop') return stepHailieRasenDrop(f, a, dt);   // Hailie's Rasengan Drop
   if (a.type === 'mzUlt') return stepMegazord(f, a, dt);            // Sevon's Samurai Megazord
   if (a.type === 'hakai') return stepHakai(f, a, dt);               // Colby's HAKAI
   if (a.type === 'omKameCb') return stepOmKameCb(f, a, dt);       // The Old Man's comeback
+  if (a.type === 'madCb') return stepMadCb(f, a, dt);              // Colbalias's comeback (the meteors)
   if (a.type === 'cAirStrike') return stepColtenAirStrike(f, a, dt);   // Colten: Air Support
   if (a.type === 'cReload') return stepColtenReload(f, a, dt);     // Colten: reloading the bolter
   if (a.type === 'rgEcho') {                                         // COLBY'S MIRROR in his God of Combat: the other side of every hit
@@ -630,6 +631,11 @@ function drawShipSeaFront() {                                          // (the s
   ctx.restore();
 }
 function updateFighter(f, inp, dt) {
+  if (f.char === 'LANCE' && !f.minion) {                          // LANCE: out of the end of EVERY transformation cutscene with ALL his Z vanishes back
+    const cut = !!(f.action && ['ss1Cut', 'ssj2Cut', 'uiTransform', 'sgCut'].includes(f.action.type));
+    if (f.lanceInCut && !cut) { f.dodgeCount = 0; f.dodgeRecover = 0; f.airDodges = AIR_DODGES; }
+    f.lanceInCut = cut;
+  }
   if (f.ground && !(f.action && f.action.type === 'hitstun')) f.lastGroundAt = time;   // (the KO list: a KO counts for the last hitter till they're back on their feet)
   if (f.respawnTimer > 0) {
     if (f.out && !matchOver && !(typeof hb !== 'undefined' && hb && hb.active)) checkMatchEnd();   // (safety net: a KO path that forgot to end the match)
@@ -813,7 +819,7 @@ function updateFighter(f, inp, dt) {
 
   // Gravity
   const a = f.action;
-  const floating = (f.fkBurn && !f.ground) || (a && a.type === 'amaterasu') || (f.flight && !(a && a.type === 'hitstun')) || (a && (a.type === 'fallSun' || a.type === 'fsVictim' || a.type === 'kiBlade' || a.type === 'kiBladeVictim' || a.type === 'cruelSun' || a.type === 'sunFrozen' || a.type === 'hakai' || a.type === 'hakaiVictim' || a.type === 'rgVictim' || a.type === 'omKameCb' || a.type === 'rgEcho' || (a.type === 'reaperGod' && a.ph !== 'fly'))) || a && ((a.type === 'air' && a.t < a.floatTime) || a.type === 'clash' || a.type === 'grabbed' || a.type === 'thrown' || a.type === 'whipped' ||
+  const floating = (f.fkBurn && !f.ground) || (a && (a.type === 'amaterasu' || a.type === 'madCb')) || (f.flight && !(a && a.type === 'hitstun')) || (a && (a.type === 'fallSun' || a.type === 'fsVictim' || a.type === 'kiBlade' || a.type === 'kiBladeVictim' || a.type === 'cruelSun' || a.type === 'sunFrozen' || a.type === 'hakai' || a.type === 'hakaiVictim' || a.type === 'rgVictim' || a.type === 'omKameCb' || a.type === 'rgEcho' || (a.type === 'reaperGod' && a.ph !== 'fly'))) || a && ((a.type === 'air' && a.t < a.floatTime) || a.type === 'clash' || a.type === 'grabbed' || a.type === 'thrown' || a.type === 'whipped' ||
     (a.type === 'attack' && a.move.floatWhile && a.move.floatWhile(f, a)) ||
     a.type === 'flydash' || a.type === 'ultBeam' || a.type === 'flameDragon' || a.type === 'uiTransform' || a.type === 'ssj2Cut' || a.type === 'hL3Cut' || a.type === 'ss1Cut' || a.type === 'tsukuyomi' || a.type === 'tsukuVictim' || a.type === 'sgCut' || a.type === 'sgVictim' || a.type === 'sgWait' || a.type === 'fxSac' || a.type === 'fxFrozen' || a.type === 'leeUlt' || a.type === 'leeVictim' || a.type === 'hGrindCut' || a.type === 'shipUlt' || a.type === 'kiBarrage' || a.type === 'impaled' || a.type === 'ledge' || a.type === 'gazeSwap' || a.type === 'swapped' || (a.type === 'hitstun' && a.crit) || a.type === 'timeStop' ||
     (a.type === 'hitstun' && (a.impaled || (a.flat && a.t < a.flat))) ||
@@ -962,7 +968,7 @@ function updateFighter(f, inp, dt) {
   if (!ringOut) f.ringOutShown = false;
   if (ringOut || f.x < BLAST.left || f.x > BLAST.right || f.y > BLAST.bottom || f.y < (stageDef.pit ? PIT.top : BLAST.top)) {
     if (f.minion) { killMinion(f, true); return; }      // a clone knocked off the stage just vanishes (no stock)
-    if (f.action && (['sunFrozen', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'hGrindCut', 'omKameCb'].includes(f.action.type) || (f.action.type === 'whipped' && f.action.holder && f.action.holder.action && f.action.holder.action.type === 'hGrindCut'))) { f.x = clamp(f.x, BLAST.left + 40, BLAST.right - 40); f.y = clamp(f.y, BLAST.top + 40, BLAST.bottom - 40); return; }   // (in Lance's comeback: it holds them)
+    if (f.action && (['sunFrozen', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'hGrindCut', 'omKameCb', 'madCb'].includes(f.action.type) || (f.action.type === 'whipped' && f.action.holder && f.action.holder.action && f.action.holder.action.type === 'hGrindCut'))) { f.x = clamp(f.x, BLAST.left + 40, BLAST.right - 40); f.y = clamp(f.y, BLAST.top + 40, BLAST.bottom - 40); return; }   // (in Lance's comeback: it holds them)
     if (sceneHeld(f)) { f.x = clamp(f.x, BLAST.left + 40, BLAST.right - 40); f.y = clamp(f.y, BLAST.top + 40, BLAST.bottom - 40); f.grassT = 0; return; }   // (Lance's Endless Ki Blade: nobody goes out till it's over)
     if (f.action && f.action.type === 'hL3Cut' && f.action.comeback) { f.x = clamp(f.x, BLAST.left + 160, BLAST.right - 160); f.y = clamp(f.y, BLAST.top + 160, STAGE.y); f.grassT = 0; return; }   // (Hunter, mid-comeback: can't go out again)
     // COMEBACKS (Colby's Primary Lotus, Lance's Super Saiyan God): ONLY if you're knocked out WITH A FULL ULT METER - and only
@@ -1030,6 +1036,14 @@ function updateFighter(f, inp, dt) {
         f.vx = f.vy = 0; f.action = { type: 'sgWait', t: 0, om: true }; return;
       }
       startOmComeback(f); return;
+    }
+    if (f.char === 'COLBALIAS' && !f.minion && !f.arcadeBoss && !f.madCbUsed && cbReady && f.stocks === 1) {   // COLBALIAS: on his LAST stock - TENGAI SHINSEI (two giant meteors)
+      f.ult = 0; f.madCbUsed = true;
+      if (ult || fighters.some(o => o !== f && o.action && ['tsukuyomi', 'fxSac', 'leeUlt', 'hGrindCut', 'sgCut', 'flameDragon', 'fallSun', 'shipUlt', 'ultSeq', 'mzUlt', 'omKameCb', 'cruelSun'].includes(o.action.type))) {
+        f.x = clamp(f.x, BLAST.left + 160, BLAST.right - 160); f.y = clamp(f.y, BLAST.top + 160, STAGE.y + 260);
+        f.vx = f.vy = 0; f.action = { type: 'sgWait', t: 0, mad: true }; return;
+      }
+      startMadComeback(f); return;
     }
     const st0 = gameOptions.stocks > 0 ? gameOptions.stocks : Infinity, lanceStock = !isFinite(f.stocks) || !isFinite(st0) || f.stocks === st0 - 1 || f.stocks === 1;
     if (f.char === 'LANCE' && !f.sgUsed && cbReady && lanceStock) {   // LANCE: SUPER SAIYAN GOD - only on his SECOND or LAST stock

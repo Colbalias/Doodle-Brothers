@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.109",
+    "version":  "0.7.110",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -12,12 +12,12 @@
                                      "size":  3059
                                  },
                   "js/01-setup-input-map-camera.js":  {
-                                                          "hash":  "46386e1e7d4b2ae3168e7e65ca24c4c95b4a3e03a7e76ad2ea1703b7effee760",
-                                                          "size":  125750
+                                                          "hash":  "83cb233d97889244c988271e13bfb2f72a1411ce84160ec04e6f3f67bcd2a700",
+                                                          "size":  124696
                                                       },
                   "js/02-moves.js":  {
-                                         "hash":  "4b264a3685181bb3be478d563a8e34c7510b37581c8253a936db994a88a9d584",
-                                         "size":  487556
+                                         "hash":  "63a05453245a2784968910380d7966382af75233a24c0341cb7d56925c0a2fef",
+                                         "size":  487732
                                      },
                   "js/03-characters.js":  {
                                               "hash":  "aa6ec628c9b4436eff385c08b4354861fab4d65b01d57f892acfed620328c4a5",
@@ -28,64 +28,64 @@
                                           "size":  268686
                                       },
                   "js/05-ultimates.js":  {
-                                             "hash":  "2f141f44fdd89a4a1deb057eb26abc2cea08f11a563718a70bcd4b821c650cf5",
-                                             "size":  392765
+                                             "hash":  "8726540e8e00b5b4f2065e41c46f540a78e1821b1adabb50ec8f5d36a820d68c",
+                                             "size":  402236
                                          },
                   "js/06-fighters-effects.js":  {
-                                                    "hash":  "b996a1ce29540277df069816929a7b74b67645936096e11bc18a872ab29b1f0a",
-                                                    "size":  73031
+                                                    "hash":  "39163436d2616cb70eabacc86fd7fef8eaad610f63bcac97f7c72bf19224c144",
+                                                    "size":  73602
                                                 },
                   "js/07-hits-grabs.js":  {
-                                              "hash":  "e87ad03bf0a836a48f0cd93192deaf3e3a9a39a4f4afdbeafc22dc63455ac53e",
-                                              "size":  220761
+                                              "hash":  "a0f15e38c90fbd80efc08f386bec602fae3dfe4c64ef4ddeae545ed62f5d5ef6",
+                                              "size":  220838
                                           },
                   "js/08-transforms.js":  {
-                                              "hash":  "6c4021a144b00e02a732b51a9a769983facf04698dfc9d925f34a9770d1b8f88",
-                                              "size":  211751
+                                              "hash":  "163f0cd2a18f327087348acf967fa064374211c97d55129ff14cb6b92f409073",
+                                              "size":  211835
                                           },
                   "js/09-projectiles-attacks.js":  {
-                                                       "hash":  "3e97160f014eb7520712a0f55644f938ae80931b84026ce99a2e5146bdad5901",
-                                                       "size":  97281
+                                                       "hash":  "d0e5ee82152953df5e475b0aa545b0119c5bfb89ceb1a9a8e19c3dbee399cd22",
+                                                       "size":  97415
                                                    },
                   "js/10-actions-physics.js":  {
-                                                   "hash":  "a51b425c7855114d2962c2f03446c57ed12f557dfe8f8f68f32bd2cb0f783ef7",
-                                                   "size":  87940
+                                                   "hash":  "faea16f07ba31f9b3244b02b829f0dd6a418e8486a24aa6cf65ee8484de39793",
+                                                   "size":  89179
                                                },
                   "js/11-inputs-ai.js":  {
-                                             "hash":  "a9c1fbce6cbcfcccbe7572d21aa77214bfea9819db4c2bb75311890c8c9dedc0",
-                                             "size":  126510
+                                             "hash":  "02f173da2b3d3a27be64b40362c33e133ba171941bd71e96cc99a47ccc77bd29",
+                                             "size":  129367
                                          },
                   "js/12-update.js":  {
-                                          "hash":  "c619d3d98127b48dbaf5542f9256c43dbbaf98178311edb57363f331462f3a44",
-                                          "size":  57615
+                                          "hash":  "2f20ae4f8bcc3ac9aeec39e4a0a0ff7ebc43501a94a91d5aad44618a93acfe05",
+                                          "size":  57713
                                       },
                   "js/13-stages-draw.js":  {
                                                "hash":  "579e7a08cde48b2e38e7aa6d209955988e44af9967e0c0c1ef5797eaf69d23d0",
                                                "size":  77078
                                            },
                   "js/14-draw-fighters.js":  {
-                                                 "hash":  "a4c73381f5c2e213d1fa73cd2ef026763a97ba78349555a73a03675169a764e0",
-                                                 "size":  229864
+                                                 "hash":  "43c8ffb89bb95fc105336babcaf02dbfd93a29f2893edfe55a69e06e63d4dcc6",
+                                                 "size":  229975
                                              },
                   "js/15-hud.js":  {
                                        "hash":  "b270ad071efe73075dddae8f363f8bc82f6b5fd6a5ce5785fea3e9044d2d687c",
                                        "size":  49773
                                    },
                   "js/16-select-rules.js":  {
-                                                "hash":  "cd67207bbf569a3174e794163fe52be6490419d241333c3714522f64ca2524b0",
-                                                "size":  126250
+                                                "hash":  "1bd823d2209ecf05a420d409f8b59f94a7e0be0293b6c0cb5d00feadad6b61af",
+                                                "size":  126336
                                             },
                   "js/17-controls-home-movesets.js":  {
-                                                          "hash":  "e9ed09a620019baebf0d1e8b9c88c31212bbb93d5eafc7a85331b5227abb1ee7",
-                                                          "size":  96171
+                                                          "hash":  "48a95612c15648c0e5bdf6f6d1ddda9925a24f90c208cfe0c26e4e92f9af825f",
+                                                          "size":  96816
                                                       },
                   "js/18-modes-menus.js":  {
                                                "hash":  "d658672c136f619e78c9fea4ac59b5db4a983bcb47925f6815a34fc10677e6d7",
                                                "size":  138048
                                            },
                   "js/19-main-loop.js":  {
-                                             "hash":  "6e9d1c07aa5dc9b90ebd2f67aeb2fd12a08b0a2aaafa25ed47c2d56780cd8132",
-                                             "size":  18609
+                                             "hash":  "31d8583e3cd8bba29f503c7a582b118ca0ca896407908e3969d8511898e948ba",
+                                             "size":  18759
                                          },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
@@ -139,6 +139,10 @@
                                                       "hash":  "f500c381ce7f163de211dc4eb23bc08474eea6ae79eb94db466313457443b2f4",
                                                       "size":  5023868
                                                   },
+                  "sounds/battle/colbalias-comeback.wav":  {
+                                                               "hash":  "dd0da6e22eba4b2b16d3affd690bbc27aa3deb4cb70406e50781280e48b87bab",
+                                                               "size":  926144
+                                                           },
                   "sounds/battle/colby-combat-gods.wav":  {
                                                               "hash":  "c74af49a544a1d71929454233bc794729df56cf92cc892bd8244748ea7528b44",
                                                               "size":  2557844

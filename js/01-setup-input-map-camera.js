@@ -1375,6 +1375,17 @@ const COLBY_MOVES = {
 //  Passive: ki hits MARK the opponent; his next Z vanish teleports right behind them.
 //  Special: FLY DASH - double-tap a direction to rocket at the opponent (strong, but punishable on a miss).
 // =====================================================================
+// LANCE'S CRESCENT FLIP KICK (up J, ground AND air): a backflip, his foot slashing up from in front of him, straight over
+// his head and round behind - a JUGGLER: it sends them STRAIGHT UP, not too far, so he can follow them up. On the ground
+// he springs up with it. Three hitboxes along the arc (front > overhead > behind), and it can only hit each of them once.
+function makeLanceFlipKick(ground) {
+  const H = (x, y, r, from, to) => ({ x, y, r, dmg: 9, base: 580, growth: 2.8, angle: 88, from, to, group: 0 });   // (high base, low growth: the same pop up at any %, so he can follow)
+  return { name: 'Crescent Flip Kick', startup: ground ? 0.08 : 0.07, active: 0.2, endlag: 0.18, landLag: 0.1,
+    flip: true, flipDir: -1, ...(ground ? { hop: 470 } : {}),
+    hitboxes: [H(30, -84, 32, 0, 0.08), H(6, -128, 42, 0.04, 0.16), H(-24, -104, 32, 0.12, 0.2)],
+    wind: pose({ bob: ground ? 8 : 0, lean: 0.25, legA: [0.9, 1.6], legB: [0.5, 1.3], armA: [0.6, -1.4], armB: [0.3, -1.4] }),
+    strike: pose({ lean: -0.35, legA: [2.95, 0], legB: [0.6, 1.5], armA: [-1.3, 0], armB: [-1.7, 0] }) };
+}
 const LANCE_MOVES = {
   // PERFECT BLOCK COUNTER: TENMA KIAI (DBZ) - he yells and his aura EXPLODES outward from his body,
   // blasting away anyone around him (both sides). See kiaiBlast().
@@ -1427,35 +1438,7 @@ const LANCE_MOVES = {
   sideGround: makeShurikenKick(false),
   // Up J: KI SCATTER - his hand points up at the NEAREST opponent ABOVE him and fires a rapid STREAM of small ki blasts at
   // them, all in one straight line (nobody above him: straight up). The aim is locked the moment the stream starts.
-  upGround: { name: 'Ki Scatter', startup: 0.1, active: 0.4, endlag: 0.24, charge: true,
-    wind: pose({ bob: -8, armA: [0.9, -1.6], legA: [0.7, 0.6], legB: [-0.7, 0.2], lean: 0.2 }),
-    strike: pose({ armA: [1.3, 0.05], lean: 0.1, legA: [0.7, 0.6], legB: [-0.7, 0.2] }),
-    step(f, a, dt) {
-      if (a.phase !== 'active') { a.poseOverride = null; return false; }
-      if (a.aim === undefined) {                                     // LOCK ON: the nearest opponent above him (or straight up)
-        let best = null, bd = Infinity;
-        for (const o of fighters) {
-          if (o === f || allies(f, o) || o.respawnTimer > 0 || o.dead || o.poofT > 0 || o.minion) continue;
-          if (o.y > f.y - 30) continue;                              // (above him only)
-          const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < bd) { bd = d; best = o; }
-        }
-        const ux = best ? best.x - f.x : 0, uy = best ? (best.y - best.h / 2) - (f.y - 66) : -1;
-        a.aim = Math.atan2(uy, ux * f.face);                         // (in his facing's frame: -PI/2 = straight up)
-      }
-      const ang = a.aim;
-      a.poseOverride = pose({ armA: [Math.PI / 2 - ang, 0.05], lean: -0.15, legA: [0.7, 0.6], legB: [-0.7, 0.2] });
-      a.shotT = (a.shotT || 0) - dt;
-      while (a.shotT <= 0 && a.t <= LANCE_SCATTER.sweep) {
-        a.shotT += LANCE_SCATTER.every;
-        const aa = ang + (Math.random() - 0.5) * 0.03, dx = Math.cos(aa) * f.face, dy = Math.sin(aa);   // (one straight line)
-        const S = LANCE_SCATTER, sp = S.speed * (0.9 + Math.random() * 0.2);
-        projectiles.push({ owner: f, x: f.x + dx * 30, y: f.y - 66 + dy * 30, vx: dx * sp, vy: dy * sp, r: S.r,
-          dmg: S.dmg, base: S.base, growth: 0, angle: S.angle, mult: (a.mult || 1) * powerOf(f), life: S.life, kind: 'orb',
-          color: kiColor(f), hit: new Set(), pierce: false, trail: [], grav: 0, noStop: true });
-        if (realRandom() < 0.5) sfx.blast();
-      }
-      return false;
-    } },
+  upGround: makeLanceFlipKick(true),                                // CRESCENT FLIP KICK (up J): see makeLanceFlipKick
   // Down (on the ground): SOLAR FLARE (Tien / Krillin) - hand flat to his face, then a BLINDING flash: a small white
   // sphere of light bursts out all round him. Anyone caught in it is blinded - stuck in hitstun right where they stand
   // (no knockback at all), wide open for his follow-up. (The spike stays in the air: down air is still his Meteor Fist.)
@@ -1519,11 +1502,8 @@ const LANCE_MOVES = {
     hitboxes: [{ x: -46, y: -66, r: 22, dmg: 12, base: 430, growth: 7, angle: 145 }],
     wind: pose({ armA: [1.4, -0.8], lean: 0.2, legA: [0.8, 1.7], legB: [0.4, 1.4] }),
     strike: pose({ armA: [-1.7, 0], lean: 0.35, legA: [0.6, 1.4], legB: [0.2, 1.1] }) },
-  // Upward Palm: palm thrust straight up
-  uair: { name: 'Upward Palm', startup: 0.06, active: 0.1, endlag: 0.16, landLag: 0.1,
-    hitboxes: [{ x: 8, y: -106, r: 26, dmg: 9, base: 350, growth: 5, angle: 86 }],
-    wind: pose({ armA: [0.4, -1.8], lean: 0.1, legA: [0.9, 1.8], legB: [0.4, 1.5] }),
-    strike: pose({ armA: [3.05, 0], lean: -0.15, legA: [0.5, 1.2], legB: [0.1, 0.9] }) },
+  // Up air: CRESCENT FLIP KICK - the same backflip kick, in the air
+  uair: makeLanceFlipKick(false),
   // Down air: SPINNING AXE KICK - a quick front flip that brings his heel crashing down in front of him: a SPIKE
   // (the air version of the Front Flip Axe Kick, sped up - see makeAxeKick). He hangs in the air while it's out.
   dair: (() => {

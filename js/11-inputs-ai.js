@@ -402,6 +402,24 @@ function aiHailiePhase(f, ai, o, level) {
   else if (!walkIn) return;
   ai.tapBlock = true; ai.block = false; ai.dir = 0; ai.up = ai.down = false; ai.tapAtk = ai.tapSpc = ai.tapGrab = false; ai.phTap2 = 3; ai.phCD = H_PHASE_AI.cd;   // double-tap block
 }
+// COMEBACK HOLD (CPU): on their final stock(s), a CPU whose COMEBACK hasn't been used yet keeps its FULL meter for it -
+// no transforming / meter ultimates (the comeback only fires if they're knocked out WITH a full meter - see the KO code)
+function aiCbHold(f) {
+  if (f.minion || ultBallMode() || !isFinite(f.stocks)) return false;
+  const last = f.stocks === 1;
+  switch (f.char) {
+    case 'COLBY': return last && !f.lotusUsed;
+    case 'FLAMEKING': return last && !f.fsUsed;
+    case 'HAILIE': return last && !f.hcbUsed;
+    case 'COLTEN': return last && !f.sunCbUsed;
+    case 'SEVON': return last && !f.mzUsed;
+    case 'OLDMAN': return last && !f.omCbUsed;
+    case 'COLBALIAS': return last && !f.madCbUsed && !f.arcadeBoss;
+    case 'AIDEN': return f.stocks <= 2 && !f.heelCbUsed;
+    case 'LANCE': { const st0 = gameOptions.stocks > 0 ? gameOptions.stocks : Infinity; return !f.sgUsed && (last || f.stocks === st0 - 1); }
+  }
+  return false;
+}
 // ---- Z VANISHING THROUGH A TRANSFORMATION (CPU). Rooted in a transformation cutscene a Z vanish blinks them 260px (see
 // tfVanish). They use it two ways:
 //   PROTECT - an attack about to land, or a shot coming: blink away from it
@@ -447,6 +465,22 @@ function aiShipParry(f, ai, level) {
   } else if (plan.kind === 'jump' && f.ground && tti <= plan.at && free) {
     ai.tapJump = true; ai.jumpHold = 0.3; ai.block = false; ai.tapBlock = false;
   }
+}
+// COLBALIAS'S METEORS (his comeback) coming: on the stage, get to the MIDDLE and be as HIGH as you can when they meet
+// there (already off the stage, below it: stay there). The worse the CPU, the more often it just doesn't see it coming.
+function aiDodgeMeteors(f, ai, level) {
+  const M = madMeteors.find(m => !m.boom && m.owner !== f && !allies(m.owner, f) && !m.hit.has(f));
+  if (!M || f.minion) return;
+  if (!ai.metPlan || ai.metPlan.M !== M) ai.metPlan = { M, go: Math.random() < ({ EASY: 0.3, NORMAL: 0.6, HARD: 0.85, MASTER: 0.97, IMPOSSIBLE: 1, BOSS: 1 }[level] ?? 0.6) };
+  if (!ai.metPlan.go) return;
+  const L = stageDef.ring ? ringL() : stageL(), R = stageDef.ring ? ringR() : stageR();
+  if ((f.x < L - 30 || f.x > R + 30) && f.y > STAGE.y - 40) return;   // (off the stage, below it: safe where it is)
+  const mid = madMid(), tta = M.flyAt + MADCB.fly - M.t;          // (till they meet)
+  ai.tapAtk = ai.tapSpc = ai.tapGrab = ai.tapUlt = false; ai.flyTap = 0; ai.holdBtn = null; ai.block = false; ai.tapBlock = false; ai.down = false; ai.up = false;
+  ai.dir = Math.abs(mid - f.x) > 30 ? Math.sign(mid - f.x) : 0;
+  if (tta > 1.1) { if (!f.ground && f.y < STAGE.y - 40 && Math.abs(mid - f.x) < 200) ai.tapJump = false; return; }   // (in the middle: wait on the floor for it)
+  if (f.ground && tta < 0.95) { ai.tapJump = true; ai.jumpHold = 0.5; }          // up as they close in - and a second jump at the top of it,
+  else if (!f.ground && tta < 0.62 && f.vy > -120 && (f.airJumps || 0) > 0) { ai.tapJump = true; ai.jumpHold = 0.5; }   // so they're at their highest as they meet
 }
 function aiTfVanish(f, ai, o, level) {
   if (ninthSummon(f) && !f.minion && o && o.respawnTimer <= 0) {   // SEVON'S NINTH FORM: blink in closer to them while he breathes in
@@ -830,6 +864,7 @@ function aiInput(f, level) {
   aiHailiePhase(f, ai, o, level);                             // Hailie: INCORPOREAL - let it whiff, slip behind them, strike
   aiTfVanish(f, ai, o, level);
   aiShipParry(f, ai, level);                                  // Aiden's PIRATE SHIP SLAM coming down: perfect block it (or jump)
+  aiDodgeMeteors(f, ai, level);                               // Colbalias's comeback: off the stage, or up the middle
   if (!f.minion && !f.fkBurn) {                               // FLAME KING'S FIRE BOLT aura: don't walk into it
     const fb = projectiles.find(q => q.kind === 'fkBurn' && q.owner !== f && !allies(q.owner, f) && !q.hit.has(f) && Math.abs(f.y - 50 - q.y) < 210 && Math.abs(f.x - q.x) < 270);
     if (fb && !(time < (f.fkSafe ?? -9)) && ({ EASY: 0, FERAL: 0 }[level] ?? 1)) {
@@ -911,14 +946,14 @@ function aiInput(f, level) {
   if (ga && !f.minion && !ult) {
     const C = CHARACTERS[f.char];
     const held = ga.type === 'holding' ? ga.victim : (f.look && f.look.rage && ga.type === 'attack' && ga.move && (ga.move.hChain || (ga.held && typeof ga.held === 'object'))) ? ga.held : C.grabUlt ? heldVictim(f) : null;
-    const ready = ultReadyFor(f);
+    const ready = ultReadyFor(f) && !aiCbHold(f);
     if (held && held.respawnTimer <= 0 && ready && (C.grabUlt || (f.look && f.look.rage))) {
       if (ga.aiGU === undefined) ga.aiGU = Math.random() < ({ EASY: 0.35, NORMAL: 0.6, HARD: 0.85, MASTER: 0.95, IMPOSSIBLE: 1, BOSS: 1 }[level] ?? 0.6);
       if (ga.aiGU && (ga.t || 0) > 0.08) ai.tapUlt = true;
     }
   }
   // ...and with the meter for it, a CPU with a grab ultimate goes looking for the GRAB (not just the normal ultimate)
-  if ((!ga || ga.type === 'run' || ga.type === 'land') && !f.minion && !ult && CHARACTERS[f.char].grabUlt && (ultBallMode() ? f.ultBall : !f.transformed && f.ult >= ULT_MAX)) {
+  if ((!ga || ga.type === 'run' || ga.type === 'land') && !f.minion && !ult && CHARACTERS[f.char].grabUlt && (ultBallMode() ? f.ultBall : !f.transformed && f.ult >= ULT_MAX && !aiCbHold(f))) {
     const o = nearestFoe(f);
     if (o && o.respawnTimer <= 0 && f.ground && Math.abs(o.x - f.x) < 95 && Math.abs(o.y - f.y) < 40 && Math.random() < ({ EASY: 0.02, NORMAL: 0.05, HARD: 0.1, MASTER: 0.16, IMPOSSIBLE: 0.25, BOSS: 0.25 }[level] ?? 0.05)) {
       f.face = Math.sign(o.x - f.x) || f.face; ai.tapGrab = true; ai.tapUlt = false;
@@ -1210,11 +1245,11 @@ function aiDecide(f, o, ai, L) {
   // COLBALIAS (two bars): transforms as soon as a bar's full; transformed, his ults lock on by themselves, so any range will do
   if (f.look && f.look.doubleUlt) {
     const left = (f.ult || 0) - (f.tfFloor || 0);
-    if (!f.transformed && f.ult >= ULT_MAX / 2 && Math.random() < 0.5) { ai.tapUlt = true; return; }
+    if (!f.transformed && f.ult >= ULT_MAX / 2 && !aiCbHold(f) && Math.random() < 0.5) { ai.tapUlt = true; return; }   // (saving BOTH bars for his COMEBACK on his last stock)
     if (f.transformed && left > 0 && adx < 700 && (left < 12 || Math.random() < 0.05)) { if (Math.random() < 0.5) ai.down = true; ai.tapUlt = true; return; }
   }
   // TRANSFORM as soon as the meter is full
-  else if (!f.transformed && f.ult >= ULT_MAX && Math.random() < 0.5 &&
+  else if (!f.transformed && f.ult >= ULT_MAX && !aiCbHold(f) && Math.random() < 0.5 &&   // (not while it's saving the meter for its COMEBACK)
            !(f.char === 'LANCE' && (f.lanceForm || 0) >= 2 && !(adx < 520 && Math.abs(dy) < 60 && f.face === toward))) { ai.tapUlt = true; return; }   // (Lance's Ultra Instinct is a dash: lined up first)
   // ULTIMATE while transformed: EVERY ultimate they've got is in play (I, DOWN + I, UP + I, SIDE + I) - out of the ones that
   // can reach them from here, one at RANDOM (see aiUltPick). Mostly fights transformed, cashes the rest in before it runs out.

@@ -58,7 +58,7 @@ const fighters = fighterPool.slice(0, 2);            // (rebuilt from the active
 // plain value goes back - so online, every computer starts the fight identically, whatever it played before.
 const FIGHTER_BASE = fighterPool.map(f => { const b = {}; for (const k of Object.keys(f)) { const v = f[k]; if (v === null || typeof v !== 'object') b[k] = v; } return { keys: new Set(Object.keys(f)), prim: b }; });
 const FIGHTER_KEEP = new Set(['slot', 'binds', 'profile', 'name', 'controller', 'color', 'energy', 'team', 'disp', 'smear', 'cpuLevel', 'startX',
-                              'kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong', 'pbSong']);   // (who they are + sounds handled elsewhere)
+                              'kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong', 'pbSong', 'madSong']);   // (who they are + sounds handled elsewhere)
 function freshFighter(f) {
   const B = FIGHTER_BASE[f.slot]; if (!B) return;
   for (const k of Object.keys(f)) if (!B.keys.has(k) && !FIGHTER_KEEP.has(k)) delete f[k];
@@ -347,7 +347,7 @@ function playPerfectShield() {
 const MENU_MUSIC = { vol: 0.42, fadeIn: 1.2, edgeFade: 1.6, switchTime: 0.8, count: 36 };
 const MENU_BAG_KEY = 'doodle-menu-bag';
 const menuMusic = { el: null, next: null, song: -1, level: 0, unlocked: false, first: true };
-const MUSIC_SCENES = new Set(['home', 'options', 'controls', 'select']);   // where the menu music plays (select = the online lobby too)
+const MUSIC_SCENES = new Set(['home', 'options', 'controls', 'select', 'rules', 'stagevote', 'movesets', 'arcade', 'minigames', 'hunterball']);   // where the menu music plays (select = the online lobby too; rules = the presets; arcade + hunterball = their pick / bracket / result screens - their fights are scene 'fight')
 const menuSongFile = i => 'sounds/menu/menu-' + String(i + 1).padStart(2, '0') + '.mp3';
 function nextMenuSong() {                     // the next song out of the shuffled bag
   let st = null; try { st = JSON.parse(localStorage.getItem(MENU_BAG_KEY)); } catch (e) {}
@@ -512,7 +512,7 @@ function startBattleSong() {
 }
 // ONE ULT SONG AT A TIME: with ultimates and transformations all able to go off together, only the NEWEST one is heard -
 // every older one is CUT (muted, not stopped: it still plays out silently, so anything timed to it stays on time)
-const ULT_AUDIO_SLOTS = ['uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong', 'pbSong'];
+const ULT_AUDIO_SLOTS = ['uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong', 'pbSong', 'madSong'];
 let ultAudioSeq = 0;
 const ultAudioOrder = new WeakMap();                              // (handle -> when it started)
 const ULT_EXTRA = [];                                            // (voice lines / clips belonging to ultimates and cutscenes)
@@ -560,7 +560,7 @@ function updateBattleMusic(dt) {
   for (const f of fighters) if (f.jjSnd && f.jjSnd.final) { const ct = f.jjSnd.el.currentTime; if (ct > 2.1) f.jjSnd.el.volume = clamp(settings.master * settings.sfx * (1 - (ct - 2.1) / 0.45), 0, 1); if (f.jjSnd.el.ended) f.jjSnd = null; }   // (the shout: fades out at the end)
   const fighting = scene === 'fight' && !matchOver;
   ultAudioFocus();
-  if (!fighting) for (const f of fighterPool) { stopUiSong(f); stopSsj2Song(f); stopHunterL3Song(f); stopSs1Song(f); stopSsgSong(f); stopFxSong(f); stopTsuSong(f); stopLeeSong(f); stopGrindSong(f); stopSunSong(f); stopOnePunchSong(f); stopMegazordSong(f); stopHakaiSong(f); stopRgSong(f); stopKbSong(f); if (scene !== 'fight') stopFsSong(f); stopOmSong(f); stopAsSong(f); }   // (Lance's UI theme doesn't follow you out of the fight - nor do these)
+  if (!fighting) for (const f of fighterPool) { stopUiSong(f); stopSsj2Song(f); stopHunterL3Song(f); stopSs1Song(f); stopSsgSong(f); stopFxSong(f); stopTsuSong(f); stopLeeSong(f); stopGrindSong(f); stopSunSong(f); stopOnePunchSong(f); stopMegazordSong(f); stopHakaiSong(f); stopRgSong(f); stopKbSong(f); if (scene !== 'fight') stopFsSong(f); stopOmSong(f); stopAsSong(f); stopAmSong(f); stopMadSong(f); }   // (Lance's UI theme doesn't follow you out of the fight - nor do these)
   if (fighting && !battleMusic.el && soundOn && menuMusic.unlocked) startBattleSong();   // a new fight: a new song
   const el = battleMusic.el;
   if (!el) return;
@@ -588,6 +588,10 @@ function updateBattleMusic(dt) {
       if (h.played >= TSUKU.len || (h.el && h.el.ended)) stopTsuSong(f);
     }
     if (f.leeSong && !(f.action && f.action.type === 'leeUlt')) stopLeeSong(f);
+    if (f.amSong && !(f.action && f.action.type === 'amaterasu')) {   // Flame King's Amaterasu: the clip rings out to its end, then it's gone (or the battle music stays muted)
+      const el = f.amSong.el;
+      if (!el || el.ended || el.paused || performance.now() - f.amSong.at > 8000) stopAmSong(f);
+    }
     if (f.sunSong && !(f.action && f.action.type === 'cruelSun')) stopSunSong(f);   // Colten's sun: only while it plays
     if (f.grindSong && !(f.action && f.action.type === 'hGrindCut')) stopGrindSong(f);   // Hunter's Glacier Grind: only while it plays   // Colby's Primary Lotus: only while it plays
     if (f.sgSong) {                                              // Lance's Super Saiyan God song: fades out once the comeback's done
@@ -613,7 +617,7 @@ function updateBattleMusic(dt) {
   }
   // turned down under an ultimate's own music / voice lines, and while the game's paused
   const ultMusic = ult || fighters.some(f => (f.action && f.action.type === 'shipUlt') || f.uiSong);   // (+ Lance's Ultra Instinct theme)
-  const duck = fighters.some(f => f.uiSong || f.ssj2Song || f.l3Song || f.ss1Song || f.sgSong || f.fxSong || f.tsuSong || f.leeSong || f.grindSong || f.sunSong || f.opSong || f.mzSong || f.hkSong || f.rgSong || f.kbSong || f.fsSong || f.omSong || f.asSong || f.amSong) ? 0 : ultMusic ? 0.2 : paused ? 0.45 : 1;   // (Lance's UI theme: the battle music goes silent)
+  const duck = fighters.some(f => f.uiSong || f.ssj2Song || f.l3Song || f.ss1Song || f.sgSong || f.fxSong || f.tsuSong || f.leeSong || f.grindSong || f.sunSong || f.opSong || f.mzSong || f.hkSong || f.rgSong || f.kbSong || f.fsSong || f.omSong || f.asSong || f.amSong || f.madSong) ? 0 : ultMusic ? 0.2 : paused ? 0.45 : 1;   // (Lance's UI theme: the battle music goes silent)
   el.volume = clamp(BATTLE_MUSIC.vol * battleMusic.level * duck * settings.master * settings.music * 1.6, 0, 1);
   if (el.paused && want) el.play().catch(() => {});
 }
@@ -1040,7 +1044,7 @@ const phasedThrough = (s, t) => projPhase(t) && ((s.hit && circleHitsFighter(s.x
 function powerUpLocked(f) {
   const a = f && f.action;
   if (sceneHeld(f)) return true;
-  return !!a && (['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform', 'sgCut', 'sgWait', 'cruelSun', 'cAirStrike', 'omKameCb'].includes(a.type) || (a.type === 'leeUlt' && a.comeback) ||
+  return !!a && (['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform', 'sgCut', 'sgWait', 'cruelSun', 'cAirStrike', 'omKameCb', 'madCb'].includes(a.type) || (a.type === 'leeUlt' && a.comeback) ||
                  (a.type === 'ultStart' && a.def && a.def.statue));   // (COLBALIAS summoning the 100-TYPE GUANYIN)
 }
 // LANCE / HUNTER TRANSFORMING: untouchable - EXCEPT by an ULTIMATE or a COMEBACK. ultHitCtx is on while one of those is

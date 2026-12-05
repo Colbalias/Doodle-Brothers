@@ -395,7 +395,7 @@ const COLBY_SECTIONS = {
     ['AIR J / FWD / BACK / UP / DOWN', 'Split Kick Spin / Air Dash Kick / Back Spin Kick / Dragon Bicycle / Meteor Punch', 'His bare-handed airs - Meteor Punch spikes.'],
     ['SIDE K', 'Annihilator', 'A charged rush punch - hold K to wind it up. Charging (any bare-handed punch) adds damage, not knockback.'],
     ['UP K', 'Rising Uppercut', 'His bare-handed recovery.'],
-    ['DOWN K', 'Time Stop / Dash Chokeslam', 'With a FULL time meter - scythe or bare-handed (fills fast - about 7 landed hits): a purple aura that freezes anyone it touches in time, up to 2.2 seconds (knockback piles up and lands all at once). Otherwise a dashing chokeslam.'],
+    ['DOWN K', 'Time Stop / Dash Chokeslam', 'With a FULL time meter - scythe or bare-handed (fills fast - about 7 landed hits): a purple aura that freezes anyone it touches in time, up to 1.7 seconds (hits on them do their damage, but NO knockback - they are not launched when time starts again). Otherwise a dashing chokeslam.'],
     ['K (NEAR THE SCYTHE)', 'Pick Up', 'Picks his scythe (or ANY weapon lying on the floor) back up.'] ] },
 };
 const MOVESETS = {
@@ -438,16 +438,16 @@ const MOVESETS = {
     { title: 'GROUND J', rows: [
       ['J x6', 'Straight Punch > Backfist > Switch Kicks > Body Hook > Ki Burst', 'A six-hit string thrown with one arm and both legs - the Ki Burst finisher shoves everyone around him away, close enough to keep the combo going.'],
       ['SIDE J', 'Shuriken Kick', 'A spinning kick.'],
-      ['UP J', 'Ki Scatter', 'Points up at the nearest opponent above him and fires a rapid stream of small ki blasts at them in one straight line (nobody above: straight up). Hold to charge.'],
+      ['UP J', 'Crescent Flip Kick', 'He springs up into a BACKFLIP, his foot slashing up from in front of him, straight over his head and round behind. A JUGGLER: it sends them straight up, not too far - follow them up.'],
       ['DOWN J', 'Solar Flare', 'A blinding flash - a small white sphere of light bursts out all round him. Anyone caught in it is blinded: stuck in hitstun right where they stand, wide open.'],
       ['RUN + J', 'Cartwheel Kick', 'Cartwheels in with his legs split wide: two hits, the second sends them flying.'] ] },
     { title: 'AIR J', rows: [
       ['AIR J', 'Aura Burst', 'Crowd control: his aura BLOWS OUT all round him like in DBZ - hits everyone close on every side, stuns them for a moment and knocks each of them straight away from him.'],
       ['AIR SIDE J', 'Scissor Kick', 'A lunging flying scissor kick - he turns to face whichever side you hold. One leg scissors up, the other snaps down and sends them.'],
-      ['AIR UP J', 'Upward Palm', 'A palm thrust straight up.'],
+      ['AIR UP J', 'Crescent Flip Kick', 'The same backflip kick in the air: up and over his head - keep them up there.'],
       ['AIR DOWN J', 'Spinning Axe Kick', 'A spinning heel brought down on them.'] ] },
     { title: 'K (KI)', rows: [
-      ['K (HOLD)', 'Kamehameha', 'Hold to charge, let go to fire a beam that hits over and over. AIM IT while charging: the last direction you press decides where it fires - left / right / UP on the ground, and DOWN too in the air (up launches, down spikes). Z VANISH while charging = blink (up to 3 times, still charging). With someone MARKED = Instant Transmission behind them and fire at once.'],
+      ['K (HOLD)', 'Kamehameha', 'Hold to charge, let go to fire a beam that hits over and over - it has NO range cap: it keeps going till it fades. AIM IT while charging: the last direction you press decides where it fires - left / right / UP on the ground, and DOWN too in the air (up launches, down spikes). Z VANISH while charging = blink (up to 3 times, still charging). With someone MARKED = Instant Transmission behind them and fire at once.'],
       ['BLOCK, BLOCK (IN THE AIR)', 'Flight', 'Double-tap BLOCK in the air and he FLIES - every direction, no gravity. Double-tap BLOCK again while flying = an air dash straight at the opponent (two per flight). It lasts 5 seconds - then he is tired and drops out of it.'],
       ['SIDE K', 'Destructo Disc', 'A spinning disc of ki that flies out and comes back like a boomerang - it cuts on the way out AND back (and can nick him).'],
       ['UP K', 'Rising Axe Kick', 'His recovery: flips upward driving his heel up - carries them up with him, then pops them higher to keep the combo going.'],
@@ -651,6 +651,7 @@ const MOVESETS = {
       ['I (ONE BAR FULL)', 'SAGE MODE', 'Transforms on one bar (the other stays saved). Sage Mode: he and his clones hit harder and move faster, +1 clone out at once, his clones take +1 hit - and once every 5 seconds he AUTO DODGES a hit (orange chakra rises off him when it is ready).'],
       ['I (TRANSFORMED)', '100-Type Guanyin Bodhisattva', 'A giant hundred-armed statue rises behind him and pummels them. Locks on from anywhere.'],
       ['DOWN + I (TRANSFORMED)', 'Shadow Clone Rush', '25 clones fight them one exchange at a time - every clone comes in its own way (running, leaping, diving, vaulting over them, rising out of the ground, tornado-spinning in...) with its own combo, and every one gets countered with a move from THEIR OWN kit (weapon slashes, grapple slams, kicks, ki, fire) - then he teleports behind them for a dead-flat launching punch to the back of the head.'] ] },
+    { title: 'COMEBACK', rows: [ ['KNOCKED OUT ON HIS LAST STOCK WITH A FULL METER (ONCE A MATCH)', 'Tengai Shinsei', 'He is back in the middle of the stage, untouchable, and speaks - the fight goes on and the meteor paths light up in the sky. Then TWO GIANT METEORS come in at a slant, one from each side, and meet in the middle of the stage. Only two ways out: get OFF the stage (below it), or jump UP through the MIDDLE, over where they meet.'] ] },
     { title: 'WHAT MAKES HIM UNIQUE', notes: [
       'TWO METER BARS: each bar is a full transform + ultimate. Use one, and the second can do it all again.',
       'HIS CLONES have his whole moveset (slower and weaker) except ultimates, the gaze and summoning. Each takes 2 hits (+1 per fighter past two in the match), and Colbalias takes a QUARTER of any damage a clone takes.',

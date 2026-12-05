@@ -170,7 +170,7 @@ function knock(t, h, dirSign, mult, hx, hy, src = {}) {
     // (the DAMAGE stacks - the KNOCKBACK doesn't: when time starts again they fly from the hardest single hit only - which
     //  still grows with all that damage they've piled up)
     const kx = Math.cos(ang) * speed * dirSign, ky = -Math.sin(ang) * speed;
-    if (Math.hypot(kx, ky) > Math.hypot(t.action.svx, t.action.svy)) { t.action.svx = kx; t.action.svy = ky; }
+    if (!t.action.noKb && Math.hypot(kx, ky) > Math.hypot(t.action.svx, t.action.svy)) { t.action.svx = kx; t.action.svy = ky; }   // (COLBY's Time Stop: none stored at all - damage only)
     t.action.hits++;
     t.hitFlash = 0.1;
     hitstop = Math.max(hitstop, 0.05); shake = Math.max(shake, 5);

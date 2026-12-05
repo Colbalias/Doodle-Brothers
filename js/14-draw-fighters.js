@@ -115,6 +115,7 @@ function basePose(p) {
   const a = p.action;
   if (a && a.odmPose) return { ...a.odmPose };                // Sevon on his ODM gear (reeling in / Levi spin)
   if (a && a.type === 'cruelSun' && a.pose) return { ...a.pose };   // Colten: THE SUN
+  if (a && a.type === 'madCb' && a.pose) return { ...a.pose };    // Colbalias: his comeback
   if (a && a.type === 'amaterasu' && a.pose) return { ...a.pose };  // Flame King: Amaterasu
   if (a && (a.type === 'hL3Cut' || a.type === 'ss1Cut' || a.type === 'ssj2Cut' || a.type === 'tsukuyomi' || a.type === 'tsukuVictim' || a.type === 'sgCut' || a.type === 'sgVictim' || a.type === 'fxSac' || a.type === 'leeUlt' || a.type === 'leeVictim' || a.type === 'hGrindCut') && a.pose) return { ...a.pose };   // Hunter powering up into Legendary 3
   if (a && a.type === 'beamClash') { const q = { ...a.pose }; q.lean += Math.sin(p.anim * 70) * 0.04; return q; }   // pushing his beam, shaking
@@ -2741,7 +2742,7 @@ function drawProjectiles() {
   if (!sketch) drawKameCharge();                                // Lance's ultimate: the ki ball growing in his hand
   for (const f of fighters) if (f.action && f.action.type === 'uiTransform') drawUiKame(f);   // Lance's UI cutscene Kamehameha
   for (const s of projectiles) if (s.scyProxy) { } else if (s.kind === 'amaShot') drawAmaShot(s); else if (s.kind === 'fkBurn') drawFkBurn(s); else if (s.psBeam) drawPsBeam(s); else if (s.kunai) drawKunaiShot(s); else if (s.kind === 'beam') drawBeam(s); else if (s.kind === 'tile') drawTile(s); else if (s.kind === 'disc') drawDisc(s); else if (s.kind === 'dragon') drawDragon(s); else if (s.kind === 'tiger') drawTiger(s); else if (s.kind === 'batarang') drawBatarang(s); else if (s.kind === 'fkPillar') drawFkPillar(s); else if (s.kind === 'fkPatch') drawFkPatch(s); else if (s.kind === 'fkBomb') drawFkBomb(s); else if (s.kind === 'fkArc') drawFkArc(s);
-  drawFkAuras(); drawOmCb(); drawColtenShields(); drawColtenFury(); drawColtenShips(); drawUltBall();   // (the 火 kanji on his Cross Slash is gone - drawColtenKanji is kept but unused)
+  drawFkAuras(); drawOmCb(); drawColtenShields(); drawColtenFury(); drawColtenShips(); drawMadMeteors(); drawUltBall();   // (the 火 kanji on his Cross Slash is gone - drawColtenKanji is kept but unused)
   if (sketch) {                          // pen-drawn energy balls with a scribbled fill
     ctx.lineCap = 'round';
     for (const s of projectiles) {

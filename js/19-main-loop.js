@@ -21,7 +21,8 @@ playAmSong = gateSound('amSong', playAmSong, (h, [f]) => { if (h && f) f.amSong 
 playPbSong = gateSound('pbSong', playPbSong, (h, [f]) => { if (h && f) f.pbSong = h; });   // (Flame King's PROMINENCE BURN)   // (Flame King's AMATERASU)   // (Lance's ENDLESS KI BLADE)
 playRgSong = gateSound('rgSong', playRgSong, (h, [f]) => { if (h && f) f.rgSong = h; });
 playOmSong = gateSound('omSong', playOmSong, (h, [f]) => { if (h && f) f.omSong = h; });
-playAsSong = gateSound('asSong', playAsSong, (h, [f]) => { if (h && f) f.asSong = h; });   // (Colten's AIR SUPPORT call-in)   // (The Old Man's MAX POWER KAMEHAMEHA)   // (Colby's GOD OF COMBAT)
+playAsSong = gateSound('asSong', playAsSong, (h, [f]) => { if (h && f) f.asSong = h; });
+playMadSong = gateSound('madSong', playMadSong, (h, [f]) => { if (h && f) f.madSong = h; });   // (Colbalias's comeback voice)   // (Colten's AIR SUPPORT call-in)   // (The Old Man's MAX POWER KAMEHAMEHA)   // (Colby's GOD OF COMBAT)
 kameRelease = gateSound('kameHa', kameRelease);                    // (Lance's "...HAAA!" + the blast)
 kaiokenSfx = gateSound('kaioSnd', kaiokenSfx);                     // ("KAIOKEN!")
 playLeeSong = gateSound('leeSong', playLeeSong, (h, [f]) => { if (h && f) f.leeSong = h; });   // (Colby's Primary Lotus)
@@ -190,7 +191,7 @@ function rbClone(v, memo) {
   for (const k in v) out[k] = rbClone(v[k], memo);
   return out;
 }
-const RB_MORE = () => [cShips, eraserFloods, cNukes, cTracers, cAxeArcs];
+const RB_MORE = () => [cShips, eraserFloods, cNukes, cTracers, cAxeArcs, madMeteors];
 function rbSave() {
   rbInit();
   for (const pl of PLATFORMS) RB.statics.add(pl);          // (platforms are never copied - whoever's standing on one has to still be on THAT one after a rewind)
@@ -206,7 +207,7 @@ function rbSave() {
     stage: { def: stageDef, trip: ringTrip ? { ...ringTrip } : null, STAGE: { ...STAGE }, BLAST: { ...BLAST }, plats: PLATFORMS.slice() },
   };
 }
-const RB_SOUND_SLOTS = ['kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong', 'pbSong'];
+const RB_SOUND_SLOTS = ['kiSnd', 'kameSnd', 'shotSnd', 'chidoriSnd', 'uiSong', 'ssj2Song', 'shipSong', 'ninthSnd', 'l3Song', 'ss1Song', 'sgSong', 'fxSong', 'tsuSong', 'leeSong', 'grindSong', 'roarSnd', 'sunSong', 'opSong', 'mzSong', 'hkSong', 'rgSong', 'kbSong', 'fsSong', 'omSong', 'asSong', 'amSong', 'pbSong', 'madSong'];
 function rbLoad(S) {
   noteHeldSounds();
   const liveSounds = fighterPool.map(f => RB_SOUND_SLOTS.map(k => f[k]));   // (what's playing right now - kept through the rewind)

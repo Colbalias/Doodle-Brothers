@@ -398,6 +398,7 @@ function updateSim(dt) {
   else if (cutNow === 'flameDragon') updateProjectiles(dt, 'dragon');   // (Sevon's cutscene: only his dragon moves)
   if (!cutNow) updateFkFire(dt);                            // (Flame King's fire)
   if (!cutNow) updateColtenShips(dt);
+  if (!cutNow) updateMadMeteors(dt);                       // (Colbalias's comeback: the meteors)
   if (!cutNow) updateUltBall(dt);                          // (ULT BALL mode)                       // (Colten's gunship)
   ultHitCtx = false;
   updateScythes(dt);

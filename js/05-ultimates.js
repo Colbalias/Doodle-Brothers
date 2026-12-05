@@ -3621,6 +3621,138 @@ CHARACTERS.COLBALIAS.altUlt = {
   final: { dmg: 6, base: 760, growth: 7.5, angle: 0 },
 };
 
+// ---------------- COLBALIAS'S COMEBACK: TENGAI SHINSEI (two giant meteors) ----------------
+// Knocked out on his LAST stock with a FULL meter (once a match): he's back in the MIDDLE of the stage, untouchable, and
+// speaks (sounds/battle/colbalias-comeback.wav, 5.25s) - the fight goes on round him. As he speaks their paths light up in the
+// sky; when he's done, TWO GIANT METEORS come in at a slant, one from each side, and meet in the middle of the stage.
+// They're low in the middle and high at the sides: the only ways out are OFF the stage (below it) or UP through the
+// MIDDLE, over where they meet. Anyone they touch is hit once, hard.
+const MADCB = { src: 'sounds/battle/colbalias-comeback.wav', vol: 1.0, warn: 3.75, voice: 5.8, fly: 1.6, end: 8.3,   // (GAME time: the game runs at 1.1x - voice 5.8 = the 5.25s clip's end)
+                r: 260, out: 800, startUp: 640, endDown: 90,          // (from 800px past each edge, 640 up - to the middle, 90 into the floor: ~210px up over the middle is safe)
+                hit: { dmg: 30, base: 480, growth: 5.5, angle: 35, ultHit: true, ultFinal: true } };
+const madMeteors = [];
+const MAD_P = {
+  stand: pose({ lean: 0.02, bob: 0, armA: [0.25, 0.35], armB: [-0.2, 0.35], legA: [0.22, 0.02], legB: [-0.22, 0.02] }),
+  raise: pose({ lean: -0.06, bob: -2, armA: [Math.PI - 0.12, 0.05], armB: [0.3, 0.45], legA: [0.3, 0.05], legB: [-0.3, 0.05] }) };
+function playMadSong(f) {
+  stopMadSong(f);
+  if (!soundOn) return null;
+  let el; try { el = new Audio(MADCB.src); } catch (e) { return null; }
+  el.preload = 'auto'; el.volume = clamp(MADCB.vol * settings.master * settings.music * 1.6, 0, 1);
+  el.play().catch(() => {});
+  const h = { el, at: performance.now() }; f.madSong = h;
+  el.addEventListener('ended', () => { if (f.madSong === h) f.madSong = null; }, { once: true });   // (the battle music comes back when it's done)
+  return h;
+}
+function stopMadSong(f) { const h = f && f.madSong; if (!h) return; f.madSong = null; try { h.el && h.el.pause(); } catch (e) {} }
+const madMid = () => stageDef.ring ? (ringL() + ringR()) / 2 : (stageL() + stageR()) / 2;
+function startMadComeback(f) {
+  f.madCbUsed = true; f.ult = 0; f.ultPower = 1;
+  const cx = madMid();
+  Object.assign(f, { respawnTimer: 0, shielding: false, vx: 0, vy: 0, x: cx, y: STAGE.y, ground: true, onPlatform: null });
+  f.invuln = Math.max(f.invuln || 0, MADCB.end + 0.4);
+  f.action = { type: 'madCb', t: 0, x: cx, y: STAGE.y, pose: MAD_P.stand, sent: false };
+  ultBanner = { t: 1.6, title: 'COMEBACK', name: 'TENGAI SHINSEI', color: '#ff5a1a', who: f };
+  for (let k = 0; k < 3; k++) auraWaves.push({ x: cx, y: STAGE.y - 60, t: -k * 0.08, dur: 0.6, max: 160 + k * 80, color: k % 2 ? '#ffffff' : '#7a0b0b' });
+  burst(cx, STAGE.y - 60, ['#1a0000', '#7a0b0b', '#ff1a1a', '#ffffff'], 46, 0, Math.PI, 760, { grav: 0 }); ring(cx, STAGE.y - 40);
+  shake = Math.max(shake, 16); sfx.huge ? sfx.huge() : sfx.slam();
+  playMadSong(f);
+}
+function stepMadCb(f, a, dt) {                                      // (a.t: ticked by stepAction)
+  f.vx = f.vy = 0; f.x = a.x; f.y = a.y; f.shielding = false; f.running = false;
+  f.invuln = Math.max(f.invuln || 0, 0.4);
+  const o = nearestFoe(f); if (o) f.face = Math.sign(o.x - f.x) || f.face;
+  a.pose = a.t < 1.0 ? MAD_P.stand : MAD_P.raise;
+  if (!a.sent && a.t >= MADCB.warn) {                              // the meteors: their paths light up in the sky...
+    a.sent = true;
+    const mid = madMid(), L = stageDef.ring ? ringL() : stageL(), R = stageDef.ring ? ringR() : stageR(), hit = new Set();
+    for (const side of [-1, 1]) {
+      const edge = side < 0 ? L : R;
+      madMeteors.push({ owner: f, side, dir: -side, t: 0, flyAt: MADCB.voice - MADCB.warn, hit, power: f.ultPower || 1, boom: false,
+                        x0: edge + side * MADCB.out, y0: STAGE.y - MADCB.startUp, x1: mid + side * 4, y1: STAGE.y + MADCB.endDown,
+                        x: edge + side * MADCB.out, y: STAGE.y - MADCB.startUp, rot: Math.random() * 6, seed: Math.random() * 100 });
+    }
+  }
+  if (a.t >= MADCB.end) { f.action = null; f.invuln = Math.max(f.invuln || 0, 0.6); }
+}
+function madMeteorHits(M) {                                        // anyone (not his side) inside the rock
+  const o = M.owner;
+  for (const t of fighters) {
+    if (t === o || allies(o, t) || M.hit.has(t) || t.respawnTimer > 0 || t.out || t.dead || t.halo > 0 || isIntangible(t)) continue;
+    const dx = Math.max(0, Math.abs(t.x - M.x) - (t.w || 40) / 2), py = clamp(M.y, t.y - hurtH(t), t.y);
+    if (Math.hypot(dx, M.y - py) > MADCB.r) continue;
+    M.hit.add(t);
+    ultHitCtx = true; knock(t, MADCB.hit, M.dir, M.power, t.x, t.y - 55); ultHitCtx = false;
+    burst(t.x, t.y - 55, ['#ffffff', '#ffb02e', '#ff5a1a', '#3a2418'], 30, M.dir > 0 ? 0 : Math.PI, 1.2, 900, { grav: 300 });
+    shake = Math.max(shake, 26); hitstop = Math.max(hitstop, 0.1); sfx.clash(true);
+  }
+}
+function updateMadMeteors(dt) {
+  for (let i = madMeteors.length - 1; i >= 0; i--) {
+    const M = madMeteors[i]; M.t += dt;
+    if (!fighters.includes(M.owner) && M.t < M.flyAt) { madMeteors.splice(i, 1); continue; }   // (gone before they ever came in)
+    if (M.t < M.flyAt) continue;                                   // (the warning: their paths glowing in the sky)
+    const u = clamp((M.t - M.flyAt) / MADCB.fly, 0, 1);
+    M.x = lerp(M.x0, M.x1, u); M.y = lerp(M.y0, M.y1, u); M.rot += dt * 1.4 * M.dir;
+    if (!M.boom) {
+      madMeteorHits(M);
+      shake = Math.max(shake, 4 + 10 * u);
+      if (Math.random() < dt * 40) burst(M.x - M.dir * MADCB.r * 0.6, M.y - MADCB.r * 0.4, ['#ffb02e', '#ff5a1a', '#3a2418', '#1a1010'], 3, Math.atan2(M.y0 - M.y1, M.x0 - M.x1), 0.6, 260, { grav: -60 });
+    }
+    if (u >= 1 && !M.boom) {                                       // ...and they MEET in the middle of the stage
+      M.boom = true; M.boomT = M.t;
+      if (M.side < 0) {
+        for (let k = 0; k < 4; k++) auraWaves.push({ x: M.x1, y: STAGE.y - 40, t: -k * 0.06, dur: 0.7, max: 300 + k * 160, color: k % 2 ? '#ffffff' : '#ff5a1a' });
+        burst(M.x1, STAGE.y - 60, ['#ffffff', '#ffd23f', '#ff5a1a', '#3a2418', '#1a1010'], 90, -Math.PI / 2, Math.PI, 1400, { grav: 600 });
+        shake = Math.max(shake, 44); camPunch = 1; hitstop = Math.max(hitstop, 0.12); sfx.clash(true); if (sfx.huge) sfx.huge();
+      }
+    }
+    if (M.boom && M.t - M.boomT > 0.7) madMeteors.splice(i, 1);
+  }
+}
+function drawMadMeteors() {
+  if (!madMeteors.length) return;
+  const R = MADCB.r;
+  ctx.save();
+  for (const M of madMeteors) {
+    if (M.t < M.flyAt || (!M.boom && M.t < M.flyAt + 0.25)) {     // THE WARNING: the path, burning in the sky
+      const k = clamp(M.t / 0.4, 0, 1), pulse = 0.8 + 0.2 * Math.sin(M.t * 14);   // (never fades right out)
+      ctx.globalAlpha = 0.1 * k * pulse; ctx.strokeStyle = '#ff2a1a'; ctx.lineCap = 'round';
+      ctx.lineWidth = R * 2; ctx.beginPath(); ctx.moveTo(M.x0, M.y0); ctx.lineTo(M.x1, M.y1); ctx.stroke();
+      ctx.globalAlpha = 0.7 * k * pulse; ctx.lineWidth = 4; ctx.setLineDash([24, 18]); ctx.lineDashOffset = -M.t * 120 * M.dir;
+      ctx.beginPath(); ctx.moveTo(M.x0, M.y0); ctx.lineTo(M.x1, M.y1); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (M.t < M.flyAt) continue;
+    if (M.boom) {                                                  // the impact: a white-hot flash, fading
+      const e = (M.t - M.boomT) / 0.7;
+      ctx.globalAlpha = clamp(1 - e, 0, 1); ctx.fillStyle = e < 0.15 ? '#ffffff' : '#ffb02e';
+      ctx.beginPath(); ctx.arc(M.x1, STAGE.y - 40, R * (1 + e * 1.2), 0, Math.PI * 2); ctx.fill();
+      continue;
+    }
+    const ang = Math.atan2(M.y1 - M.y0, M.x1 - M.x0);
+    for (let q = 6; q >= 1; q--) {                                 // the fire trail
+      ctx.globalAlpha = 0.16 * (7 - q) / 6;
+      ctx.fillStyle = q > 3 ? '#ff5a1a' : '#ffd23f';
+      ctx.beginPath(); ctx.arc(M.x - Math.cos(ang) * q * R * 0.42, M.y - Math.sin(ang) * q * R * 0.42, R * (1.05 - q * 0.07), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 0.5; ctx.fillStyle = '#ff7a1a';              // the glow round it
+    ctx.beginPath(); ctx.arc(M.x, M.y, R * 1.12, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(M.rot);
+    const g = ctx.createRadialGradient(-R * 0.3, -R * 0.3, R * 0.1, 0, 0, R);
+    g.addColorStop(0, '#6b4a34'); g.addColorStop(0.7, '#3a2418'); g.addColorStop(1, '#1a0f0a');
+    ctx.fillStyle = g; ctx.beginPath();
+    for (let j = 0; j < 14; j++) { const th = j / 14 * Math.PI * 2, rr = R * (0.92 + 0.08 * Math.sin(M.seed + j * 2.3)); j ? ctx.lineTo(Math.cos(th) * rr, Math.sin(th) * rr) : ctx.moveTo(Math.cos(th) * rr, Math.sin(th) * rr); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';                            // craters
+    for (let j = 0; j < 6; j++) { const th = M.seed + j * 1.7, d = R * (0.2 + 0.12 * j); ctx.beginPath(); ctx.arc(Math.cos(th) * d * 0.8, Math.sin(th) * d * 0.8, R * (0.08 + 0.03 * (j % 3)), 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 5; ctx.globalAlpha = 0.85;   // glowing cracks
+    for (let j = 0; j < 4; j++) { const th = M.seed * 0.7 + j * 1.6; ctx.beginPath(); ctx.moveTo(Math.cos(th) * R * 0.1, Math.sin(th) * R * 0.1); ctx.lineTo(Math.cos(th + 0.3) * R * 0.5, Math.sin(th + 0.3) * R * 0.5); ctx.lineTo(Math.cos(th - 0.1) * R * 0.85, Math.sin(th - 0.1) * R * 0.85); ctx.stroke(); }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 // ---------------- COLTEN'S ULTIMATE: THE SUN (Escanor's Cruel Sun) ----------------
 // He rises SLOWLY into the air, one hand raised, and a little sun forms over it - growing bigger and bigger and bigger for
 // the whole of the clip (sounds/battle/colten-sun.mp3 = 3:27 - 3:43 of the song, + a tail) - then he COMPRESSES it down into

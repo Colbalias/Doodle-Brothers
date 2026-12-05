@@ -41,7 +41,7 @@ function spawnBeam(f, mult, c, over = 0, aim = 0) {
   }
   const s = {
     owner: f, kind: 'beam', x: f.x + f.face * 30, y: f.y - 62, dir: f.face, vdir: aim, len: 0, grow: 3400 * big,
-    maxLen: (640 + 160 * c) * big * 1.05, w: (18 + 28 * c) * big * 1.05, life: 0.5, max: 0.5,   // (+5% size)
+    maxLen: f.char === 'LANCE' ? 1e5 : (640 + 160 * c) * big * 1.05, w: (18 + 28 * c) * big * 1.05 * (f.char === 'LANCE' ? 1.15 : 1), life: 0.5, max: 0.5,   // (+5% size)   (LANCE: no range cap - it keeps going till it fades - and 15% thicker)
     tickT: 0, mult: mult * powerOf(f), color: over >= 1 ? '#ffffff' : kiColor(f), over, hit: new Set(), trail: [],
     kx3: (f.kaioken || 0) >= 3,               // (fired in KAIOKEN x10: it goes THROUGH people - worth the damage he takes for it)
     // (aimed UP it launches them straight up; aimed DOWN it spikes them)

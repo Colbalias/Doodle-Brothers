@@ -505,8 +505,8 @@ function drawAuraWaves() {
 // A purple aura bursts out of him. Anyone it touches is FROZEN IN TIME: they can't move, and hits on them
 // do their damage right away but the knockback piles up and is released all at once when time resumes.
 // How long they stay frozen depends on his TIME meter (filled by landing hits); using it empties the meter.
-const TIME_STOP = { base: 0.6, perMeter: 0.016, radius: 172, gain: 15, cooldown: 2.5, color: '#b39dff' };   // (radius 165 -> 172)
-const TIME_STOP_SCYTHE = { startup: 0.08, active: 0.18 };   // (with his scythe: comes out faster, the aura snaps out quicker)   // (gain: per hit landed - ~7 hits to fill; a full one freezes them 2.2s)
+const TIME_STOP = { base: 0.5, perMeter: 0.012, radius: 172, gain: 15, cooldown: 2.5, color: '#b39dff' };   // (radius 165 -> 172)
+const TIME_STOP_SCYTHE = { startup: 0.08, active: 0.18 };   // (with his scythe: comes out faster, the aura snaps out quicker)   // (gain: per hit landed - ~7 hits to fill; a full one freezes them 1.7s - was 2.2s. NO knockback is stored: hits on them do damage only)
 function startTimeStopAura(f, a) {
   if ((f.tsCD || 0) > 0) {                                   // still recharging: just a fizzle
     burst(f.x, f.y - 50, ['#6e6e78', TIME_STOP.color], 8, 0, Math.PI, 200, { grav: 0 }); a.tsDur = 0; return;
@@ -547,7 +547,7 @@ function stepTimeStopAura(f, a, m) {
   const r = lerp(30, TIME_STOP.radius, clamp(a.t / m.active, 0, 1));
   for (const t of fighters) {
     if (t === f || allies(f, t) || t.respawnTimer > 0 || a.tsHit.has(t) || isIntangible(t)) continue;
-    if (circleHitsFighter(f.x, f.y - 50, r, t)) { a.tsHit.add(t); freezeInTime(t, a.tsDur); }
+    if (circleHitsFighter(f.x, f.y - 50, r, t)) { a.tsHit.add(t); freezeInTime(t, a.tsDur); if (t.action && t.action.type === 'timeStop') t.action.noKb = true; }   // (HIS time stop: no knockback piles up)
   }
 }
 

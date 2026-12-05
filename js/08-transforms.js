@@ -1663,16 +1663,17 @@ function drawSs1Cut(f) {
 }
 
 // ---------------- SUPER SAIYAN 2: THE CUTSCENE (Lance's second transform) ----------------
-// Timed to "Gohan Has Awoken" (0:54 - 1:11 of the song, sounds/battle/lance-ssj2-awoken.mp3). The whole match stops to watch:
-//   0 - 2.5     a hard cut to BLACK: just Lance, in black and white, glaring
-//   2.5 - 3.2   the RED LINE streaks across the screen behind him
-//   3.2 - 6     the cut tears wider and wider until a LAVA-like sea of ki fills the whole screen (on the music's big hit, 6.0)
-//   6 - 15.25   he powers up in front of it - the aura swelling, lightning starting to crack round him
-//   15.25       the BURST (on the music's loudest swell): white flash - he's SUPER SAIYAN 2
-//   15.25 - 17  him in Super Saiyan 2, lightning crackling - then it fades back into the fight
+// Timed to "Gohan Has Awoken" (0:58.8 - 1:11 of the song, sounds/battle/lance-ssj2-awoken.mp3 - it starts right on Gohan's
+// "I won't watch this anymore"). The whole match stops to watch:
+//   0 - 0.1     a hard cut to BLACK: just Lance, in black and white, glaring
+//   0.1 - 0.5   the RED LINE streaks across the screen behind him
+//   0.5 - 1.2   the cut tears wider until a LAVA-like sea of ki fills the whole screen (on the music's big hit, 1.2)
+//   1.2 - 10.45 he powers up in front of it - the aura swelling, lightning starting to crack round him
+//   10.45       the BURST (on the music's loudest swell): white flash - he's SUPER SAIYAN 2
+//   10.45 - 12.2 him in Super Saiyan 2, lightning crackling - then it fades back into the fight
 // Like Ultra Instinct, it runs in REAL seconds (not game time), so it stays on the music.
-const SSJ2_CUT = { len: 17.0, line: 2.5, lineDone: 3.2, fill: 6.0, burst: 15.25, vol: 1.0,
-                   src: 'sounds/battle/lance-ssj2-awoken.mp3', from: 54 };   // (the song: 0:54 -> 1:11 - streamed, not decoded whole)
+const SSJ2_CUT = { len: 12.2, line: 0.1, lineDone: 0.5, fill: 1.2, burst: 10.45, vol: 1.0,
+                   src: 'sounds/battle/lance-ssj2-awoken.mp3', from: 58.8 };   // (the song: 0:58.8 -> 1:11 - streamed, not decoded whole. It used to start at 0:54)
 let ssj2SongBuf = null;
 function startSsj2Cut(f) {
   f.ultBuf = 0; f.vx = f.vy = 0;
