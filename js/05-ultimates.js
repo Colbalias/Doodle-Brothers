@@ -1011,14 +1011,14 @@ function drawColtenOnePunch() {
 // Bare-handed (the scythe is put away for it). He flashes in at the nearest foe (they can still PERFECT BLOCK it, or dodge
 // through it) - and if it connects, the whole match stops to watch, timed to the clip's own audio
 // (sounds/battle/colby-combat-gods.wav - 5:05 to 5:19.5 of it), seconds in:
-//   0 - 1.3    he broods, head down... "I'VE HAD ENOUGH!" - a cyan flash runs round him - close on his eyes, lit cyan
-//   1.3 - 3.05 cut to THEM alone - he RAMS in out of nowhere; they crumple; they come back swinging, he KICKS them away
+//   0 - 1.5    he broods, head down... "I'VE HAD ENOUGH!" (0.23, the first beat) - a cyan flash runs round him - close on his eyes, lit cyan
+//   1.5 - 3.05 cut to THEM alone (the first punch lands at 2.11) - he RAMS in out of nowhere; they crumple; they come back swinging, he KICKS them away
 //   3.05 - 5.85 the BLITZ: he blasts straight through them, cyan beams tearing across the screen; they swing, he ducks
 //              and flips them; a trade of punches; he blinks behind them as a cyan after-image
 //   5.85 - 6.85 he glows WHITE (a lens flare) - an inverted frame, a BLACK SPHERE of impact - an orange aura bursts round
 //              him - cyan slashes rain down
 //   6.85 - 9.1 hard cuts to BLACK (white ink fighters, brush strokes) between shots of them flung through the dark
-//   9.1 - 9.5  they're popped up into the air, tumbling
+//   9.1 - 10.06 they're popped up into the air, tumbling, still taking hits - then THE FINAL PUNCH (10.06)
 //   THE FINAL PUNCH, from THREE ANGLES - (1) his GIANT FIST driving at the camera; (2) wide, the whole world smearing as he
 //              leaps; (3) from the side: fist meets them, a shockwave and a lens flare...
 //   11.2 - 12.2 ...and right in on THEIR face as it lands: a negative frame, the skull - then the X-RAY. They're blasted
@@ -1039,6 +1039,7 @@ const RG_P = {   // him - bare hands
   upper:  pose({ lean: -0.2, bob: -8, armA: [2.9, -0.2], armB: [-0.8, -0.8], legA: [0.6, 0.3], legB: [-0.9, 0.2] }),
   punch:  ONE_PUNCH_POSE.punch, wind: ONE_PUNCH_POSE.wind,
   crouch: pose({ lean: 0.45, bob: -26, armA: [1.3, -0.4], armB: [-0.9, -0.5], legA: [1.0, 1.3], legB: [-1.0, 1.1] }),
+  kwind:  pose({ lean: -0.15, bob: -10, armA: [0.7, -1.5], armB: [-0.5, -1.4], legA: [1.5, 2.3], legB: [-0.3, 0.3] }),   // (the kick CHAMBERED - knee up, ready to snap out)
   fly:    pose({ lean: 1.15, bob: -8, armA: [1.75, 0], armB: [-1.6, 0.2], legA: [-0.9, 0.4], legB: [-1.3, 0.6] }),
 };
 const RG_V = {   // them
@@ -1054,12 +1055,13 @@ const RG_V = {   // them
 // THE SHOTS. x: along the line he attacks in (0 = where they were; he starts on the minus side), y: up off their floor.
 // c / v = [x0, y0, x1, y1, pose, face (+1 = facing the way he attacked), (switch at), (2nd pose)]; mv / vmv = the part of
 // the shot the move takes; cam = [on ('C' him, 'V' them, 'M' between, 'H' his head, or an x), lift, zoom]; ev = [[at, what]]
+const RG_COMBO_AT = 1.82;   // (the combo starts: he's gone - the first punch lands on the first big thump in the audio, 2.11)
 const RG_SHOTS = [
   { at: 0.00, c: [-520, 0, -520, 0, 'brood', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['C', 70, 2.1] },
-  { at: 0.55, c: [-520, 0, -520, 0, 'ignite', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['C', 75, 2.3], outline: 1, caption: 1, ev: [[0, 'ignite']] },
-  { at: 0.90, c: [-520, 0, -520, 0, 'ignite', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['H', 0, 3.1], eyes: 1, ev: [[0.05, 'eyes']] },
-  { at: 1.30, c: [-560, 0, -560, 0, 'ready', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['V', 75, 1.8] },
-  { at: 1.60, combo: 1 },                                           // THE COMBO - continuous, every hit on a beat of the music (RG_BEATS)
+  { at: 0.23, c: [-520, 0, -520, 0, 'ignite', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['C', 75, 2.3], outline: 1, caption: 1, ev: [[0, 'ignite']] },   // ("I'VE HAD ENOUGH!" - on the FIRST BEAT of the music, 0.23)
+  { at: 1.15, c: [-520, 0, -520, 0, 'ignite', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['H', 0, 3.1], eyes: 1, ev: [[0.05, 'eyes']] },
+  { at: 1.50, c: [-560, 0, -560, 0, 'ready', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['V', 75, 1.8] },
+  { at: RG_COMBO_AT, combo: 1 },                                           // THE COMBO - continuous, every hit on a beat of the music (RG_BEATS)
   { at: 6.02, combo: 1, screen: 'sphere' },
   { at: 6.20, combo: 1, dome: 1 },
   { at: 6.71, combo: 1, screen: 'ink', ink: 0, ev: [[0.38, 'word']] },
@@ -1071,12 +1073,47 @@ const RG_SHOTS = [
   { at: 8.96, combo: 1, screen: 'ink', ink: 3, ev: [[0.38, 'word']] },
   { at: 9.25, combo: 1, aura: 1 },
 ];
+// THE INK CARDS, ANIMATED (see drawReaperGodScreen): each card's strikes - one per hit in the clip that falls inside it -
+// and where everyone is at time T. kinds: what he throws on each hit, card by card (punch / kick / upper)
+const RG_INK = {
+  kinds: [['kick', 'punch'], ['upper'], ['punch', 'punch', 'kick'], ['kick', 'upper']],
+  wind: { punch: 'wind', kick: 'kwind', upper: 'crouch' },
+  hits(i, at) {                                                     // the onsets from the start of this card to the next shot
+    const n = RG_SHOTS.find(q => q.at > at + 0.001), end = n ? n.at : at + 0.3;
+    return RG_ONSETS.filter(t => t >= at - 0.001 && t < end - 0.001);
+  },
+  last(H, T) { let j = -1; while (j + 1 < H.length && H[j + 1] <= T) j++; return j; },
+  at(i, H, T, dir, sx, sy) {
+    const K = this.kinds[i], j = this.last(H, T), kind = n => K[Math.min(n, K.length - 1)];
+    let push = 0, lift = 0;                                         // THEM: shoved back by every hit so far (lifted by the uppercuts)
+    for (let q = 0; q <= j; q++) { const e = easeOut(clamp((T - H[q]) / 0.14, 0, 1)); push += 55 * e; if (kind(q) === 'upper') lift += 90 * e; }
+    const vx = sx + dir * (70 + push), vy = sy - lift;
+    const vp = j < 0 ? RG_V.stand : T - H[j] < 0.07 ? RG_V.recoil : [RG_V.arch, RG_V.twist, RG_V.tumble, RG_V.recoil][(j + i) % 4];
+    // HIM: on a hit - the strike, right up against them; then winding back for the next one, and SNAPPING into it on its sound
+    const gapOf = k => k === 'kick' ? 150 : 128;
+    let cp, cx, cy = sy;
+    if (j < 0) { cp = RG_P[this.wind[kind(0)]]; cx = vx - dir * (gapOf(kind(0)) + 40); }
+    else {
+      const k0 = kind(j), tn = H[j + 1], hold = 0.05, t = T - H[j];
+      const strike = k0 === 'upper' ? RG_P.upper : RG_P[k0];
+      if (tn === undefined || t < hold) {                           // (the follow-through - he keeps driving through them)
+        cp = strike; cx = vx - dir * gapOf(k0) + dir * 14 * Math.min(1, t / 0.2); cy = sy - (k0 === 'upper' ? lift * 0.6 : 0);
+      } else {
+        const k1 = kind(j + 1), u = clamp((t - hold) / Math.max(0.02, tn - H[j] - hold - 0.015), 0, 1), w = RG_P[this.wind[k1]];
+        cp = lerpPose(strike, w, easeOut(u)); cx = vx - dir * (gapOf(k1) + 26 * Math.sin(u * Math.PI * 0.5)); cy = sy - (k0 === 'upper' ? lift * 0.6 * (1 - u) : 0);
+      }
+    }
+    return { vx, vy, vp, cx, cy, cp };
+  },
+};
+
 // THE COMBO: every beat is a hit (or a CLASH - they trade blows first) landing exactly on a hit in the music (found by
 // onset analysis of the clip's audio). Between beats he holds his follow-through for a moment, then SPEED-BLITZES along a
 // curve round them to arrive on the next beat; they only move when they're hit - and every hit lifts them higher.
-// (EVERY hit in the clip's audio from 1.97s to 9.56s - an onset analysis of sounds/battle/colby-combat-gods.wav)
-const RG_ONSETS = [1.97, 2.14, 2.35, 2.60, 2.72, 2.79, 3.00, 3.17, 3.26, 3.44, 3.80, 3.89, 4.13, 4.31, 4.43, 4.80, 4.96, 5.26, 5.41, 5.55, 5.74, 6.02, 6.35, 6.43,
-  6.71, 6.92, 7.02, 7.17, 7.42, 7.67, 7.81, 7.88, 8.34, 8.42, 8.51, 8.59, 8.67, 8.89, 8.96, 9.18, 9.39, 9.46, 9.56];
+// (EVERY hit in the clip's audio from 2.11s to the FINAL PUNCH at 10.06s - an onset analysis of
+// sounds/battle/colby-combat-gods.wav)
+const RG_ONSETS = [2.11, 2.35, 2.60, 2.72, 2.79, 3.00, 3.17, 3.26, 3.44, 3.80, 3.89, 4.13, 4.31, 4.43, 4.80, 4.96, 5.26, 5.41, 5.55, 5.74, 6.02, 6.35, 6.43,
+  6.71, 6.92, 7.02, 7.17, 7.42, 7.67, 7.81, 7.88, 8.34, 8.42, 8.51, 8.59, 8.67, 8.89, 8.96, 9.18, 9.39, 9.46, 9.56, 10.06];
 const RG_CLASH = new Set([2.14, 2.60, 3.17]);                     // (the trade at the start: fist meets fist)
 const RG_BIG = new Set([4.80, 6.02, 7.67, 8.96]);
 const RG_POSES = ['punch', 'kick', 'upper', 'punch', 'dash', 'kick'];
@@ -1084,7 +1121,7 @@ const RG_POSES = ['punch', 'kick', 'upper', 'punch', 'dash', 'kick'];
 // a punch / uppercut / punch / kick string, no vanishing between them (it used to be a gap where you only heard the hits)
 const RG_FLURRY = new Map([[4.96, 'punch'], [5.26, 'upper'], [5.41, 'punch'], [5.55, 'kick']]);
 const RG_COMBO = (() => {
-  const B = RG_ONSETS.map((t, i) => ({ t, pose: i === 0 ? 'dash' : RG_FLURRY.get(t) || RG_POSES[i % RG_POSES.length], flurry: RG_FLURRY.has(t),
+  const B = RG_ONSETS.map((t, i) => ({ t, pose: i === 0 ? 'dash' : i === RG_ONSETS.length - 1 ? 'punch' : RG_FLURRY.get(t) || RG_POSES[i % RG_POSES.length], flurry: RG_FLURRY.has(t),
     type: i === RG_ONSETS.length - 1 ? 'final' : t === 6.35 ? 'dome' : RG_CLASH.has(t) ? 'clash' : RG_BIG.has(t) ? 'big' : 'hit' }));
   let x = 0, h = 0, prev = -1;
   B.forEach((b, i) => {
@@ -1100,6 +1137,10 @@ const RG_COMBO = (() => {
   });
   return { B, end: { x, y: 360 } };
 })();
+// THE FINAL PUNCH'S WIND-UP: he reappears `back` px off them, coils for `coil` s (fist drawn back, the ki pouring into it,
+// the camera pushing in), then crosses the gap in `snap` s - and the hit: the world frozen for `freeze` s - an IMPACT FRAME
+// for `frame` s of it, then a white-out - and shockwaves
+const RG_FIN = { back: 210, lift: 16, coil: 0.3, snap: 0.05, freeze: 0.2, frame: 0.1 };
 const rgSmooth = k => k * k * (3 - 2 * k);
 const rgBez = (p0, p1, p2, u) => (1 - u) * (1 - u) * p0 + 2 * (1 - u) * u * p1 + u * u * p2;
 // where everyone is at time T of the combo (x along his attack line, y = height off the floor)
@@ -1119,10 +1160,12 @@ function rgComboPos(T) {
   }
   // HIM: every hit he CARRIES THROUGH, VANISHES, reappears FAR AWAY (on the other side - level, above, below) and FLIES straight
   // back in at them, landing the next hit right on the beat
-  const t0 = i < 0 ? 1.6 : b.t;
+  const t0 = i < 0 ? RG_COMBO_AT : b.t;
   if (!n) { R.cx = b.cx; R.cy = b.cy; R.cpose = RG_P[b.pose]; R.cface = b.dir; R.phase = 'follow'; }
   else {
-    const d = n.t - t0, follow = i < 0 ? 0 : Math.min(0.06, d * 0.3), rush = Math.min(Math.max(0.05, d * 0.55), i < 0 ? 0.24 : 0.16);
+    const d = n.t - t0, follow = i < 0 ? 0 : Math.min(0.06, d * 0.3), fin = n.type === 'final';
+    const rush = Math.min(Math.max(0.05, d * 0.55), i < 0 ? 0.24 : 0.16);
+    const FIN = RG_FIN, coilX = n.cx - n.dir * FIN.back, coilY = n.cy + FIN.lift, tCoil = n.t - FIN.coil - FIN.snap, tSnap = n.t - FIN.snap;
     const tRush = n.t - rush, dist = Math.max(110, Math.min(400, d * 2600));
     let e = n.elev; if (n.cy + Math.sin(e) * dist < 0) e = Math.asin(Math.max(-1, -n.cy / dist));   // (never from under the floor)
     const fx = i < 0 ? -560 : n.cx - n.dir * Math.cos(e) * dist, fy = i < 0 ? 0 : Math.max(0, n.cy + Math.sin(e) * dist);
@@ -1130,6 +1173,16 @@ function rgComboPos(T) {
       const u = clamp((T - t0) / d, 0, 1);
       R.cx = lerp(b.cx, n.cx, rgSmooth(u)); R.cy = lerp(b.cy, n.cy, rgSmooth(u));
       R.cpose = u < 0.5 ? RG_P.ready : RG_P[n.pose]; R.cface = n.dir; R.phase = 'follow'; R.moving = true;
+    } else if (i >= 0 && fin && T >= tCoil) {                       // THE FINAL PUNCH: he's THERE - coiled, fist drawn back, shaking with it...
+      if (T < tSnap) {
+        const c = (T - tCoil) / FIN.coil, sh = 1.5 + 4 * c;
+        R.cx = coilX - n.dir * 14 * easeOut(c) + (hash(Math.floor(T * 90)) - 0.5) * sh; R.cy = coilY + (hash(Math.floor(T * 90) + 7) - 0.5) * sh;
+        R.cpose = c < 0.25 ? lerpPose(RG_P.ready, RG_P.wind, c / 0.25) : RG_P.wind; R.cface = n.dir; R.phase = 'coil'; R.coil = c;
+      } else {                                                      // ...then GONE through the space between in a couple of frames
+        const u = clamp((T - tSnap) / FIN.snap, 0, 1);
+        R.cx = lerp(coilX - n.dir * 14, n.cx, u * u); R.cy = lerp(coilY, n.cy, u);
+        R.cpose = u < 0.5 ? RG_P.dash : RG_P[n.pose]; R.cface = n.dir; R.phase = 'snap'; R.moving = true; R.snap = u;
+      }
     } else if (i >= 0 && T < t0 + follow) {                         // carrying through the hit
       const u = (T - t0) / follow;
       R.cx = b.cx + b.dir * 70 * easeOut(u); R.cy = b.cy + 10 * u; R.cpose = u < 0.7 ? RG_P[b.pose] : RG_P.dash; R.cface = b.dir; R.phase = 'follow'; R.moving = true;
@@ -1138,7 +1191,7 @@ function rgComboPos(T) {
     } else {                                                        // FLYING IN at them
       const u = clamp((T - tRush) / rush, 0, 1), m = u * 0.75 + u * (2 - u) * 0.25;
       R.cx = lerp(fx, n.cx, m); R.cy = lerp(fy, n.cy, m);
-      R.cpose = u < 0.78 ? RG_P.fly : RG_P[n.pose]; R.cface = n.dir; R.phase = 'rush'; R.moving = true;
+      R.cpose = fin ? (u < 0.55 ? RG_P.fly : u < 0.88 ? RG_P.wind : RG_P[n.pose]) : u < 0.78 ? RG_P.fly : RG_P[n.pose]; R.cface = n.dir; R.phase = 'rush'; R.moving = true;
     }
   }
   R.vface = R.phase === 'gone' ? 0 : (Math.sign(R.cx - R.vx) || -1);   // (0 = keep facing where they were)
@@ -1254,6 +1307,7 @@ function stepReaperGod(f, a, dt) {
   if (a.flare) { a.flare.t += dt; if (a.flare.t > a.flare.life) a.flare = null; }
   if (a.domeT !== undefined) a.domeT += dt;
   if (a.ph === 'fly') {                                           // (it's over - he drops, free)
+    if (a.imp) a.imp.t += dt;
     a.cam = null; a.pose = a.t < 0.3 ? RG_P.punch : RG_P.crouch;
     if (a.t >= 0.7) f.action = f.ground ? { type: 'land', t: 0, dur: 0.25 } : null;
     return;
@@ -1309,12 +1363,22 @@ function stepReaperGod(f, a, dt) {
     if (R.phase !== a.cph) {                                        // the VANISH / the REAPPEAR: a flash where he was / where he is
       if (R.phase === 'gone' && a.lastPos) { burst(a.lastPos.x, a.lastPos.y - 55, ['#ffffff', P.cyan], 8, 0, Math.PI, 380, { grav: 0 }); }
       if (R.phase === 'rush') { burst(f.x, f.y - 55, ['#ffffff', P.cyan], 10, 0, Math.PI, 420, { grav: 0 }); if (sfx.vanish) sfx.vanish(0.25); a.pc = null; }
+      if (R.phase === 'coil') { burst(f.x, f.y - 55, ['#ffffff', P.cyan], 18, 0, Math.PI, 520, { grav: 0 }); auraWaves.push({ x: f.x, y: f.y - 55, t: 0, dur: 0.25, max: 110, color: P.cyan }); if (sfx.vanish) sfx.vanish(0.5); a.pc = null; }
+      if (R.phase === 'snap') { sfx.whoosh(true); a.streaks.push({ y: f.y - 55, dir: F * R.cface, t: 0, life: 0.3, w: 34 }); }
       a.cph = R.phase;
     }
     a.lastPos = { x: f.x, y: f.y };
-    if (R.moving) rgTrail(f, a, 'pc', P.cyan, 0.3); else a.pc = null;
+    if (R.moving) rgTrail(f, a, 'pc', P.cyan, R.phase === 'snap' ? 0.45 : 0.3); else a.pc = null;
+    a.coil = R.phase === 'coil' ? R.coil : 0; a.snap = R.phase === 'snap';
+    if (R.phase === 'coil') {                                       // the ki POURING into his fist
+      const B = onePunchBody(f, a.pose);
+      for (let q = 0; q < 3; q++) if (Math.random() < dt * 90) { const ang = Math.random() * Math.PI * 2, d = 60 + Math.random() * 70;
+        particles.push({ x: B.hand.x + Math.cos(ang) * d, y: B.hand.y + Math.sin(ang) * d, vx: -Math.cos(ang) * d * 5, vy: -Math.sin(ang) * d * 5, life: 0.2, max: 0.2, size: 2.5, color: Math.random() < 0.6 ? P.cyan : '#ffffff', type: 'bit', grav: 0 }); }
+      shake = Math.max(shake, 2 + 5 * R.coil);
+    }
     a.hideC = !!R.hidden;
-    a.cam = { x: v.x, y: v.y - 90, z: 1.3, speed: 6 };              // (on THEM - he comes flying in from off round them)
+    a.cam = a.coil ? { x: (f.x + v.x) / 2, y: (f.y + v.y) / 2 - 80, z: 1.3 + 0.35 * easeOut(a.coil), speed: 10 }   // (the wind-up: pushing in on the two of them)
+          : { x: v.x, y: v.y - 90, z: 1.3, speed: 6 };              // (on THEM - he comes flying in from off round them)
     while (a.ph === 'scene' && a.beat + 1 < RG_COMBO.B.length && RG_COMBO.B[a.beat + 1].t <= T) { a.beat++; rgBeat(f, a, RG_COMBO.B[a.beat], v, pw); }
     if (a.ph !== 'scene') return;                                   // (the final punch landed - it's over)
   } else a.hideC = false;
@@ -2569,8 +2633,40 @@ function rgFinish(f, a, v, pw, dir) {
   a.flare = { x: v.x, y: v.y - 55, t: 0, life: 0.5 };
   for (let q = 0; q < 3; q++) auraWaves.push({ x: v.x, y: v.y - 55, t: -q * 0.05, dur: 0.5, max: 160 + 100 * q, color: q === 1 ? '#ffffff' : RG.cyan });
   burst(v.x, v.y - 55, [RG.cyan, '#ffffff', RG.gold], 60, F > 0 ? 0 : Math.PI, 0.35, 1600, { grav: 0 });
-  shake = Math.max(shake, 40); camPunch = 1; hitstop = Math.max(hitstop, 0.14); sfx.clash(true);
+  for (let q = 0; q < 8; q++) a.streaks.push({ y: v.y - 55 + (q - 3.5) * 22, dir: F, t: -q * 0.012, life: 0.45, w: 8 + 10 * hash(q * 3.1) });   // (the air torn open behind them)
+  dust(v.x, a.gy, 24, 3);
+  a.imp = { x: v.x, y: v.y - 55, F, t: 0 };                          // the white-out + shockwaves (rgImpactFrame)
+  impactFrame = Math.max(impactFrame, RG_FIN.frame); impactAt = { x: v.x, y: v.y - 55, ang: F > 0 ? 0 : Math.PI, all: true, focus: true };   // the IMPACT FRAME
+  shake = Math.max(shake, 60); camPunch = 1; hitstop = Math.max(hitstop, RG_FIN.freeze); sfx.clash(true); sfx.hit(1); if (sfx.huge) sfx.huge();
   const h = f.rgSong; if (h) setTimeout(() => { if (f.rgSong === h) stopRgSong(f, 0.9); }, 500);   // (the hit rings out, then the music fades)
+}
+// THE FINAL PUNCH LANDS: while the hit freezes the world - the game's IMPACT FRAME, then a white-out with the two of them
+// burned into it; once it moves again - shockwave rings tearing outward
+function rgImpactFrame(f, a, vb) {
+  const I = a.imp, L = vb.l - 80, Tt = vb.t - 80, Wd = vb.r - vb.l + 160, Ht = vb.b - vb.t + 160, v = a.victim;
+  ctx.save();
+  if (I.t === 0 && hitstop > 0) {                                  // (the black IMPACT FRAME itself is the game's own - see rgFinish - then this:)
+    if (!I.h0) I.h0 = hitstop;
+    const k = clamp(1 - hitstop / I.h0, 0, 1);                       // a WHITE-OUT, the two of them burned into it in black
+    ctx.fillStyle = `rgba(255,255,255,${0.97 - 0.3 * k})`; ctx.fillRect(L, Tt, Wd, Ht);
+    drawFigure({ ...figureOf(f), noScythe: true }, { tint: '#0a0a14' });
+    if (v) drawFigure({ ...figureOf(v), noScythe: true }, { tint: '#0a0a14' });
+  } else if (I.t < 0.45) {
+    const k = I.t / 0.45;
+    if (I.t < 0.12) { ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - I.t / 0.12)})`; ctx.fillRect(L, Tt, Wd, Ht); }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let q = 0; q < 3; q++) {                                    // SHOCKWAVES
+      const kk = clamp(k * 1.4 - q * 0.15, 0, 1); if (kk <= 0 || kk >= 1) continue;
+      ctx.strokeStyle = q === 1 ? `rgba(255,255,255,${0.9 * (1 - kk)})` : `rgba(95,227,255,${0.8 * (1 - kk)})`;
+      ctx.lineWidth = 14 * (1 - kk) + 2; ctx.beginPath(); ctx.ellipse(I.x, I.y, 60 + 900 * easeOut(kk), (60 + 900 * easeOut(kk)) * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (let q = 0; q < 22; q++) {                                   // speed lines bursting out
+      const ang = q / 22 * Math.PI * 2 + hash(q) * 0.2, r0 = 80 + 700 * easeOut(k), r1 = r0 + 120 + 200 * hash(q * 3);
+      ctx.strokeStyle = `rgba(234,252,255,${0.6 * (1 - k)})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(I.x + Math.cos(ang) * r0, I.y + Math.sin(ang) * r0 * 0.7); ctx.lineTo(I.x + Math.cos(ang) * r1, I.y + Math.sin(ang) * r1 * 0.7); ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 // (drawn BEHIND the fighters) the mood of each shot: dimmed / flashing blue / pitch dark / smeared
 function drawReaperGodBack() {
@@ -2621,6 +2717,15 @@ function drawReaperGod() {
         }
       }
     }
+    if (a.ph === 'scene' && a.coil > 0) {                          // THE WIND-UP: the ki gathering in his fist
+      const B = onePunchBody(f, a.pose), r = 10 + 34 * a.coil + 4 * Math.sin(time * 60);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(B.hand.x, B.hand.y, 1, B.hand.x, B.hand.y, r); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.35, 'rgba(95,227,255,0.7)'); g.addColorStop(1, 'rgba(95,227,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(B.hand.x, B.hand.y, r, 0, Math.PI * 2); ctx.fill();
+      drawFigure({ ...figureOf(f), noScythe: true }, { tint: RG.cyan, alpha: 0.25 + 0.35 * a.coil, outline: 4 + 4 * a.coil });
+      ctx.restore();
+    }
+    if (a.imp && !sketch) rgImpactFrame(f, a, vb);
     ctx.save(); if (!sketch) ctx.globalCompositeOperation = 'lighter';
     for (const s of a.streaks) {                                   // LIGHT STREAKS
       if (s.t < 0) continue;
@@ -2710,10 +2815,35 @@ function drawReaperGodScreen(f) {
   } else if (S.screen === 'ink') {                                 // BLACK - the two of them as white ink, brush strokes slashing
     const i = S.ink, dir = i % 2 ? -F : F;
     c.fillStyle = '#000'; c.fillRect(-OX, -OY, SW, SH);
-    const cp = [RG_P.kick, RG_P.punch, RG_P.upper, RG_P.dash][i], vp = [RG_V.arch, RG_V.twist, RG_V.tumble, RG_V.recoil][i];
-    const sx = W / 2 + (Math.random() - 0.5) * 6, sy = H / 2 + 170;
-    rgFig({ ...vf, face: -dir, pose: vp }, sx + dir * 70, sy - (i === 2 ? 60 : 0), 3.2, { tint: '#ffffff' });
-    for (let q = 2; q >= 0; q--) rgFig({ ...cf, face: dir, pose: cp }, sx - dir * (90 + q * 50) + dir * 40 * easeOut(Math.min(1, k * 4)), sy, 3.0, { tint: '#ffffff', alpha: q ? 0.2 + 0.1 * (2 - q) : 1 });
+    // MOVING, ON THE HITS: every punch / kick in the clip that falls inside this card is a strike landing right on its sound -
+    // he winds up and SNAPS into it, they're jolted back (launched by the uppercuts), an ink splash bursts off the contact,
+    // the frame punches in - and his after-images trail every move
+    const T = a.T, H0 = RG_INK.hits(i, S.at), sx = W / 2, sy = H / 2 + 170;
+    const last = RG_INK.last(H0, T), since = last >= 0 ? T - H0[last] : 9;
+    const zoom = 1 + 0.06 * Math.max(0, 1 - since / 0.1);
+    c.save(); c.translate(sx, H / 2); c.scale(zoom, zoom); c.translate(-sx, -H / 2);
+    for (let q = 3; q >= 0; q--) {                                  // (q > 0: his after-images, a hair behind)
+      const st = RG_INK.at(i, H0, T - q * 0.028, dir, sx, sy);
+      if (q === 0) {
+        const jit = since < 0.06 ? (Math.random() - 0.5) * 10 : 0;
+        rgFig({ ...vf, face: -dir, pose: st.vp }, st.vx + jit, st.vy + jit * 0.5, 3.2, { tint: '#ffffff' });
+      }
+      rgFig({ ...cf, face: dir, pose: st.cp }, st.cx, st.cy, 3.0, { tint: q ? RG.cyan : '#ffffff', alpha: q ? 0.32 - q * 0.08 : 1 });
+    }
+    for (let j = 0; j <= last; j++) {                               // THE IMPACTS: an ink splash off every one
+      const u = (T - H0[j]) / 0.16; if (u < 0 || u > 1) continue;
+      const st = RG_INK.at(i, H0, H0[j], dir, sx, sy), px = st.vx - dir * 18, py = st.vy - 190, r = 30 + 150 * easeOut(u);
+      c.save(); c.globalAlpha = 1 - u; c.strokeStyle = '#ffffff'; c.lineWidth = 10 * (1 - u) + 2;
+      c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#ffffff';
+      for (let d = 0; d < 9; d++) {                                 // (spikes of ink, flung out the way the hit went)
+        const an = (dir > 0 ? 0 : Math.PI) + (hash(j * 7 + d + i * 13) - 0.5) * 2.4, r1 = r * 0.5, r2 = r * (1.1 + hash(d + j) * 0.9), w = 0.07;
+        c.beginPath(); c.moveTo(px + Math.cos(an - w) * r1, py + Math.sin(an - w) * r1); c.lineTo(px + Math.cos(an) * r2, py + Math.sin(an) * r2); c.lineTo(px + Math.cos(an + w) * r1, py + Math.sin(an + w) * r1); c.fill();
+      }
+      c.restore();
+    }
+    c.restore();
+    if (since < 0.045) { c.fillStyle = `rgba(255,255,255,${0.55 * (1 - since / 0.045)})`; c.fillRect(-OX, -OY, SW, SH); }   // (a white flash on each hit)
     c.fillStyle = '#ffffff';
     const angs = [[0.05, -0.12, 0.1], [-0.7, 0.6], [-0.55, -0.45, -0.6], [0.5, 0.42]][i];
     angs.forEach((an, s) => {

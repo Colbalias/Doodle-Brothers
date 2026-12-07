@@ -818,15 +818,15 @@ function playLeeSong(f) {
 function stopLeeSong(f) { if (f && f.leeSong) { try { f.leeSong.el.pause(); } catch (e) {} f.leeSong = null; } }
 function startLotusComeback(f) {
   f.lotusUsed = true;                                            // (once a match)
-  const sL = stageL(), sR = stageR(), x = clamp(f.x, sL + 200, sR - 200);
-  Object.assign(f, { x, y: STAGE.y, vx: 0, vy: 0, ground: true, onPlatform: null, respawnTimer: 0, shielding: false, invuln: 0 });
+  const x = clamp(f.x, BLAST.left + 160, BLAST.right - 160), y = clamp(f.y, BLAST.top + 160, STAGE.y);   // (LAST STAND: right where he went out - not back on the stage)
+  const onFloor = y >= STAGE.y - 4 && x >= stageL() && x <= stageR();
+  Object.assign(f, { x, y: onFloor ? STAGE.y : y, vx: 0, vy: 0, ground: onFloor, onPlatform: null, respawnTimer: 0, shielding: false, invuln: 0 });
   f.ultPower = 1;
-  // ...and with his weights OFF he's 8% faster for the rest of the match (his own stats, and the ones under a transformation)
+  // ...and powered up, he's 8% faster for the rest of the match (his own stats, and the ones under a transformation)
   for (const st of [f.stats, f.baseStats, f.formBase]) if (st) { st.runSpeed *= 1.08; st.airSpeed *= 1.08; st.jumpVel *= 1.04; st.doubleJumpVel *= 1.04; }
-  ultBanner = { t: 1.6, title: 'COMEBACK', name: 'PRIMARY LOTUS', color: '#ffe066', who: f };
-  impactFrame = 0.12; impactAt = { x, y: STAGE.y - 50, ang: 0, all: true, focus: true, invert: true };
-  shake = Math.max(shake, 14); sfx.huge();
-  startLeeLotus(f, true);
+  ultBanner = { t: 1.6, title: 'COMEBACK', name: 'LAST STAND', color: CG_CB.cyan, who: f };
+  shake = Math.max(shake, 10); sfx.hit(1);
+  startCgComeback(f);                                              // (it used to be PRIMARY LOTUS - see startLeeLotus)
 }
 function startLeeLotus(f, comeback = false) {
   f.vx = f.vy = 0; f.shielding = false; f.atkBuf = f.spcBuf = f.jumpBuf = f.grabBuf = 0;
@@ -855,6 +855,7 @@ function leeFoeFor(f, anyRange = false) {
   return best;
 }
 function stepLeeLotus(f, a, dt) {
+  if (a.cg) return stepCgComeback(f, a, dt);                    // (his comeback now: LAST STAND - see stepCgComeback)
   a.songT += dt / uiRealRate();
   // (offline: LOCKED to the song itself - so the slam lands on its hit even if the audio started a beat late. Online the
   //  match's own clock rules, so every computer agrees.)
@@ -1149,6 +1150,7 @@ function stepLeeLotus(f, a, dt) {
 }
 // (drawing - over the world: the letterbox, the speed lines, the flashes, the weights, the craters, the bandage, the dust)
 function drawLeeCut(f) {
+  if (f.action.cg) return drawCgCut(f);
   const a = f.action, C = LOTUS, T = leeClipT(a.songT || 0), Z = camZ(), now = performance.now() / 1000, sc = sctx, v = a.victim;
   sc.save();
   // the craters on the floor
@@ -1207,6 +1209,535 @@ function drawLeeCut(f) {
     sc.restore();
   }
   if (a.freeze && !liveCutDraw) { sc.fillStyle = '#000'; sc.fillRect(-OX, -OY, SW, 54 + OY); sc.fillRect(-OX, H - 54, SW, 54 + OY); }   // letterbox
+  sc.restore();
+}
+
+// ---------------- COLBY: COMEBACK - LAST STAND (the Combat Gods remake, 2:28 - 2:49) ----------------
+// Knocked out WITH A FULL METER (once a match) he never goes out: sounds/battle/colby-comeback.wav (2:28 - 2:49 of the
+// remake) plays and everything is timed to it, seconds in:
+//   0 - 1.2     he's down on the floor where he was knocked out... and gets back up
+//   1.2 - 2.85  he POWERS UP - a cyan flame of an aura roaring up round him (only him: they just watch)
+//   3.0         down into a sprinter's crouch... 3.44 he's GONE - straight at whoever knocked him out (no dodging it)
+//   3.6 - 5.05  THE FACE-OFF: right up close - fist against fist, eyes lit... the power between them BURSTS
+//   5.05 - 6.2  blown apart, they land - and run straight back in
+//   6.24 - 9.45 the brawl: fists meeting, his hits landing between them, a knee, a scramble in the air, a punch that
+//               drops them, a kick that throws them up
+//   9.78        they catch him in the air and spike him into the floor (it doesn't hurt him - it makes him angrier)
+//   10.2 - 12.1 a DOME OF DUST - a barrage inside it, hit after hit... a kick sends them out of it
+//   12.5 / 13.29 he tears through them as a streak of cyan light; 13.52 a kick in a WHITE-OUT throws them into the sky
+//   14.06       he's after them - 14.44 a SHOCKWAVE - 14.8 - 16.3 they fight inside a sphere of light: he wins every exchange
+//   16.32       a punch in a flash sends them flying... 17.4 a BEAM of cyan light comes down on them - he lands on them -
+//   17.85       and drives them into the ground: a PILLAR OF DUST. They're BURIED (PERFECT BLOCK it to stop it)
+//   19.4 - 21.2 out of the settling dust he walks, his eyes burning cyan... and the match starts again
+// (x: along the line between them, + = his side, from the middle of the fight; y: up off the floor)
+const CG_CB = { src: 'sounds/battle/colby-comeback.wav', vol: 1.0, len: 21.38, fade: 0.22, fin: 20.58, up: 0.75, stand: 1.15, aura: 1.2, auraEnd: 2.85,
+  crouch: 3.0, dash: 3.44, dashDur: 0.16, face: 3.6, burst: 5.05, slam: 17.85, walk: 19.4, cyan: '#5fe3ff', dust: '#c9a77c',
+  dmg: { hit: 0.45, big: 0.8, dome: 0.35, fill: 0.35, beam: 1.5, white: 2.5, orb: 0.3, punch: 3.5, slam: 6, fin: 9 } };
+const CG_P = (lean, bob, legA, legB, armA, armB) => pose({ lean, bob, legA, legB, armA, armB });
+const CG_POSE = {
+  lie:    CG_P(0, 0, [0.15, 0.1], [-0.15, 0.1], [2.7, 0.2], [-2.7, -0.2]),
+  kneel:  CG_P(0.6, -24, [1.1, 1.8], [-0.4, 1.9], [0.6, -0.3], [0.1, -0.2]),
+  stand:  CG_P(0.05, -3, [0.3, 0.2], [-0.3, 0.2], [0.3, -0.4], [-0.3, -0.4]),
+  charge: CG_P(-0.1, -12, [0.65, 0.5], [-0.65, 0.5], [0.45, -1.3], [-0.45, -1.3]),
+  crouch: CG_P(0.9, -26, [1.2, 2.0], [-0.9, 1.6], [-0.8, 0.4], [0.6, -0.6]),
+  run:    CG_P(0.95, -6, [1.3, 0.4], [-1.3, 0.2], [-1.2, 0.2], [-1.0, 0.3]),
+  push:   CG_P(0.55, -10, [1.0, 0.5], [-1.0, 0.3], [1.55, 0.15], [1.25, 0.5]),
+  jab:    CG_P(0.5, -6, [0.9, 0.4], [-0.8, 0.3], [1.6, 0], [-0.6, -0.8]),
+  cross:  CG_P(0.6, -8, [1.0, 0.5], [-0.9, 0.4], [-0.5, -0.6], [1.6, 0]),
+  guard:  CG_P(0.2, -10, [0.8, 0.6], [-0.7, 0.4], [1.1, -1.6], [0.7, -1.8]),
+  knee:   CG_P(0.1, -14, [1.9, 2.0], [-0.3, 0.3], [0.6, -1.4], [0.3, -1.3]),
+  kick:   CG_P(-0.35, -8, [1.7, 0.05], [-0.4, 0.4], [-0.8, -0.6], [1.2, -0.4]),
+  upkick: CG_P(-0.7, -6, [2.7, 0.05], [-0.3, 0.3], [-1.2, -0.4], [0.9, -0.6]),
+  coil:   CG_P(0.45, -20, [1.2, 1.5], [-1.0, 1.0], [-1.5, -1.6], [1.0, -1.5]),   // (the last punch, drawn right back)
+  fin:    CG_P(0.75, -12, [1.3, 0.5], [-1.4, 0.2], [1.65, 0], [-0.9, -0.5]),     // (...and thrown, all the way through)
+  stomp:  CG_P(0.05, -6, [0.15, 0.05], [-0.2, 0.9], [2.4, -0.4], [-2.2, -0.4]),
+  fly:    CG_P(1.15, -8, [-0.9, 0.4], [-1.3, 0.6], [1.75, 0], [-1.6, 0.2]),
+  stag:   CG_P(-0.45, -6, [0.6, 0.5], [-0.5, 0.25], [-0.7, 0.7], [0.9, 0.6]),
+  tumble: CG_P(-0.3, 0, [0.5, 0.6], [-0.4, 0.5], [-0.8, 0.5], [0.9, 0.4]),
+};
+// where they both are (see the timeline above): [t, x, y, ease] - ease: 'o' out, 'i' in, 'l' straight, (none) smooth
+const CG_C = [[3.6, 30, 0], [5.05, 30, 0], [5.2, 190, 110, 'o'], [5.42, 265, 0, 'i'], [5.95, 250, 0], [6.08, 26, 0, 'i'], [6.5, 24, 0], [6.87, 22, 0], [7.12, 24, 0],
+  [7.45, 20, 0], [7.6, 24, 0], [7.71, 18, 8], [7.98, 6, 95, 'o'], [8.13, -12, 115], [8.3, 10, 60], [8.41, 22, 20], [8.6, 70, 0, 'o'], [8.75, 24, 0, 'i'], [9.09, 20, 16],
+  [9.3, 15, 150, 'o'], [9.45, -12, 170], [9.62, -140, 130, 'l'], [9.78, -80, 90], [10.07, 30, 0, 'i'], [10.2, 30, 0], [12.0, -24, 0], [12.11, -36, 25],
+  [12.3, 40, 0], [12.46, 40, 0], [12.53, -440, 6, 'l'], [12.7, -400, 0], [12.86, -318, 60, 'o'], [13.12, -290, 0], [13.22, -300, 0], [13.3, -20, 6, 'l'], [13.42, -170, 0, 'o'],
+  [13.52, -180, 30], [13.8, -180, 0], [14.06, -185, 330, 'o'], [14.7, -150, 340], [16.25, -150, 335], [16.32, -160, 330], [16.5, -190, 320], [16.69, -260, 330, 'o'],
+  [17.0, -280, 340], [17.15, -300, 420], [17.4, -330, 520, 'o'], [17.61, -340, 402, 'i'], [17.85, -340, 100, 'i'], [17.9, -288, 0], [19.4, -288, 0], [20.15, -190, 0], [20.5, -190, 0], [20.57, -296, 0, 'l'], [99, -296, 0]];
+const CG_V = [[3.6, -30, 0], [5.05, -30, 0], [5.2, -190, 110, 'o'], [5.42, -265, 0, 'i'], [5.95, -250, 0], [6.08, -24, 0, 'i'], [6.5, -28, 0], [6.6, -48, 0, 'o'], [6.76, -28, 0],
+  [6.87, -26, 0], [7.12, -34, 0], [7.2, -28, 0], [7.45, -30, 0], [7.6, -46, 0, 'o'], [7.71, -26, 10], [7.98, -26, 120, 'o'], [8.13, 12, 125], [8.3, -20, 70], [8.41, -42, 40],
+  [8.6, -110, 0, 'o'], [8.75, -28, 0, 'i'], [9.09, -24, 20], [9.3, -25, 175, 'o'], [9.45, 10, 185], [9.62, 110, 140, 'l'], [9.78, 40, 100], [10.07, -30, 20], [10.2, -50, 0],
+  [12.0, -55, 0], [12.11, -70, 30], [12.3, -260, 60, 'o'], [12.46, -300, 0, 'i'], [12.53, -300, 0], [12.6, -320, 40, 'o'], [12.75, -300, 0, 'i'], [12.86, -300, 0], [13.12, -260, 30],
+  [13.22, -210, 0, 'i'], [13.42, -200, 0], [13.52, -200, 10], [13.9, -200, 340, 'o'], [14.7, -200, 345], [16.25, -195, 335], [16.32, -200, 330], [16.69, -300, 330, 'o'],
+  [17.0, -330, 345, 'o'], [17.4, -340, 335], [17.61, -340, 300], [17.85, -340, 0, 'i'], [99, -340, 0]];
+// what he's doing between the blows (ON a blow he's always mid-strike - see the strike cycle in stepCgComeback)
+const CG_CPOSE = [[3.6, 'push'], [5.05, 'fly'], [5.42, 'crouch'], [5.75, 'guard'], [5.95, 'run'], [6.2, 'guard'], [7.9, 'tumble'], [8.3, 'guard'], [8.6, 'crouch'],
+  [8.75, 'guard'], [9.3, 'fly'], [9.4, 'jab'], [9.55, 'fly'], [9.78, 'tumble'], [10.07, 'lie'], [10.18, 'crouch'], [10.2, 'dome'], [12.05, 'kick'], [12.25, 'run'], [12.44, 'fly'], [12.6, 'crouch'],
+  [12.8, 'stomp'], [13.0, 'cross'], [13.15, 'crouch'], [13.22, 'fly'], [13.35, 'crouch'], [13.47, 'upkick'], [13.75, 'crouch'], [13.95, 'fly'], [14.7, 'orb'], [16.27, 'cross'],
+  [16.5, 'fly'], [16.62, 'kick'], [16.85, 'fly'], [17.5, 'stomp'], [17.88, 'kneel'], [18.6, 'stand'], [19.4, 'walk'], [20.15, 'coil'], [20.5, 'run'], [20.555, 'fin'], [21.15, 'stand']];
+// every hit in the song (found off the audio: [time, how hard]) - he lands one on EVERY one of them
+const CG_ON = [[6.02, 0.37], [6.08, 0.71], [6.26, 0.66], [6.34, 0.55], [6.39, 0.68], [6.50, 0.99], [6.65, 0.30], [6.71, 0.51], [6.76, 0.79], [6.87, 0.91], [6.91, 0.33], [7.01, 0.53], [7.12, 0.61], [7.22, 0.33], [7.27, 0.39], [7.31, 0.34], [7.45, 0.50], [7.49, 0.36], [7.55, 0.35], [7.62, 0.29], [7.71, 0.37], [7.84, 0.33], [8.00, 0.27], [8.13, 0.29], [8.28, 0.31], [8.41, 0.61], [8.67, 0.38], [8.79, 0.43], [8.96, 0.45], [9.06, 0.30], [9.12, 0.29], [9.25, 0.39], [9.32, 0.40], [9.37, 0.39], [9.47, 0.35], [9.66, 0.32], [9.74, 0.37], [9.79, 0.31], [9.85, 0.32], [10.05, 0.43], [10.29, 0.34], [10.36, 0.28], [10.45, 0.42], [10.56, 0.34], [10.74, 0.32], [10.79, 0.80], [10.97, 0.43], [11.04, 0.48], [11.10, 0.66], [11.28, 0.75], [11.37, 0.27], [11.49, 1.00], [11.59, 0.48], [11.70, 0.80], [11.78, 0.53], [11.82, 0.39], [11.87, 0.98], [11.95, 0.49], [12.12, 0.44], [12.22, 0.33], [12.28, 0.28], [12.45, 0.33], [12.50, 0.32], [12.77, 0.32], [12.83, 0.63], [12.92, 0.39], [13.20, 0.30], [13.29, 0.47], [13.53, 0.47], [13.58, 0.39], [13.79, 0.45], [13.89, 0.28], [13.97, 0.28], [14.08, 0.29], [14.18, 0.33], [14.33, 0.39], [14.45, 0.38], [14.62, 0.27], [14.98, 0.29], [15.04, 0.26], [15.08, 0.26], [15.23, 0.35], [15.30, 0.44], [15.37, 0.49], [15.42, 0.38], [15.48, 0.33], [15.59, 0.41], [15.63, 0.33], [15.67, 0.32], [15.71, 0.56], [15.76, 0.28], [15.81, 0.42], [15.87, 0.38], [15.91, 0.38], [15.99, 0.60], [16.03, 0.43], [16.09, 0.35], [16.13, 0.57], [16.17, 0.49], [16.25, 0.45], [16.33, 0.40], [16.53, 0.37], [16.60, 0.32], [16.65, 0.26], [16.70, 0.74], [16.74, 0.45], [17.04, 0.61], [17.16, 0.41], [17.41, 0.32], [17.57, 0.34], [17.62, 0.45], [17.83, 0.25]];
+// the set pieces - and his TIME SLOW: a BRAWL till 16s, then they barely move and it's all him till the slam
+const CG_TS = { on: 15.99, off: 17.85, color: '#b39dff' };
+const CG_TSW = [[10.1, 12.0], [15.99, 17.85]];                   // (his TIME SLOWS - when they're on)
+const cgTs = T => CG_TSW.find(w => T >= w[0] && T < w[1]);
+const CG_SET = [[5.05, 'burst'], [9.78, 'spiked'], [10.07, 'floored'], [10.1, 'tstop'], [12.0, 'tres'], [12.12, 'big'], [12.5, 'beam'], [12.83, 'big'], [13.29, 'beam'], [13.53, 'white'], [14.08, 'big'],
+  [14.45, 'ring'], [15.99, 'tstop'], [16.33, 'punch'], [16.7, 'big'], [17.04, 'big'], [17.41, 'vbeam'], [17.85, 'slam']];
+const CG_HITS = (() => {
+  const L = CG_SET.slice(); let n = 0, c = 0;
+  const ctr = k => (c++ % 3 === 2 ? 'counter' : k);                              // (a BRAWL: every third beat it's THEM landing one on him)
+  let e = 0; const even = k => (e++ % 2 ? 'counter' : k);                         // (14-16s: blow for blow - every other beat is theirs)
+  for (const [t, s] of CG_ON) {
+    if (CG_SET.some(([u]) => Math.abs(u - t) < 0.04)) continue;
+    let k = null;
+    if (t >= 6.0 && t < 9.45) k = s >= 0.6 ? (n++ % 2 ? 'clash' : 'big') : ctr('hit');
+    else if (t >= 9.5 && t < 10.2) k = 'counter';                                  // (their moment: the kick that spikes him down)
+    else if (t >= 10.2 && t < 12.0) k = s >= 0.6 ? 'big' : 'dome';                // (time slowed: all him)
+    else if (t >= 14.75 && t < CG_TS.on) k = even('orb');
+    else if (t >= CG_TS.on && t < 16.3) k = 'orb';
+    else if (t >= 12.0 && t < 17.85) k = t >= 14.0 && t < CG_TS.on ? even('fill') : t < CG_TS.on ? ctr('fill') : 'fill';    // (time running again: they fight back)                                  // (lands if he's on them right then)
+    if (k) L.push([t, k]);
+  }
+  return L.sort((a, b) => a[0] - b[0]);
+})();
+const CG_CTR = CG_HITS.filter(h => h[1] === 'counter').map(h => h[0]);   // (when THEY swing)
+function cgTrack(K, T) {
+  if (T <= K[0][0]) return { x: K[0][1], y: K[0][2] };
+  for (let i = 0; i + 1 < K.length; i++) if (T < K[i + 1][0]) {
+    const a = K[i], b = K[i + 1], u = (T - a[0]) / (b[0] - a[0]), e = b[3], m = e === 'l' ? u : e === 'o' ? easeOut(u) : e === 'i' ? u * u : u * u * (3 - 2 * u);
+    return { x: lerp(a[1], b[1], m), y: lerp(a[2], b[2], m) };
+  }
+  const z = K[K.length - 1]; return { x: z[1], y: z[2] };
+}
+const cgStep = (L, T) => { let p = L[0][1]; for (const [t, v] of L) if (T >= t) p = v; return p; };
+// his LIGHTNING: wherever he's been, crackling blue lines hang in the air a moment - he moves faster than his own lightning
+function cgBolt(a, f, T) {
+  const B = a.bolts || (a.bolts = []), p = { x: f.x, y: f.y - 50 }, L = a.boltLast;
+  if (!L) { a.boltLast = { ...p, t: T }; return; }
+  const d = Math.hypot(p.x - L.x, p.y - L.y);
+  if (d > 14 && T - L.t < 0.25) B.push({ x0: L.x, y0: L.y, x1: p.x, y1: p.y, t0: T, seed: Math.random() * 1000, big: d > 60 });
+  else if (a.strike && T - a.strike.t < 0.02 && !B.some(b => b.t0 === T)) B.push({ x0: p.x, y0: p.y, x1: p.x + (Math.random() - 0.5) * 90, y1: p.y + (Math.random() - 0.5) * 90, t0: T, seed: Math.random() * 1000 });
+  if (d > 14 || T - L.t >= 0.25) a.boltLast = { ...p, t: T };
+  while (B.length && T - B[0].t0 > 0.45) B.shift();
+  if (B.length > 220) B.splice(0, B.length - 220);
+}
+function drawCgBolts(a, T) {
+  const B = a.bolts; if (!B || !B.length) return;
+  const sc = sctx, Z = camZ(), fl = Math.floor(T * 30);                 // (the bolts flicker - a new shape 30 times a second)
+  sc.save(); sc.globalCompositeOperation = 'lighter'; sc.lineCap = 'round'; sc.lineJoin = 'round';
+  for (const b of B) {
+    const age = T - b.t0, k = 1 - age / 0.45; if (k <= 0) continue;
+    const p0 = toScreen(b.x0, b.y0), p1 = toScreen(b.x1, b.y1), len = Math.hypot(p1.x - p0.x, p1.y - p0.y), n = Math.max(2, Math.min(9, Math.round(len / (14 * Z)))), nx = -(p1.y - p0.y) / (len || 1), ny = (p1.x - p0.x) / (len || 1);
+    const pts = [p0]; for (let i = 1; i < n; i++) { const u = i / n, o = (hash(b.seed + i * 7.3 + fl) - 0.5) * 26 * Z; pts.push({ x: lerp(p0.x, p1.x, u) + nx * o, y: lerp(p0.y, p1.y, u) + ny * o }); } pts.push(p1);
+    if (hash(b.seed + fl * 1.7) < 0.18 * (1 - k)) continue;              // (it sputters out)
+    for (const [w, col] of [[7 * Z, `rgba(60,150,255,${0.35 * k})`], [3.2 * Z, `rgba(95,227,255,${0.85 * k})`], [1.2 * Z, `rgba(240,252,255,${k})`]]) {
+      sc.strokeStyle = col; sc.lineWidth = Math.max(0.8, w); sc.beginPath(); sc.moveTo(pts[0].x, pts[0].y); for (const q of pts) sc.lineTo(q.x, q.y); sc.stroke();
+    }
+    if (hash(b.seed * 3.1 + fl) < 0.5) {                                 // a fork off it
+      const q = pts[1 + Math.floor(hash(b.seed + fl) * (pts.length - 2))], an = hash(b.seed * 5 + fl) * Math.PI * 2, r = (12 + 22 * hash(b.seed + fl * 3)) * Z;
+      sc.strokeStyle = `rgba(150,235,255,${0.8 * k})`; sc.lineWidth = Math.max(0.8, 1.6 * Z); sc.beginPath(); sc.moveTo(q.x, q.y);
+      sc.lineTo(q.x + Math.cos(an) * r * 0.5 + (hash(fl + b.seed) - 0.5) * 8 * Z, q.y + Math.sin(an) * r * 0.5); sc.lineTo(q.x + Math.cos(an) * r, q.y + Math.sin(an) * r); sc.stroke();
+    }
+  }
+  sc.restore();
+}
+// his TIME SLOW: the world drained to grey-violet, a great clock stopped over it all, a clock round THEM - and only he's in colour
+function drawCgTimeSlow(f, a, T, redraw, full, w) {
+  const sc = sctx, Z = camZ(), v = a.victim, k = clamp((T - w[0]) / 0.12, 0, 1) * clamp((w[1] + 0.15 - T) / 0.15, 0, 1), el = T - w[0];
+  sc.globalCompositeOperation = 'saturation'; sc.fillStyle = `rgba(128,128,128,${0.92 * k})`; sc.fillRect(-OX, -OY, SW, SH);
+  sc.globalCompositeOperation = 'source-over'; full(`rgba(70,40,140,${0.24 * k})`);
+  const vg = sc.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(20,10,45,${0.6 * k})`);
+  sc.fillStyle = vg; sc.fillRect(-OX, -OY, SW, SH);
+  // the great clock, stopped
+  const R = H * 0.4, cx = W / 2, cy = H / 2;
+  sc.strokeStyle = `rgba(205,190,255,${0.24 * k})`; sc.lineWidth = 6; sc.beginPath(); sc.arc(cx, cy, R, 0, Math.PI * 2); sc.stroke();
+  sc.lineWidth = 2; sc.beginPath(); sc.arc(cx, cy, R * 0.92, 0, Math.PI * 2); sc.stroke();
+  for (let i = 0; i < 60; i++) { const an = i / 60 * Math.PI * 2, bg = i % 5 === 0, r0 = R * (bg ? 0.8 : 0.86); sc.lineWidth = bg ? 5 : 2; sc.beginPath(); sc.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0); sc.lineTo(cx + Math.cos(an) * R * 0.92, cy + Math.sin(an) * R * 0.92); sc.stroke(); }
+  const tick = Math.floor(el / 1.6), shud = (el % 1.6) < 0.06 ? 0.03 * Math.sin(el * 200) : 0;   // (the second hand: one tick in all that time)
+  for (const [an, len, w] of [[-Math.PI / 2 + 0.95, 0.5, 9], [-Math.PI / 2 + 2.62, 0.72, 5], [-Math.PI / 2 + 4.1 + tick * Math.PI / 30 + shud, 0.82, 2]]) {
+    sc.strokeStyle = `rgba(225,215,255,${0.3 * k})`; sc.lineWidth = w; sc.beginPath(); sc.moveTo(cx, cy); sc.lineTo(cx + Math.cos(an) * R * len, cy + Math.sin(an) * R * len); sc.stroke();
+  }
+  sc.fillStyle = `rgba(225,215,255,${0.3 * k})`; sc.beginPath(); sc.arc(cx, cy, 8, 0, Math.PI * 2); sc.fill();
+  // dust hanging dead still in the air
+  for (let i = 0; i < 46; i++) { sc.fillStyle = `rgba(220,210,255,${(0.25 + 0.2 * hash(i * 9.1)) * k})`; sc.fillRect(hash(i * 1.37) * W, hash(i * 2.71) * H, 2 + 2 * hash(i), 2 + 2 * hash(i)); }
+  // a clock round them - its hand crawling
+  if (v) {
+    const p = toScreen(v.x, v.y - 50), r = 62 * Z * ((v.look && v.look.scale) || 1);
+    sc.strokeStyle = `rgba(179,157,255,${0.9 * k})`; sc.lineWidth = 3; sc.beginPath(); sc.arc(p.x, p.y, r, 0, Math.PI * 2); sc.stroke();
+    for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2; sc.beginPath(); sc.moveTo(p.x + Math.cos(an) * (r - 7), p.y + Math.sin(an) * (r - 7)); sc.lineTo(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r); sc.stroke(); }
+    const ha = -Math.PI / 2 + el * 0.08; sc.strokeStyle = `rgba(255,255,255,${k})`; sc.lineWidth = 4; sc.beginPath(); sc.moveTo(p.x, p.y); sc.lineTo(p.x + Math.cos(ha) * (r - 12), p.y + Math.sin(ha) * (r - 12)); sc.stroke();
+  }
+  // him, in full colour, with a cyan edge
+  redraw(f, {}); sc.globalCompositeOperation = 'lighter'; redraw(f, { tint: '#5fe3ff', alpha: 0.3 * k, outline: 4 }); sc.globalCompositeOperation = 'source-over';
+}
+function startCgComeback(f) {
+  f.vx = f.vy = 0; f.shielding = false; f.atkBuf = f.spcBuf = f.jumpBuf = f.grabBuf = 0;
+  f.action = { type: 'leeUlt', cg: true, t: 0, songT: 0, freeze: true, comeback: true, ev: new Set(), fx: [], weights: [], craters: [], x0: f.x, y0: f.y, gy: STAGE.y,
+               air: !f.ground, cam: { x: f.x, y: f.y - 40, z: 1.5, speed: 4 } };
+  stopLeeSong(f);
+  if (soundOn) { try { const el = new Audio(CG_CB.src); el.preload = 'auto'; el.volume = clamp(CG_CB.vol * settings.master * settings.music * 1.6, 0, 1); el.play().catch(() => {}); f.leeSong = { el, at: performance.now() }; } catch (e) {} }
+}
+function stepCgComeback(f, a, dt) {
+  a.songT += dt / uiRealRate();
+  if (f.leeSong && f.leeSong.el && !f.leeSong.el.paused && !netActive()) { const ct = f.leeSong.el.currentTime; if (ct > 0.05 && Math.abs(ct - a.songT) < 0.6) a.songT = ct; }
+  const C = CG_CB, T = a.songT, ev = k => (a.ev.has(k) ? false : (a.ev.add(k), true)), pw = (f.ultPower || 1) * powerOf(f), gy = a.gy;
+  const S = (f.look && f.look.scale) || 1, LIE_Y = (LEG_UP + LEG_LOW - 4) * S;
+  f.vx = f.vy = 0;
+  // ================= BEFORE HE REACHES THEM =================
+  if (!a.victim) {
+    f.x = a.x0; f.y = a.air ? a.y0 + Math.sin(T * 2.4) * 4 : gy; f.ground = !a.air;   // (hanging there in the air, if that's where he went out)
+    if (T < C.up) { if (a.air) a.pose = { ...CG_POSE.tumble, spin: -f.face * 0.5 * (1 - T / C.up) }; else { a.pose = { ...CG_POSE.lie, spin: -f.face * Math.PI / 2 }; f.y = gy + LIE_Y; } a.cam = { x: f.x, y: f.y - 30, z: 2.1, speed: 3 }; }
+    else if (T < C.stand) { a.pose = lerpPose(CG_POSE.kneel, CG_POSE.stand, clamp((T - C.up - 0.2) / 0.2, 0, 1)); a.cam = { x: f.x, y: f.y - 50, z: 2.0, speed: 3 }; }
+    else if (T < C.crouch) {                                         // POWERING UP: the cyan flame (see drawCgCut) - only him
+      const k = clamp((T - C.aura) / (C.auraEnd - C.aura), 0, 1);
+      a.pose = T < C.aura ? CG_POSE.stand : CG_POSE.charge;
+      if (T >= C.aura && ev('aura')) { sfx.beam(0.6); shake = Math.max(shake, 12); burst(f.x, f.y - 50, ['#ffffff', C.cyan], 30, 0, Math.PI, 700, { grav: 0 }); auraWaves.push({ x: f.x, y: f.y - 50, t: 0, dur: 0.4, max: 200, color: C.cyan }); }
+      if (T >= C.aura && T < C.auraEnd) {
+        shake = Math.max(shake, 3 + 3 * k);
+        if (Math.random() < dt * 50) particles.push({ x: f.x + (Math.random() - 0.5) * 70, y: f.y - Math.random() * 30, vx: 0, vy: -300 - Math.random() * 400, life: 0.45, max: 0.45, size: 2.5, color: Math.random() < 0.5 ? '#ffffff' : C.cyan, type: 'bit', grav: 0 });
+        if (!a.air && Math.random() < dt * 8) dust(f.x + (Math.random() - 0.5) * 120, gy, 2, 1.5);
+      }
+      const foe = comebackFoe(f) || leeFoeFor(f, true); if (foe) f.face = Math.sign(foe.x - f.x) || f.face;
+      a.cam = { x: f.x, y: f.y - 80, z: 1.75 - 0.25 * k, speed: 3 };
+    } else if (T < C.dash) {                                         // down into the crouch
+      a.pose = lerpPose(CG_POSE.charge, CG_POSE.crouch, clamp((T - C.crouch) / 0.12, 0, 1));
+      const foe = comebackFoe(f) || leeFoeFor(f, true); if (foe) f.face = Math.sign(foe.x - f.x) || f.face;
+      a.cam = { x: f.x + f.face * 60, y: f.y - 50, z: 1.8, speed: 4 };
+    } else {                                                         // THE DASH - straight at them
+      if (!a.dashFrom) {
+        a.dashFrom = { x: f.x }; a.target = leeFoeFor(f, true);
+        ghosts.push({ fig: figureOf(f), life: 0.3, max: 0.3, color: '#ffffff' }); burst(f.x, f.y - 50, ['#ffffff', C.cyan], 20, 0, Math.PI, 600, { grav: 0 });
+        sfx.whoosh(true); if (!a.air) dust(f.x, gy, 16, 2);
+      }
+      const tg = a.target;
+      if (!tg || !fighters.includes(tg) || tg.respawnTimer > 0) { stopLeeSong(f); f.action = { type: 'land', t: 0, dur: 0.3 }; return; }
+      const u = clamp((T - C.dash) / C.dashDur, 0, 1), dir = Math.sign(tg.x - a.dashFrom.x) || f.face;
+      f.x = lerp(a.dashFrom.x, tg.x - dir * 84, u); f.y = lerp(a.y0 + (a.air ? 0 : 0), gy, u * u); if (!a.air) f.y = gy; f.face = dir; a.pose = a.air ? CG_POSE.fly : CG_POSE.run;
+      if (Math.random() < dt * 90) ghosts.push({ fig: figureOf(f), life: 0.16, max: 0.16, color: C.cyan });
+      a.cam = { x: f.x, y: f.y - 60, z: 1.1, speed: 12 };
+      if (u >= 1) {                                                  // CAUGHT - the rest plays out
+        a.victim = tg; tg.shielding = false; tg.vx = tg.vy = 0; tg.action = { type: 'leeVictim', t: 0, by: f };
+        const sL = stageL(), sR = stageR(), m = 470;
+        a.cx = sR - sL > 2 * m ? clamp((f.x + tg.x) / 2, sL + m, sR - m) : (sL + sR) / 2;
+        a.side = -dir;                                               // (his side of the fight)
+        sfx.hit(1); shake = Math.max(shake, 14);
+      }
+    }
+    return;
+  }
+  // ================= THE FIGHT =================
+  const v = a.victim, sd = a.side, cx = a.cx;
+  if (!fighters.includes(v) || v.respawnTimer > 0) { stopLeeSong(f); f.action = { type: 'land', t: 0, dur: 0.3 }; return; }
+  if (!v.action || v.action.type !== 'leeVictim') v.action = { type: 'leeVictim', t: 0, by: f, buryY: v.action && v.action.buryY };
+  const X = x => cx + sd * x, put = (g, x, y) => { g.x = x; g.y = y; g.vx = g.vy = 0; g.ground = y >= gy - 1; g.onPlatform = null; };
+  let pc = cgTrack(CG_C, T), pv = cgTrack(CG_V, T);
+  const st = a.strike || { t: -9, i: 0 }, sk = clamp(1 - (T - st.t) / 0.09, 0, 1), tsw = cgTs(T), ts = !!tsw;
+  // inside the DOME and the SPHERE: they're slowed to nothing, and he's all round them at once - every beat from a new side
+  const ct = a.ctr || { t: -9, i: 0 }, ck = clamp(1 - (T - ct.t) / 0.09, 0, 1), bi = st.i + ct.i;
+  if (T >= 10.2 && T < 12.0) { pv = ts ? { x: -50 + Math.sin(T * 1.3) * 3, y: 0 } : { x: -50 + Math.sin(T * 7) * 12, y: Math.max(0, Math.sin(T * 9 + 2) * 26) }; const s2 = bi % 2 ? 1 : -1; pc = { x: pv.x + s2 * 42, y: hash(bi * 3.1) < 0.35 ? 30 + 40 * hash(bi) : 0 }; }
+  if (T >= 14.7 && T < 16.27) { pv = { x: -175 + Math.sin(T * (ts ? 1.3 : 6)) * (ts ? 4 : 14), y: 335 + (ts ? 0 : Math.sin(T * 5) * 12) }; const an = hash(bi * 2.7) * Math.PI * 2; pc = { x: pv.x + Math.cos(an) * 40, y: pv.y + Math.sin(an) * 34 }; }
+  const brawl = T >= 6.0 && !ts && T < CG_TS.off, nc = brawl ? CG_CTR.find(t => t > T - 0.14) : undefined, ncI = CG_CTR.indexOf(nc);
+  if (nc !== undefined && T >= nc - 0.1) { const tw2 = Math.sign(pc.x - pv.x) || 1, u = T < nc ? -(nc - T) / 0.1 : 1 - (T - nc) / 0.14; pv.x += tw2 * (u < 0 ? 6 * u : 14 * u); }   // (THEM: drawing back... and lunging into it)
+  if (brawl) { pv.x += Math.sin(T * 9) * 4; pv.y += pv.y > 40 ? Math.sin(T * 7) * 6 : 0; }   // (never still - on their toes)
+  const tw = Math.sign(pv.x - pc.x) || -1; pc.x += tw * 9 * sk - tw * 8 * ck; pv.x += tw * (ts ? 3 : 7) * sk - tw * 9 * ck;   // (each blow: he snaps in, they rock back)
+  if (T >= 6.0 && T < 9.45 && Math.abs(pc.x - pv.x) < 60) { const m = (pc.x + pv.x) / 2, sg = Math.sign(pc.x - pv.x) || 1; pc.x = m + sg * 30; pv.x = m - sg * 30; }   // (in range of each other - not on top of each other)
+  const lastHit = st.t;
+  // HIM
+  let cp = cgStep(CG_CPOSE, T);
+  if (cp === 'dome') cp = 'run'; else if (cp === 'orb') cp = 'fly';
+  if (ck > 0 && ck >= sk && T >= 6.0) cp = pc.y > 40 ? 'tumble' : 'stag';                // (rocked by one of theirs)
+  else if (sk > 0 && T >= 6.0 && T < CG_TS.off) { const air = pc.y > 40; cp = (air ? ['kick', 'cross', 'upkick', 'jab', 'knee'] : ['jab', 'cross', 'jab', 'kick', 'cross', 'knee'])[st.i % (air ? 5 : 6)]; }
+  const walking = cp === 'walk' && T < 20.15;
+  if (walking) { const w = Math.sin(T * 9); a.pose = CG_P(0.08, -3, [0.45 * w, 0.25], [-0.45 * w, 0.25], [-0.3 * w, -0.3], [0.3 * w, -0.3]); }
+  else if (cp === 'lie') a.pose = { ...CG_POSE.lie, spin: sd * Math.PI / 2 };
+  else a.pose = CG_POSE[cp] || CG_POSE.guard;
+  put(f, X(pc.x), gy - pc.y + (cp === 'lie' ? LIE_Y : 0));
+  f.face = walking ? sd : (Math.sign(v.x - f.x) || -sd);
+  if (cp === 'coil') { const k = clamp((T - 20.15) / 0.35, 0, 1); f.x += (Math.random() - 0.5) * 4 * k; shake = Math.max(shake, 2 + 5 * k); }   // (shaking with it)
+  // THEM
+  const buried = v.action.buryY !== undefined && T < C.fin;
+  if (T >= C.fin && !a.parried) {                                    // THE LAST ONE: out of the crater, all the way to the edge of the stage
+    if (!a.finTo) { const dir = -sd; a.finFrom = v.x; a.finDir = dir; a.finTo = dir > 0 ? stageR() - 50 : stageL() + 50; if ((a.finTo - v.x) * dir < 60) a.finTo = v.x + dir * 60; }
+    const u = clamp((T - C.fin) / 0.42, 0, 1), fly = Math.min(1, u / 0.7);
+    put(v, lerp(a.finFrom, a.finTo, u < 0.7 ? 0.88 * easeOut(fly) : 0.88 + 0.12 * easeOut((u - 0.7) / 0.3)), gy - Math.sin(fly * Math.PI) * 45);   // (a line through the air - then a skid along the floor)
+    if (u < 1 && (a.finGhost = (a.finGhost || 0) - 1) <= 0) { a.finGhost = 2; ghosts.push({ fig: figureOf(v), life: 0.25, max: 0.25, color: '#ffffff' }); }
+    if (u >= 0.7 && ev('finLand')) { dust(v.x, gy, 40, 4); shake = Math.max(shake, 26); sfx.slam(); burst(v.x, gy - 8, ['#8a7d6a', C.dust], 26, -Math.PI / 2, 1.2, 700, { grav: 1200 }); }
+    if (u >= 0.7 && u < 1) dust(v.x, gy, 3, 2);
+  } else put(v, X(pv.x), buried ? v.action.buryY + FK.bury.sink : gy - pv.y + (T >= C.slam && T - C.slam < 1.05 && !a.parried ? LIE_Y : 0));
+  v.face = Math.sign(f.x - v.x) || sd;
+  let vp = T < C.burst ? CG_POSE.push : pv.y > 40 ? CG_POSE.tumble : T - lastHit < 0.16 ? CG_POSE.stag : CG_POSE.guard;
+  for (const [t, k] of CG_HITS) if (k === 'clash' && T >= t - 0.08 && T < t + 0.1) vp = CG_POSE.jab;
+  if (brawl) {                                                       // IN THE BRAWL they fight: a guard on their toes, a wind-up, the blow - and a flinch when he lands one
+    const b = Math.sin(T * 16), w = Math.sin(T * 11), air = pv.y > 40;
+    vp = CG_P(air ? 0.2 : 0.25, -10 + 3 * b, [air ? 1.0 : 0.8 + 0.1 * b, air ? 1.2 : 0.6], [air ? -0.6 : -0.7, air ? 0.9 : 0.4], [1.1 + 0.25 * w, -1.6], [0.7 - 0.25 * w, -1.8]);
+    if (nc !== undefined && T >= nc - 0.1) vp = T < nc ? lerpPose(vp, CG_POSE.coil, clamp((T - nc + 0.1) / 0.1, 0, 1)) : CG_POSE[(air ? ['kick', 'cross', 'knee'] : ['jab', 'cross', 'kick'])[ncI % 3]];
+    else if (sk > 0) vp = lerpPose(vp, air ? CG_POSE.tumble : CG_POSE.stag, sk);
+    for (const [t, k] of CG_HITS) if (k === 'clash' && T >= t - 0.08 && T < t + 0.1) vp = CG_POSE.jab;
+  }
+  if (T >= 9.7 && T < 9.85) vp = CG_POSE.kick;                       // (the kick that spikes him)
+  if (ts) {                                                          // SLOWED: they barely move - drifting into the blows like it's underwater
+    if (a.tsW !== tsw[0]) { a.tsW = tsw[0]; a.tsPose = v.action.pose || CG_POSE.guard; }
+    vp = lerpPose(a.tsPose, pv.y > 40 ? CG_POSE.tumble : CG_POSE.stag, clamp((T - tsw[0]) / 6, 0, 1) * 0.8 + 0.15 * sk);
+  }
+  if (T >= C.fin && !a.parried) vp = T - C.fin < 0.3 ? { ...CG_POSE.tumble, spin: a.finDir * Math.min(1, (T - C.fin) / 0.3) * Math.PI * 2 } : T - C.fin < 0.6 ? { ...CG_POSE.lie, spin: -a.finDir * Math.PI / 2 } : CG_POSE.kneel;
+  else if (buried) vp = a.parried ? CG_POSE.stand : CG_P(-0.15, 0, [0.1, 0.1], [-0.1, 0.1], [1.5 + 0.12 * Math.sin(T * 14), 0.7], [-1.5 - 0.12 * Math.sin(T * 12), -0.7]);
+  else if (T >= C.slam && !a.parried) { const u = T - C.slam; vp = u < 1.05 ? { ...CG_POSE.lie, spin: sd * Math.PI / 2 } : u < 1.6 ? lerpPose(CG_POSE.kneel, CG_POSE.stag, clamp((u - 1.05) / 0.5, 0, 1)) : CG_P(-0.2, -4, [0.5, 0.4], [-0.4, 0.3], [0.9, -0.9 + 0.1 * Math.sin(T * 5)], [0.5, -1.1]); }   // (flattened - up, groggy - hands half up)
+  else if (T >= C.slam) vp = CG_POSE.stand;
+  v.action.pose = vp;
+  // the after-images whenever he's moving fast
+  const spd = Math.hypot(f.x - (a.lx ?? f.x), f.y - (a.ly ?? f.y)) / Math.max(dt, 1e-4); a.lx = f.x; a.ly = f.y;
+  if (spd > 900 && (a.ghostT = (a.ghostT || 0) - dt) <= 0) { a.ghostT = 0.018; ghosts.push({ fig: figureOf(f), life: 0.2, max: 0.2, color: C.cyan }); }
+  cgBolt(a, f, T);
+  // THE BEATS
+  const fxAt = (kind, x, y) => a.fx.push({ kind, x, y, t0: T });
+  const hitV = (dmg, big) => {
+    v.damage += dmg * pw; if (v.minion && v.owner && v.owner.respawnTimer <= 0) v.owner.damage += dmg * pw * cloneLink(v.owner);
+    v.hitFlash = 0.12; hitstop = Math.max(hitstop, big ? 0.035 : 0.01); shake = Math.max(shake, big ? 20 : 9); sfx.hit(big ? 0.8 : 0.4);
+    burst(v.x, v.y - 55, ['#ffffff', C.cyan], big ? 22 : 10, v.x > f.x ? 0 : Math.PI, 0.9, big ? 800 : 550, { grav: 0 });
+    particles.push({ x: v.x, y: v.y - 55, vx: 0, vy: 0, life: 0.1, max: 0.1, r: big ? 30 : 18, type: 'impact' });
+    if (big && T >= 12) { impactFrame = Math.max(impactFrame, 0.06); impactAt = { x: v.x, y: v.y - 55, ang: 0, all: true, focus: true, invert: true }; }
+  };
+  const D = C.dmg;
+  for (const [t, k] of CG_HITS) {
+    if (T < t || !ev('h' + t)) continue;
+    const mx = (f.x + v.x) / 2, my = Math.min(f.y, v.y) - 55;
+    let landed = !['burst', 'tstop', 'floored', 'ring', 'vbeam', 'slam'].includes(k);
+    switch (k) {
+      case 'burst': fxAt('burst', mx, my); shake = Math.max(shake, 30); sfx.huge(); sfx.clash(true); dust(mx, gy, 40, 3.5); break;
+      case 'clash': fxAt('clash', mx, my); sfx.clash(false); shake = Math.max(shake, 12); dust(mx, gy, 14, 2); burst(mx, my, ['#ffffff', C.cyan, '#ff9a6a'], 16, 0, Math.PI, 650, { grav: 0 }); break;
+      case 'hit': hitV(D.hit, false); fxAt('spark', v.x, v.y - 55); break;
+      case 'fill': if (Math.abs(f.x - v.x) < 110 && Math.abs(f.y - v.y) < 110) { hitV(D.fill, false); fxAt('spark', v.x, v.y - 55); } else landed = false; break;
+      case 'tstop':                                                  // TIME SLOW - the world drains, the clock stops
+        fxAt('tstop', f.x, f.y - 55); shake = Math.max(shake, 18); sfx.clash(true); sfx.huge();
+        auraWaves.push({ x: f.x, y: f.y - 55, t: 0, dur: 0.45, max: 900, color: CG_TS.color }); auraWaves.push({ x: f.x, y: f.y - 55, t: -0.06, dur: 0.4, max: 600, color: '#ffffff' });
+        painTexts.push({ x: f.x, y: f.y - 150, t: 1.1, max: 1.1, text: 'TIME SLOW', big: true, ult: true });
+        break;
+      case 'tres':                                                   // time runs again - and they're straight back at him
+        fxAt('tres', v.x, v.y - 55); shake = Math.max(shake, 14); sfx.clash(false); auraWaves.push({ x: v.x, y: v.y - 55, t: 0, dur: 0.3, max: 300, color: '#ffffff' }); break;
+      case 'big': hitV(D.big, true); fxAt('clash', v.x, v.y - 55); break;
+      case 'dome': hitV(D.dome, false); fxAt('spark', v.x, v.y - 55); break;
+      case 'counter': landed = false; if (T >= 12 && (Math.abs(f.x - v.x) > 110 || Math.abs(f.y - v.y) > 110)) break; a.ctr = { t, i: ((a.ctr && a.ctr.i) || 0) + 1 };   // THEM landing one on HIM (it's a brawl)
+        f.hitFlash = 0.1; shake = Math.max(shake, 10); sfx.hit(0.5); fxAt('spark', f.x, f.y - 55);
+        burst(f.x, f.y - 55, ['#ffffff', '#ffd0a0'], 10, f.x > v.x ? 0 : Math.PI, 0.9, 500, { grav: 0 }); break;
+      case 'spiked': shake = Math.max(shake, 16); sfx.hit(0.7); burst(f.x, f.y - 50, ['#ffffff', '#ffd0a0'], 14, Math.PI / 2, 1, 600, { grav: 0 }); break;
+      case 'floored': shake = Math.max(shake, 22); sfx.slam(); dust(f.x, gy, 40, 3); a.craters.push({ x: f.x, y: gy, r: 70 }); fxAt('dome', X(-50), gy); break;   // (he hits the floor - and gets straight back into it, in a dome of dust)
+      case 'beam': hitV(D.beam, true); fxAt('beam', v.x, v.y - 55); if (sfx.beam) sfx.beam(0.5); else sfx.whoosh(true); break;
+      case 'white': hitV(D.white, true); fxAt('white', v.x, v.y - 55); sfx.clash(true); break;
+      case 'ring': fxAt('ring', v.x, v.y - 55); sfx.huge(); shake = Math.max(shake, 20); break;
+      case 'orb': hitV(D.orb, false); fxAt('spark', v.x, v.y - 55); if (ev('orbIn')) fxAt('orb', X(-175), gy - 390); break;
+      case 'punch': hitV(D.punch, true); fxAt('flash', v.x, v.y - 55); sfx.clash(true); break;
+      case 'vbeam': fxAt('vbeam', v.x, v.y - 55); if (sfx.beam) sfx.beam(1); else sfx.huge(); shake = Math.max(shake, 18); break;
+      case 'slam': {                                                 // INTO THE GROUND - a pillar of dust
+        const sx = X(-340), sy = gy;
+        if (!v.minion && cleanParryPress(v, 0.18)) { a.parried = true; perfectBlockFx(v, sx, sy - 40); }
+        else {
+          hitV(D.slam, true); v.lastHitBy = f; v.lastHitAt = time;   // (flattened into the crater - NOT buried: the last punch is the big one)
+        }
+        a.craters.push({ x: sx, y: sy, r: 150 }); cracks.push({ x: sx, y: sy, life: 4, max: 4, seed: (sx * 1.7) % 1000, size: 1.5 });
+        shake = 32; impactFrame = 0.1; impactAt = { x: sx, y: sy - 30, ang: 0, all: true, focus: true, invert: true };
+        sfx.huge(); sfx.slam(); dust(sx, sy, 70, 5); ring(sx, sy - 10); ring(sx, sy - 50);
+        burst(sx, sy - 10, ['#8a7d6a', '#5a5246', C.dust, '#ffffff'], 80, -Math.PI / 2, 1.5, 1300, { grav: 1200 });
+        auraWaves.push({ x: sx, y: sy - 10, t: 0, dur: 0.6, max: 420, color: C.dust });
+        fxAt('pillar', sx, sy);
+        break;
+      }
+    }
+    if (landed) a.strike = { t, i: ((a.strike && a.strike.i) || 0) + 1 };
+  }
+  if (T >= C.fin && !a.parried && ev('fin')) {                       // THE FINAL PUNCH - everything he's got
+    const hx = v.x, hy = v.y - 55;
+    hitV(D.fin, true); v.lastHitBy = f; v.lastHitAt = time; v.action.buryY = undefined;
+    impactFrame = 0.26; impactAt = { x: hx, y: hy, ang: 0, all: true, focus: true, invert: true };
+    hitstop = Math.max(hitstop, 0.22); shake = 75; camPunch = 1; sfx.huge(); sfx.clash(true); sfx.hit(1); sfx.slam();
+    burst(hx, hy, ['#ffffff', C.cyan, '#9feaff'], 60, f.x > v.x ? Math.PI : 0, 1.0, 1400, { grav: 0 });
+    burst(hx, gy - 10, ['#8a7d6a', C.dust, '#ffffff'], 50, -Math.PI / 2, 1.4, 1100, { grav: 1200 });
+    dust(hx, gy, 60, 5); ring(hx, hy); ring(hx, hy - 30);
+    auraWaves.push({ x: hx, y: hy, t: 0, dur: 0.5, max: 700, color: C.cyan }); auraWaves.push({ x: hx, y: hy, t: -0.05, dur: 0.45, max: 500, color: '#ffffff' });
+    cracks.push({ x: hx, y: gy, life: 4, max: 4, seed: (hx * 2.3) % 1000, size: 2 });
+    fxAt('final', hx, hy);
+  }
+  a.fx = a.fx.filter(e => T - e.t0 < 2.2);
+  // THE CAMERA
+  const far = Math.abs(f.x - v.x), hi = Math.max(gy - f.y, gy - v.y);
+  if (T >= C.slam && T < C.walk && !(T >= C.fin && !a.parried)) a.cam = { x: X(-320), y: gy - 140, z: 0.85, speed: 4 };
+  else if (T >= C.fin && !a.parried) a.cam = { x: (f.x + v.x) / 2, y: gy - 110, z: clamp(1100 / (Math.abs(f.x - v.x) + 500), 0.7, 1.4), speed: T - C.fin < 0.1 ? 30 : 7 };
+  else if (T >= 20.5) a.cam = { x: (f.x + v.x) / 2, y: gy - 70, z: 2.0, speed: 14 };
+  else if (T >= 20.15) a.cam = { x: f.x + f.face * 30, y: f.y - 60, z: 2.5, speed: 6 };
+  else if (T >= C.walk) a.cam = { x: f.x + sd * 30, y: f.y - 80, z: 2.3, speed: 2.5 };
+  else a.cam = { x: (T >= 10.2 && T < 12.0) || (T >= 14.7 && T < 16.27) ? v.x : (f.x + v.x) / 2, y: Math.min(f.y, v.y) - 70, z: clamp(1.9 - far / 800 - hi / 1400, 0.85, 1.75), speed: T < 13.9 ? 6 : 4 };
+  // the song fades out as it ends - and the match starts again, with them stuck in the ground
+  if (f.leeSong && f.leeSong.el && T > C.len - C.fade) { try { f.leeSong.el.volume = clamp(C.vol * settings.master * settings.music * 1.6, 0, 1) * clamp((C.len - T) / C.fade, 0, 1); } catch (e) {} }
+  if (T >= C.len) {
+    stopLeeSong(f);
+    f.action = { type: 'land', t: 0, dur: 0.15 };
+    if (a.finTo !== undefined) { put(v, a.finTo, gy); v.action = { type: 'hitstun', t: 0, dur: 0.45 }; }   // (down at the edge of the stage, still reeling)
+    else { v.action = null; put(v, X(-340), gy); }
+  }
+}
+// (drawing - over the world)
+function drawCgCut(f) {
+  const a = f.action, C = CG_CB, T = a.songT || 0, Z = camZ(), sc = sctx, v = a.victim, now = performance.now() / 1000;
+  sc.save(); sc.globalAlpha = 1;
+  const full = col => { sc.fillStyle = col; sc.fillRect(-OX, -OY, SW, SH); };
+  const figS = g => Z * ((g.look && g.look.scale) || 1) * (g.sizeMul || 1);
+  const redraw = (g, opts) => { const p = toScreen(g.x, g.y); rgFig({ ...figureOf(g), noScythe: true }, p.x, p.y, figS(g), opts); };
+  for (const cr of a.craters) {                                      // the craters
+    const p = toScreen(cr.x, cr.y), r = cr.r * Z;
+    sc.fillStyle = 'rgba(40,30,22,0.55)'; sc.beginPath(); sc.ellipse(p.x, p.y + 2, r, r * 0.22, 0, 0, Math.PI * 2); sc.fill();
+  }
+  // POWERING UP: a cyan FLAME round him - the world dark round it
+  if (!v && T >= C.aura - 0.05 && T < C.crouch + 0.15) {
+    const k = T < C.aura ? 0 : T < C.auraEnd ? 1 : clamp(1 - (T - C.auraEnd) / 0.3, 0, 1), on = clamp((T - C.aura) / 0.12, 0, 1);
+    full(`rgba(0,0,0,${0.45 * k})`);
+    const p = toScreen(f.x, f.y), hgt = (150 + 18 * Math.sin(now * 23)) * Z * on;
+    sc.globalCompositeOperation = 'lighter';
+    const gg = sc.createRadialGradient(p.x, p.y, 2, p.x, p.y, 120 * Z); gg.addColorStop(0, `rgba(95,227,255,${0.55 * k})`); gg.addColorStop(1, 'rgba(95,227,255,0)');
+    sc.fillStyle = gg; sc.beginPath(); sc.ellipse(p.x, p.y, 120 * Z, 26 * Z, 0, 0, Math.PI * 2); sc.fill();
+    for (let i = 0; i < 9; i++) {                                    // the tongues of the flame
+      const off = (i - 4) / 4, w = (34 - Math.abs(off) * 12) * Z, h = hgt * (1 - Math.abs(off) * 0.45) * (0.8 + 0.3 * hash(i + Math.floor(now * 20))), bx = p.x + off * 40 * Z, tx = p.x + off * 30 * Z + Math.sin(now * 17 + i) * 6 * Z;
+      const g = sc.createLinearGradient(0, p.y, 0, p.y - h - 1); g.addColorStop(0, `rgba(235,252,255,${0.4 * k})`); g.addColorStop(0.4, `rgba(95,227,255,${0.4 * k})`); g.addColorStop(1, 'rgba(95,227,255,0)');
+      sc.fillStyle = g; sc.beginPath(); sc.moveTo(bx - w, p.y + 4 * Z);
+      sc.quadraticCurveTo(bx - w * 1.1, p.y - h * 0.5, tx, p.y - h); sc.quadraticCurveTo(bx + w * 1.1, p.y - h * 0.5, bx + w, p.y + 4 * Z); sc.fill();
+    }
+    sc.globalCompositeOperation = 'source-over';
+    redraw(f, {}); sc.globalCompositeOperation = 'lighter'; redraw(f, { tint: '#5fe3ff', alpha: 0.4 * k, outline: 5 }); sc.globalCompositeOperation = 'source-over';   // (him, inside it)
+  }
+  if (v) {
+    const pf = toScreen(f.x, f.y - 55), pv = toScreen(v.x, v.y - 55), sdS = Math.sign(pf.x - pv.x) || 1;
+    // THE FACE-OFF: right up close, fist against fist, eyes lit
+    if (T >= C.face - 0.04 && T < C.burst) {
+      const k = clamp((T - C.face) / (C.burst - C.face), 0, 1), jit = () => (Math.random() - 0.5) * (2 + 6 * k);
+      const g = sc.createLinearGradient(0, -OY, 0, H + OY); g.addColorStop(0, '#0d0b0c'); g.addColorStop(0.55, '#2a211d'); g.addColorStop(1, '#4a3a2e'); full(g);
+      sc.strokeStyle = 'rgba(255,255,255,0.12)'; sc.lineWidth = 3;
+      for (let i = 0; i < 40; i++) { const an = hash(i * 7.1) * Math.PI * 2, r0 = 160 + hash(i) * 80, r1 = r0 + 300 + 400 * hash(i * 3.3); sc.beginPath(); sc.moveTo(W / 2 + Math.cos(an) * r0, H / 2 + Math.sin(an) * r0); sc.lineTo(W / 2 + Math.cos(an) * r1, H / 2 + Math.sin(an) * r1); sc.stroke(); }
+      const SC = 5.2 + 0.7 * k, hy = H * 0.36;
+      for (const [g2, d, white] of [[v, -sdS, true], [f, sdS, false]]) {
+        const fig = { ...figureOf(g2), noScythe: true }, face = -d, hx = W / 2 + d * 150, st = rgHeadAt(fig, CG_POSE.push, face, SC, hx + jit(), hy + jit());
+        rgFig({ ...fig, face, pose: CG_POSE.push }, st.x, st.y, SC, {});
+        const r = 2.4 * SC;
+        for (const dd of [-1, 1]) {
+          const ex = hx + face * (3.5 + dd * 3.2) * SC, ey = hy - 1.5 * SC;
+          sc.globalCompositeOperation = 'lighter';
+          const eg = sc.createRadialGradient(ex, ey, 0, ex, ey, r * 4); eg.addColorStop(0, 'rgba(255,255,255,0.95)'); eg.addColorStop(0.4, white ? 'rgba(255,255,255,0.45)' : 'rgba(95,227,255,0.6)'); eg.addColorStop(1, 'rgba(0,0,0,0)');
+          sc.fillStyle = eg; sc.beginPath(); sc.arc(ex, ey, r * 4, 0, Math.PI * 2); sc.fill(); sc.globalCompositeOperation = 'source-over';
+          sc.fillStyle = '#ffffff'; sc.beginPath(); sc.ellipse(ex, ey, r * 1.2, r * 0.6, face * 0.3, 0, Math.PI * 2); sc.fill();
+        }
+      }
+      sc.globalCompositeOperation = 'lighter';                        // the power crackling between their fists
+      for (let i = 0; i < 5; i++) { sc.strokeStyle = i % 2 ? 'rgba(95,227,255,0.8)' : 'rgba(255,255,255,0.8)'; sc.lineWidth = 2 + 2 * hash(i); sc.beginPath(); let x = W / 2, y = H * 0.6; sc.moveTo(x, y); for (let s = 0; s < 4; s++) { x += (Math.random() - 0.5) * 90; y += (Math.random() - 0.5) * 90; sc.lineTo(x, y); } sc.stroke(); }
+      sc.globalCompositeOperation = 'source-over';
+      if (T < C.face + 0.08) full(`rgba(255,255,255,${clamp(1 - (T - C.face) / 0.08, 0, 1)})`);
+    }
+    const tsw = CG_TSW.find(w => T >= w[0] && T < w[1] + 0.15); if (tsw) drawCgTimeSlow(f, a, T, redraw, full, tsw);
+    drawCgBolts(a, T);
+    for (const e of a.fx) {                                          // the timed effects
+      const d = T - e.t0, p = toScreen(e.x, e.y);
+      if (e.kind === 'final' && d < 0.6) {                             // THE FINAL PUNCH
+        const k = d / 0.6;
+        if (d < 0.1) full(`rgba(255,255,255,${0.95 - 3 * d})`);
+        sc.strokeStyle = `rgba(255,255,255,${1 - k})`; sc.lineWidth = (22 - 16 * k) * Z; sc.beginPath(); sc.arc(p.x, p.y, (30 + 900 * easeOut(k)) * Z, 0, Math.PI * 2); sc.stroke();
+        sc.strokeStyle = `rgba(95,227,255,${0.9 * (1 - k)})`; sc.lineWidth = 8 * Z; sc.beginPath(); sc.arc(p.x, p.y, (20 + 600 * easeOut(k)) * Z, 0, Math.PI * 2); sc.stroke();
+        const gp = toScreen(e.x, a.gy); sc.strokeStyle = `rgba(217,190,150,${0.8 * (1 - k)})`; sc.lineWidth = 6 * Z; sc.beginPath(); sc.ellipse(gp.x, gp.y, (60 + 1000 * easeOut(k)) * Z, (12 + 60 * k) * Z, 0, 0, Math.PI * 2); sc.stroke();
+        sc.strokeStyle = `rgba(255,255,255,${0.55 * (1 - k)})`; sc.lineWidth = 3;
+        for (let i = 0; i < 28; i++) { const yy = p.y + (hash(i * 3.3) - 0.5) * 420 * Z, x0 = p.x + (a.finDir || 1) * (40 + hash(i) * 200) * Z; sc.beginPath(); sc.moveTo(x0, yy); sc.lineTo(x0 + (a.finDir || 1) * (200 + 500 * hash(i * 1.7)) * Z, yy); sc.stroke(); }
+      } else if (e.kind === 'tres' && d < 0.18) {                      // time starts again: a snap of white
+        full(`rgba(255,255,255,${0.6 * (1 - d / 0.18)})`);
+        sc.strokeStyle = `rgba(215,200,255,${1 - d / 0.18})`; sc.lineWidth = 6; sc.beginPath(); sc.arc(W / 2, H / 2, H * (0.4 + 0.5 * d / 0.18), 0, Math.PI * 2); sc.stroke();
+      } else if (e.kind === 'tstop' && d < 0.45) {                           // TIME SLOW: a flash, and a ring of stopped time racing out from him
+        if (d < 0.07) { sc.globalCompositeOperation = 'difference'; full('rgba(255,255,255,0.9)'); sc.globalCompositeOperation = 'source-over'; }
+        const k = d / 0.45; sc.strokeStyle = `rgba(215,200,255,${1 - k})`; sc.lineWidth = (18 - 12 * k);
+        sc.beginPath(); sc.arc(p.x, p.y, (30 + 1400 * easeOut(k)) * Z, 0, Math.PI * 2); sc.stroke();
+        sc.strokeStyle = `rgba(255,255,255,${0.8 * (1 - k)})`; sc.lineWidth = 4; sc.beginPath(); sc.arc(p.x, p.y, (20 + 1000 * easeOut(k)) * Z, 0, Math.PI * 2); sc.stroke();
+      } else if (e.kind === 'burst' && d < 0.35) {
+        full(`rgba(255,246,235,${0.95 * (1 - d / 0.35)})`);
+        sc.strokeStyle = `rgba(255,255,255,${1 - d / 0.35})`; sc.lineWidth = 10; sc.beginPath(); sc.arc(p.x, p.y, (60 + 700 * easeOut(d / 0.35)) * Z, 0, Math.PI * 2); sc.stroke();
+      } else if (e.kind === 'clash' && d < 0.25) {
+        const k = d / 0.25; sc.strokeStyle = `rgba(255,236,220,${0.9 * (1 - k)})`; sc.lineWidth = 4 * Z;
+        sc.beginPath(); sc.arc(p.x, p.y, (18 + 50 * easeOut(k)) * Z, 0, Math.PI * 2); sc.stroke();
+        const gp = toScreen(e.x, a.gy); sc.strokeStyle = `rgba(217,190,150,${0.6 * (1 - k)})`; sc.lineWidth = 3 * Z; sc.beginPath(); sc.ellipse(gp.x, gp.y, (40 + 150 * k) * Z, (8 + 24 * k) * Z, 0, 0, Math.PI * 2); sc.stroke();
+        if (d < 0.05) full('rgba(255,240,225,0.25)');
+      } else if (e.kind === 'spark' && d < 0.12) {
+        sc.globalCompositeOperation = 'lighter'; sc.strokeStyle = `rgba(95,227,255,${1 - d / 0.12})`; sc.lineWidth = 3;
+        for (let i = 0; i < 6; i++) { const an = hash(e.t0 * 9 + i) * Math.PI * 2, r = (14 + 40 * d / 0.12) * Z; sc.beginPath(); sc.moveTo(p.x + Math.cos(an) * r * 0.4, p.y + Math.sin(an) * r * 0.4); sc.lineTo(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r); sc.stroke(); }
+        sc.globalCompositeOperation = 'source-over';
+      } else if (e.kind === 'dome' && T < 12.15) {                    // THE DOME OF DUST
+        const k = clamp(d / 0.15, 0, 1) * clamp((12.15 - T) / 0.15, 0, 1), c = toScreen(e.x, e.y - 90), R = 250 * Z * (0.85 + 0.15 * easeOut(clamp(d / 0.3, 0, 1)));
+        const g = sc.createRadialGradient(c.x, c.y, R * 0.3, c.x, c.y, R); g.addColorStop(0, `rgba(120,95,70,${0.18 * k})`); g.addColorStop(0.85, `rgba(201,167,124,${0.42 * k})`); g.addColorStop(1, 'rgba(201,167,124,0)');
+        sc.fillStyle = g; sc.beginPath(); sc.arc(c.x, c.y, R, 0, Math.PI * 2); sc.fill();
+        for (let i = 0; i < 16; i++) { const an = Math.PI + i / 15 * Math.PI, rr = R * (0.85 + 0.1 * Math.sin(now * 2 + i)); sc.fillStyle = `rgba(201,167,124,${0.45 * k})`; sc.beginPath(); sc.arc(c.x + Math.cos(an) * rr, c.y + R * 0.75 + Math.sin(an) * rr * 0.12, (34 + 18 * hash(i)) * Z, 0, Math.PI * 2); sc.fill(); }
+        sc.strokeStyle = `rgba(255,240,220,${0.25 * k})`; sc.lineWidth = 2; sc.beginPath(); sc.arc(c.x, c.y, R * 0.97, Math.PI * 1.05, Math.PI * 1.95); sc.stroke();
+      } else if (e.kind === 'beam' && d < 0.14) {                      // he tears through them: a streak of cyan light
+        full(`rgba(20,90,110,${0.35 * (1 - d / 0.14)})`); sc.globalCompositeOperation = 'lighter';
+        const yy = p.y + 30 * Z, g = sc.createLinearGradient(0, yy - 18 * Z, 0, yy + 18 * Z); g.addColorStop(0, 'rgba(95,227,255,0)'); g.addColorStop(0.5, `rgba(235,252,255,${1 - d / 0.14})`); g.addColorStop(1, 'rgba(95,227,255,0)');
+        sc.fillStyle = g; sc.fillRect(-OX, yy - 18 * Z, SW, 36 * Z); sc.globalCompositeOperation = 'source-over';
+      } else if (e.kind === 'white' && d < 0.32) {                     // the kick in a WHITE-OUT
+        full(`rgba(255,250,240,${0.95 * (1 - d / 0.32)})`);
+        if (d < 0.2) { redraw(f, { tint: '#3a8fb0' }); redraw(v, { tint: '#d84040' }); }
+      } else if (e.kind === 'ring' && d < 0.4) {                       // the SHOCKWAVE up there
+        const k = d / 0.4; full(`rgba(255,220,190,${0.35 * (1 - k)})`);
+        sc.strokeStyle = `rgba(255,245,230,${1 - k})`; sc.lineWidth = (16 - 10 * k) * Z; sc.beginPath(); sc.arc(p.x, p.y, (40 + 130 * easeOut(k)) * Z, 0, Math.PI * 2); sc.stroke();
+        sc.strokeStyle = `rgba(255,170,90,${0.7 * (1 - k)})`; sc.lineWidth = 4 * Z; sc.beginPath(); sc.arc(p.x, p.y, (30 + 110 * easeOut(k)) * Z, 0, Math.PI * 2); sc.stroke();
+      } else if (e.kind === 'flash' && d < 0.2) {                      // the punch in a flash: a white line through them
+        full(`rgba(255,255,255,${0.7 * (1 - d / 0.2)})`);
+        sc.fillStyle = `rgba(255,255,255,${1 - d / 0.2})`; sc.fillRect(-OX, p.y - 5 * Z, SW, 10 * Z);
+        redraw(v, { tint: '#d84040' }); redraw(f, { tint: '#3a8fb0' });
+      } else if (e.kind === 'vbeam' && d < 0.26) {                     // a BEAM of light down onto them
+        const k = d / 0.26; full(`rgba(20,95,105,${0.45 * (1 - k)})`); sc.globalCompositeOperation = 'lighter';
+        const w = 30 * Z * (1 - 0.5 * k), g = sc.createLinearGradient(p.x - w, 0, p.x + w, 0); g.addColorStop(0, 'rgba(95,227,255,0)'); g.addColorStop(0.5, `rgba(235,252,255,${1 - k})`); g.addColorStop(1, 'rgba(95,227,255,0)');
+        sc.fillStyle = g; sc.fillRect(p.x - w, -OY, w * 2, p.y + OY + 30 * Z); sc.globalCompositeOperation = 'source-over';
+      } else if (e.kind === 'pillar' && d < 2.0) {                     // THE PILLAR OF DUST
+        const grow = easeOut(clamp(d / 0.5, 0, 1)), al = d < 1.0 ? 0.9 : 0.9 * (1 - (d - 1.0) / 1.0);
+        for (let i = 0; i < 30; i++) {
+          const hgt = hash(i * 3.7) * 520 * grow * (0.4 + 0.6 * hash(i)), xx = p.x + (hash(i * 1.9) - 0.5) * (120 + hgt * 0.5) * Z, yy = p.y - hgt * Z + 30 * Z, r = (40 + 50 * hash(i * 5.3)) * Z * (0.7 + 0.5 * grow);
+          sc.fillStyle = `rgba(${Math.round(150 + 40 * hash(i))},${Math.round(115 + 30 * hash(i))},${Math.round(85 + 20 * hash(i))},${al})`; sc.beginPath(); sc.arc(xx, yy, r, 0, Math.PI * 2); sc.fill();
+        }
+        if (d > 0.6) full(`rgba(150,115,85,${0.75 * clamp((d - 0.6) / 0.3, 0, 1) * clamp((2.0 - d) / 0.8, 0, 1)})`);   // (the haze it leaves)
+      } else if (e.kind === 'orb' && T < 16.3) {                      // the SPHERE: they fight inside it up there, in the dark
+        const k = clamp(d / 0.12, 0, 1) * clamp((16.3 - T) / 0.1, 0, 1), c = toScreen((f.x + v.x) / 2, (f.y + v.y) / 2 - 55);
+        full(`rgba(8,8,12,${0.6 * k})`);
+        sc.strokeStyle = `rgba(255,255,255,${0.1 * k})`; sc.lineWidth = 3;
+        for (let i = 0; i < 26; i++) { const an = hash(i * 4.1) * Math.PI * 2, r0 = 170 * Z + hash(i) * 60, r1 = r0 + 250 + 300 * hash(i * 2.3); sc.beginPath(); sc.moveTo(c.x + Math.cos(an) * r0, c.y + Math.sin(an) * r0); sc.lineTo(c.x + Math.cos(an) * r1, c.y + Math.sin(an) * r1); sc.stroke(); }
+        redraw(v, cgTs(T) ? { tint: '#9d8fd6' } : {}); redraw(f, {});                  // (them: frozen grey-violet - him: in colour)
+        const R = 115 * Z; sc.strokeStyle = `rgba(255,255,255,${0.45 * k})`; sc.lineWidth = 2; sc.beginPath(); sc.arc(c.x, c.y, R, 0, Math.PI * 2); sc.stroke();
+        sc.fillStyle = `rgba(255,255,255,${0.06 * k})`; sc.fill();
+        sc.strokeStyle = `rgba(255,255,255,${0.7 * k})`; sc.lineWidth = 3; sc.beginPath(); sc.ellipse(c.x, c.y, R * 1.7, R * 0.2, Math.sin(T * 3) * 0.5, 0, Math.PI * 2); sc.stroke();
+        sc.globalCompositeOperation = 'lighter'; sc.fillStyle = `rgba(95,227,255,${0.12 * k})`; sc.beginPath(); sc.arc(c.x, c.y, R * 0.8, 0, Math.PI * 2); sc.fill(); sc.globalCompositeOperation = 'source-over';
+      }
+    }
+    // the STREAK of the two of them crossing in the air
+    if (T >= 9.5 && T < 9.7) for (const [g2, col] of [[f, '#5fe3ff'], [v, '#ffffff']]) { const p = toScreen(g2.x, g2.y - 55); sc.fillStyle = col; sc.globalAlpha = 0.5; sc.fillRect(p.x - 220 * Z, p.y - 5 * Z, 440 * Z, 10 * Z); sc.globalAlpha = 1; }
+    // THE LAST PUNCH: lightning pouring into his fist as he draws it back
+    if (T >= 20.15 && T < C.fin && !a.parried) {
+      const B = onePunchBody(f, a.pose), h = toScreen(B.hand.x, B.hand.y), k = clamp((T - 20.15) / 0.35, 0, 1);
+      full(`rgba(0,0,0,${0.35 * k})`);
+      sc.globalCompositeOperation = 'lighter';
+      const gg = sc.createRadialGradient(h.x, h.y, 0, h.x, h.y, (14 + 46 * k) * Z); gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(0.35, `rgba(95,227,255,${0.8 * k})`); gg.addColorStop(1, 'rgba(95,227,255,0)');
+      sc.fillStyle = gg; sc.beginPath(); sc.arc(h.x, h.y, (14 + 46 * k) * Z, 0, Math.PI * 2); sc.fill();
+      for (let i = 0; i < 7; i++) {
+        const an = hash(i * 3.3 + Math.floor(T * 24)) * Math.PI * 2, r = (150 - 90 * k) * Z * (0.7 + 0.5 * hash(i)); let x = h.x + Math.cos(an) * r, y = h.y + Math.sin(an) * r;
+        sc.strokeStyle = i % 2 ? 'rgba(95,227,255,0.9)' : 'rgba(235,252,255,0.9)'; sc.lineWidth = Math.max(1, 2 * Z); sc.beginPath(); sc.moveTo(x, y);
+        for (let s2 = 1; s2 <= 4; s2++) { const u = s2 / 4; sc.lineTo(lerp(x, h.x, u) + (Math.random() - 0.5) * 18 * Z * (1 - u), lerp(y, h.y, u) + (Math.random() - 0.5) * 18 * Z * (1 - u)); }
+        sc.stroke();
+      }
+      sc.globalCompositeOperation = 'source-over';
+    }
+    if (a.finTo !== undefined && T < C.fin + 0.6) {                // the streak they leave flying off
+      const k = 1 - (T - C.fin) / 0.6, p0 = toScreen(a.finFrom, a.gy - 55), p1 = toScreen(v.x, v.y - 55);
+      sc.globalCompositeOperation = 'lighter';
+      for (const [w, col] of [[30, `rgba(95,227,255,${0.35 * k})`], [12, `rgba(235,252,255,${0.8 * k})`]]) { sc.strokeStyle = col; sc.lineWidth = w * Z; sc.lineCap = 'round'; sc.beginPath(); sc.moveTo(p0.x, p0.y); sc.lineTo(p1.x, p1.y); sc.stroke(); }
+      sc.globalCompositeOperation = 'source-over';
+    }
+    // HIS EYES: burning cyan as he walks out of the dust
+    if (T >= C.walk - 0.3) {
+      const B = onePunchBody(f, a.pose), k = clamp((T - C.walk + 0.3) / 0.4, 0, 1);
+      for (const dd of [-1, 1]) {
+        const w = toScreen(B.head.x + f.face * (3.5 + dd * 3.2) * B.S, B.head.y - 1.5 * B.S), r = 2.4 * B.S * Z;
+        sc.globalCompositeOperation = 'lighter'; const eg = sc.createRadialGradient(w.x, w.y, 0, w.x, w.y, r * 4 * k + 0.01);
+        eg.addColorStop(0, 'rgba(235,252,255,0.95)'); eg.addColorStop(0.4, 'rgba(95,227,255,0.6)'); eg.addColorStop(1, 'rgba(95,227,255,0)');
+        sc.fillStyle = eg; sc.beginPath(); sc.arc(w.x, w.y, r * 4 * k + 0.01, 0, Math.PI * 2); sc.fill();
+        sc.fillStyle = `rgba(200,250,255,${0.6 * k})`; sc.fillRect(w.x - r * 6 * k, w.y - 0.6, r * 12 * k, 1.2); sc.globalCompositeOperation = 'source-over';
+      }
+    }
+    sc.fillStyle = '#000'; sc.fillRect(-OX, -OY, SW, 54 + OY); sc.fillRect(-OX, H - 54, SW, 54 + OY);   // letterbox
+  }
   sc.restore();
 }
 
