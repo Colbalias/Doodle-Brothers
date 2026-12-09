@@ -1201,6 +1201,7 @@ function axeSpinStep(f, a, dt, turns) {
   if (a.lastHalf !== Math.floor(th / Math.PI)) { a.lastHalf = Math.floor(th / Math.PI); ghosts.push({ fig: figureOf(f), life: 0.12, max: 0.12, color: '#cfd8e6' }); }
 }
 const cAxeArcs = [];
+const mzBlasts = [];                                               // SEVON'S MEGAZORD: the fireballs of its big explosion (see mzExplosion)
 const omLogs = [];                                                 // THE OLD MAN's Weave Counter: the log left where he was hit (see omWeave)
 function axeArc(f, x, y, th, rx, ry) { cAxeArcs.push({ x, y, th, rx, ry, face: f.face, t: 0, life: 0.14 }); }
 const coltenAxeSfx = f => { if (!coltenAxe(f)) return false; sfx.whoosh(true); sfx.slash(); return true; };   // (placeholder: COLBY's scythe swing sounds)
@@ -2391,6 +2392,7 @@ function startOdmSpin(f) {
   // (Unless the hook already cost one for being spammed: never charged twice.)
   if (!f.odmPaid) {
     if (!canAirDodge(f)) {
+      if (odmLedgeSave(f)) { odmBreak(f); fireOdmHook(f); return; }   // (falling below the ledge: K lets go of them and hooks the LEDGE instead)
       if (!(f.repWarnT > 0)) { painTexts.push({ x: f.x, y: f.y - 130, t: 0.5, max: 0.5, text: 'NO Z CHARGES', big: false }); f.repWarnT = 0.5; sfx.block(); }
       return;
     }

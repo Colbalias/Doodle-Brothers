@@ -958,7 +958,8 @@ function updateFighter(f, inp, dt) {
     if (!f.minion && (g0 === 0 || Math.ceil(TOURNEY.grace - g0) !== Math.ceil(TOURNEY.grace - f.grassT)) && f.grassT < TOURNEY.grace)
       painTexts.push({ x: f.x, y: f.y - 150, t: 0.8, max: 0.8, text: 'RING OUT IN ' + Math.ceil(TOURNEY.grace - f.grassT) + '...', big: true });
   } else f.grassT = 0;
-  if (wideFloor() && f.controller === 'dummy' && !f.minion) cpuEdgeStop(f, dt);   // (a CPU never takes itself out past a KO line - see aiStayIn)
+  if (stageDef.chamber) chamberWrap(f);                  // (TIME CHAMBER: the sides are linked - out one side, in the other)
+  else if (wideFloor() && f.controller === 'dummy' && !f.minion) cpuEdgeStop(f, dt);   // (a CPU never takes itself out past a KO line - see aiStayIn)
   const ringOut = ringedOut(f);
   if (ringOut && !f.minion && !f.ringOutShown) {
     f.ringOutShown = true;
@@ -1170,11 +1171,29 @@ function ringBoxSides(f, prevX, prevFeet) {
 }
 // a SOLID BLOCK standing on the main floor (a platform with box: true - its top is where you stand, its sides are walls)
 // - or hanging free (block: true, with its own h: top, sides AND underside are all solid)
+// RAMPS: the slope's height at x (clamped to its ends) - and the ramp right under (x, feet), within `above` px of it
+const rampY = (pl, x) => pl.ramp[0] + (clamp(x, pl.x, pl.x + pl.w) - pl.x) * (pl.ramp[1] - pl.ramp[0]) / pl.w;
+function rampAt(x, feet, above = 30) {
+  for (const pl of PLATFORMS) if (pl.ramp && x >= pl.x && x <= pl.x + pl.w) { const d = rampY(pl, x) - feet; if (d >= -4 && d <= above) return pl; }
+  return null;
+}
+// a grounded attack on a ramp aims ALONG the slope: a hitbox out in front is lowered (downhill) / raised (uphill) with the ground
+// under it - so someone standing a little way down the slope isn't under every swing
+function rampTilt(f, hx) {
+  const a = f.action; if (!a || (a.air && !(a.move && a.move.hover))) return 0;
+  const pl = f.rampOn || rampAt(f.x, f.y, 40); if (!pl) return 0;
+  return rampY(pl, hx) - rampY(pl, f.x);
+}
 function stageBoxSides(f, prevX, prevFeet, wasGround) {
   const hw = f.w / 2;
   // a RAMP (ramp: [top y at its left end, y at its right end]): a sloped floor you walk up and down. While you're walking on
   // it you stick to it (so walking down it doesn't turn into lots of little falls); jump and you leave it.
   let onRamp = false;
+  { const a = f.action;                                           // a move that HOVERS low over the ground (Lance's side J) holds its height
+    if (a && a.type === 'attack' && a.move && a.move.hover && a.phase === 'active' && !f.ground && f.vy >= 0) {   //  over the SLOPE, not dead level (downhill it flew
+      const r0 = rampAt(prevX, prevFeet, 70), r1 = r0 && rampAt(f.x, f.y, 90);           //  clean over them; uphill it 'landed' and stopped)
+      if (r0 && r1 === r0) { if (a.rampGap === undefined) a.rampGap = Math.max(4, rampY(r0, prevX) - prevFeet); f.y = rampY(r0, f.x) - a.rampGap; }   // (a set height: pushes don't add up)
+    } }
   for (const pl of PLATFORMS) {
     if (!pl.ramp || f.vy < 0) continue;
     const [y0, y1] = pl.ramp;
@@ -1182,7 +1201,9 @@ function stageBoxSides(f, prevX, prevFeet, wasGround) {
     if (f.x < pl.x + (y0 < y1 ? lip : 0) || f.x > pl.x + pl.w - (y1 < y0 ? lip : 0)) continue;   // (at its HIGH end it takes over the moment you're off the floor's lip)
     const m = (y1 - y0) / pl.w, sy = y0 + (f.x - pl.x) * m;
     const offEdge = f.vy < 160 && f.y <= sy && sy - f.y <= 12 && !(f.action && f.action.type === 'hitstun');   // (just stepped off a block onto its downhill: no little fall)
-    const sticky = (f.rampOn === pl || wasGround || offEdge) && Math.abs(f.y - sy) <= 26;   // (walking on it - or walking onto it off the floor)
+    const sticky = (wasGround || offEdge) && Math.abs(f.y - sy) <= 26;   // (walking on it - or walking onto it off the floor. NOT just 'was on it':
+                                                                 //  a move that lifts you a little off it - a lunge, a hover - was being
+                                                                 //  snapped back down, which counted as LANDING and cancelled the attack)
     if (sticky || (f.y >= sy && prevFeet <= sy + 2 + Math.abs(f.x - prevX) * Math.abs(m))) {
       f.y = sy; f.vy = 0; f.ground = true; f.onPlatform = pl; f.rampOn = pl; onRamp = true; break;
     }
@@ -1219,3 +1240,19 @@ function stageHoles() {
 }
 function inStageHole(f) { const hw = f.w / 2; return stageHoles().some(h => f.x - hw >= h[0] - 0.5 && f.x + hw <= h[1] + 0.5); }
 
+
+// TIME CHAMBER: the left and right edges are LINKED - go out one side and you come back in the other, still flying the same
+// way (the void just goes on and on). There are no side KOs here: the only way out is UP (or down, if you somehow get under).
+function chamberWrap(f) {
+  const L = CHAMBER.l, R = CHAMBER.r;
+  if (f.x >= L && f.x <= R) return;
+  const ox = f.x, oy = f.y;
+  f.x = f.x < L ? R - (L - f.x) : L + (f.x - R);
+  // (the camera comes through with them if everyone's now over this side - the void looks the same either way - so a fight
+  //  that crosses the seam together never leaves the screen; otherwise it pulls out to show both sides as usual)
+  const rest = fighters.filter(o => o !== f && o.respawnTimer <= 0 && !o.minion);
+  if (!f.minion && rest.every(o => Math.abs(o.x - f.x) < 700)) cam.x += f.x - ox;
+  for (const [x, y] of [[ox, oy], [f.x, f.y]]) {            // (a shimmer where they left and where they came in)
+    ring(x, y - 50); burst(x, y - 50, ['#ffffff', '#bfe6ff', '#ffe28a'], 14, 0, Math.PI, 320, { grav: 0 });
+  }
+}

@@ -260,24 +260,26 @@ function drawCastleStage() {
   }
   // the platforms' own edges are already drawn (the ledges, the turret tops, the keep)
 }
+// THE SKY: a STATIC backdrop - painted on the screen, not in the world, so it doesn't slide or zoom about as the camera roams
+// this big stage, and nothing in it drifts. High clear sky, a few far-off islands with castles on them, the sea of cloud below.
 function drawSanctumBackground() {
-  const vb = viewBounds(), L = vb.l - 400, R = vb.r + 400, T = vb.t - 400, B = vb.b + 400, gy = STAGE.y, now = performance.now() / 1000;
-  const sky = ctx.createLinearGradient(0, T, 0, gy + 500);           // high, clear sky
+  const L = -OX, T = -OY, R = L + SW, B = T + SH;
+  const sky = ctx.createLinearGradient(0, T, 0, B);
   sky.addColorStop(0, '#5f93e0'); sky.addColorStop(0.6, '#a9cdf3'); sky.addColorStop(1, '#e4f1fc');
-  ctx.fillStyle = sky; ctx.fillRect(L, T, R - L, B - T);
-  for (let i = 0; i < 5; i++) {                                       // other islands, far off, drifting
-    const ix = L + ((i * 733 + cam.x * 0.92 + now * 3) % (R - L + 800)) - 400, iy = gy - 120 + (i % 3) * 150 + hash(i) * 80, iw = 70 + hash(i * 3.3) * 90;
-    ctx.fillStyle = 'rgba(150,170,175,0.55)'; ctx.beginPath(); ctx.moveTo(ix - iw, iy); ctx.lineTo(ix + iw, iy); ctx.lineTo(ix + iw * 0.3, iy + iw * 0.9); ctx.lineTo(ix - iw * 0.4, iy + iw * 0.6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(120,165,110,0.6)'; ctx.fillRect(ix - iw, iy - 5, iw * 2, 7);
-    ctx.fillStyle = 'rgba(140,150,170,0.6)'; ctx.fillRect(ix - iw * 0.3, iy - iw * 0.55, iw * 0.24, iw * 0.55); ctx.fillRect(ix - iw * 0.06, iy - iw * 0.3, iw * 0.5, iw * 0.3);   // (a far-off castle on it)
+  ctx.fillStyle = sky; ctx.fillRect(L, T, SW, SH);
+  for (let i = 0; i < 5; i++) {                                       // other islands, far off
+    const ix = L + SW * (0.08 + i * 0.21), iy = T + SH * (0.42 + (i % 3) * 0.09 + hash(i) * 0.05), iw = 34 + hash(i * 3.3) * 40;
+    ctx.fillStyle = 'rgba(150,170,175,0.55)'; ctx.beginPath(); ctx.moveTo(ix - iw, iy); ctx.lineTo(ix + iw, iy); ctx.lineTo(ix + iw * 0.3, iy + iw * 0.9); ctx.lineTo(ix - iw * 0.4, iy + iw * 0.6); ctx.fill();
+    ctx.fillStyle = 'rgba(120,165,110,0.6)'; ctx.fillRect(ix - iw, iy - 4, iw * 2, 6);
+    ctx.fillStyle = 'rgba(140,150,170,0.6)'; ctx.fillRect(ix - iw * 0.3, iy - iw * 0.55, iw * 0.24, iw * 0.55); ctx.fillRect(ix - iw * 0.06, iy - iw * 0.3, iw * 0.5, iw * 0.3);   // (a far-off castle)
     ctx.beginPath(); ctx.moveTo(ix - iw * 0.34, iy - iw * 0.55); ctx.lineTo(ix - iw * 0.18, iy - iw * 0.85); ctx.lineTo(ix - iw * 0.02, iy - iw * 0.55); ctx.fill();
   }
-  const sea = gy + 560;                                               // the SEA OF CLOUD far below
-  ctx.fillStyle = '#f4f8fd'; ctx.fillRect(L, sea + 40, R - L, B - sea);
+  const sea = T + SH * 0.8;                                           // the SEA OF CLOUD far below
+  ctx.fillStyle = '#f4f8fd'; ctx.fillRect(L, sea + 30, SW, B - sea);
   for (let row = 0; row < 3; row++) {
     ctx.fillStyle = row === 0 ? 'rgba(255,255,255,0.95)' : row === 1 ? 'rgba(232,242,252,0.95)' : 'rgba(214,232,248,0.9)';
-    const par = 0.6 + row * 0.12, y = sea + row * 55, span = 160 + row * 40;
-    for (let x = L - span + ((cam.x * par + now * (4 + row * 3)) % span); x < R + span; x += span) { ctx.beginPath(); ctx.ellipse(x, y + 40, span * 0.75, 46 + row * 10, 0, Math.PI, 0); ctx.fill(); }
+    const y = sea + row * 34, span = 110 + row * 30;
+    for (let x = L - span * (0.3 + row * 0.25); x < R + span; x += span) { ctx.beginPath(); ctx.ellipse(x, y + 30, span * 0.75, 30 + row * 8, 0, Math.PI, 0); ctx.fill(); }
   }
 }
 // a rocky island chunk under a floor: grass on top, rock tapering away below it
@@ -487,7 +489,7 @@ function inWorldSky(fn) {
 }
 function drawBackground() {
   if (stageDef.castle) return inWorldSky(drawCastleBackground);
-  if (stageDef.sanctum) return inWorldSky(drawSanctumBackground);
+  if (stageDef.sanctum) return drawSanctumBackground();
   if (stageDef.chamber) return drawChamberBackground();
   if (stageDef.valley) return drawValleyBackground();
   if (stageDef.ship) return drawShipBackground();

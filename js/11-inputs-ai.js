@@ -530,6 +530,54 @@ function aiSevonOdm(f, ai) {
     ai.tapSpc = true; ai.tapAtk = false; ai.dir = 0; ai.up = ai.down = false;
   }
 }
+// CPU SEVON: THE ODM COMBO, played like he knows it - HOOK them from mid range (or to chase down someone he's just sent
+// flying), REEL in once it sticks, then the LEVI SPIN while he's still flying in (a Z charge to spare), or a GRAB if
+// they're turtling behind a shield. Out of Z charges he lets the reel carry him in and finishes it with aerials.
+// (use: how keen he is on the hook / react: how fast he reels once it sticks / spin: how often he finishes it properly)
+const SEVON_ODM_AI = { EASY: { use: 0.25, react: 0.4, spin: 0.45 }, NORMAL: { use: 0.5, react: 0.22, spin: 0.75 },
+  HARD: { use: 0.75, react: 0.12, spin: 0.9 }, MASTER: { use: 0.9, react: 0.06, spin: 0.97 }, IMPOSSIBLE: { use: 1, react: 0.03, spin: 1 },
+  BOSS: { use: 1, react: 0.03, spin: 1 }, FERAL: { use: 0.6, react: 0.15, spin: 0.6 } };
+function aiSevonCombo(f, ai, o, level) {
+  if (!f.look || !f.look.odm || f.minion || !o || o.respawnTimer > 0) return;
+  if (odmLedgeSave(f) && sanctumZone(f) <= 0) return;           // (getting home comes first - aiSevonOdm)
+  const S = SEVON_ODM_AI[level] || SEVON_ODM_AI.NORMAL, a = f.action, O = f.odm, t = O && O.t;
+  const free = !a || a.type === 'land' || a.type === 'run';
+  const press = (btn) => { ai.tapAtk = ai.tapGrab = ai.tapJump = ai.tapBlock = false; ai.block = false; ai.holdBtn = null;
+    ai.dir = 0; ai.up = ai.down = false; if (btn === 'grab') ai.tapGrab = true; else ai.tapSpc = true; };
+  const canSpin = () => f.odmPaid || canAirDodge(f);             // (the spin costs a Z charge - none left = it won't go)
+  const finish = () => Math.random() < S.spin && canSpin() && !(t && t.shielding) ? 'spin' : 'grab';
+  // 3) REELING IN: the spin (or the grab, once he's close)
+  if (a && a.type === 'odmReel') {
+    if (a.aiPlan === undefined) a.aiPlan = finish();
+    const d = t ? Math.hypot(t.x - f.x, t.y - f.y) : 999;
+    if (a.aiPlan === 'spin' && !canSpin()) a.aiPlan = 'grab';
+    if (a.aiPlan === 'spin' && a.t >= 0.04) press('spc');
+    else if (a.aiPlan === 'grab' && d < 105) press('grab');
+    return;
+  }
+  if (a && a.type === 'odmSpin') return;                         // (spinning: let it play out)
+  // 2) TETHERED: reel in (after a moment to react). Already reeled in and free = the spin now, if it's on
+  if (t) {
+    if (!O.reeled) {
+      if (O.aiWait === undefined) O.aiWait = S.react * (0.6 + Math.random() * 0.8);
+      if ((O.aiWait -= STEP) <= 0 && free) press('spc');
+    } else if (free) {
+      if (O.aiPlan === undefined) O.aiPlan = finish();
+      if (O.aiPlan === 'spin' && canSpin()) press('spc');
+      else { O.aiPlan = 'no'; if (ai.tapSpc && !ai.dir && !ai.up && !ai.down) ai.tapSpc = false; }   // (no stray neutral K = a spin that won't go: 'NO Z CHARGES')
+    }
+    return;
+  }
+  // 1) THE HOOK: from mid range, lined up near enough - or to chase someone he's just launched
+  if (f.odmHook || f.odmLedge || !free) return;
+  if ((ai.odmCD = (ai.odmCD || 0) - STEP) > 0) return;
+  const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy), launched = o.action && o.action.type === 'hitstun';
+  const gas = f.ground || (f.odmGas ?? ODM_GAS.max) > 0;
+  const hard = o.invuln > 0 || o.shielding || (o.action && o.action.type === 'dodge');
+  if (!gas || hard || d > ODM.maxDist * 0.82 || d < 150 || Math.abs(dy) > 320) return;
+  ai.odmCD = 0.5 + Math.random() * 0.7;                          // (one roll per half second or so)
+  if (Math.random() < S.use * (launched ? 0.9 : 0.45)) { f.face = Math.sign(dx) || f.face; press('spc'); ai.odmCD = 1.4 + Math.random(); }
+}
 // (MASTER / IMPOSSIBLE: they know where Hailie's portals are - walking or drifting into an end they didn't mean to take, they
 //  stop, back off it or hop over it. Most of the time - a Master still slips into one now and then.)
 const AI_PORTAL_SKILL = { MASTER: 0.65, IMPOSSIBLE: 0.82, BOSS: 0.9 };   // (NOT immune - they still blunder in now and then, and get knocked through like anyone)
@@ -862,6 +910,7 @@ function aiInput(f, level) {
   aiTimeStop(f, ai, o, level);                                // Colby: TIME STOP when it's full - then COMBO them while they're frozen
   aiHailiePortals(f, ai, o, level);                           // Hailie: portals for RECOVERY, AMBUSHES and escapes
   aiSevonOdm(f, ai);                                          // Sevon: ODM hook the ledge to get home
+  aiSevonCombo(f, ai, o, level);                              // Sevon: the ODM COMBO - hook, reel, Levi spin
   aiHailiePhase(f, ai, o, level);                             // Hailie: INCORPOREAL - let it whiff, slip behind them, strike
   aiTfVanish(f, ai, o, level);
   aiShipParry(f, ai, level);                                  // Aiden's PIRATE SHIP SLAM coming down: perfect block it (or jump)

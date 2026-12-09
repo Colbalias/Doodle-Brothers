@@ -84,6 +84,7 @@ function update(dt) {
   if (partyMatch() && hitstop > 0) hitstop = Math.min(hitstop * PARTY.freezeK, PARTY.freezeMax);   // (more than a 1v1 - see PARTY)
 }
 function updateEffects(dt) {
+  updateMzBlasts(dt);                                        // (Sevon's Megazord explosion)
   let alive = 0;
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i];
@@ -247,9 +248,10 @@ function updateSim(dt) {
       for (const h of live) { const d = Math.hypot(f.x + h.x * f.face * SM0 - c.x, f.y + h.y * SM0 - c.y); if (d < bd) { bd = d; best = h; } }
       return best;
     };
+    const rampsOn = !!stageDef.sanctum;                     // (the only stage with ramps)
     hitLoop:
     for (const h of boxes) {
-      const SM = f.sizeMul || 1, hx = f.x + h.x * f.face * SM, hy = f.y + h.y * SM;   // (Hunter's reach grows with him)
+      const SM = f.sizeMul || 1, hx = f.x + h.x * f.face * SM, hy = f.y + h.y * SM + (rampsOn ? rampTilt(f, hx) : 0);   // (Hunter's reach grows with him; on a RAMP it follows the slope)
       const HR = h.r * SM * (f.char === 'AIDEN' && !f.minion ? AIDEN_REACH : 1);       // (CAPTAIN HEEL: a bit bigger hitboxes)
       if (ultBalls.length && (h.from === undefined || (a.t >= h.from && a.t <= h.to))) ubMelee(f, a, h, hx, hy, HR, blade);   // THE ULT BALL
       for (const t of fighters) {
@@ -612,6 +614,18 @@ function drawChamberStage() {
     ctx.save(); ctx.globalAlpha = 0.12; ctx.translate(cx, s.y + 20 * K); ctx.scale(K, -K); drawChamberPalace(0, 0); ctx.restore(); }
   ctx.fillStyle = '#ffffff'; ctx.fillRect(x0, s.y - 1, x1 - x0, 3);                       // (the bright top edge)
   ctx.fillStyle = 'rgba(120,150,190,0.12)'; ctx.fillRect(x0, s.y + 2, x1 - x0, 6);
+  // THE LINKED EDGES: a soft shimmering curtain of light at each one (out through one, in through the other), and past
+  // them the void just fades out to white
+  const top = Math.min(vb.t - 20, s.y - 900);
+  for (const [ex, d] of [[CHAMBER.l, -1], [CHAMBER.r, 1]]) {
+    ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fillRect(d < 0 ? Math.min(x0, ex - 4000) : ex, top, 4000, bot - top);
+    const wv = 34 + Math.sin(time * 2.2 + d) * 6, cg = ctx.createLinearGradient(ex - wv, 0, ex + wv, 0);
+    cg.addColorStop(0, 'rgba(150,205,255,0)'); cg.addColorStop(0.5, 'rgba(150,205,255,0.38)'); cg.addColorStop(1, 'rgba(150,205,255,0)');
+    ctx.fillStyle = cg; ctx.fillRect(ex - wv, top, wv * 2, s.y - top + 40);
+    ctx.strokeStyle = 'rgba(255,214,110,0.75)'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let y = s.y; y > top; y -= 18) ctx.lineTo(ex + Math.sin(y * 0.03 + time * 4) * 4, y);
+    ctx.stroke();
+  }
 }
 // ---- CHECKER HILLS: a sunny sky, puffy clouds, a sparkling lake and rolling green hills (parallax with the camera) ----
 function drawHillsBackground() {

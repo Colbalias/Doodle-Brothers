@@ -2098,9 +2098,10 @@ function drawSsgCut(f) {
 //   0 - 3.3     he powers up: crouched, fists clenched, the screen going a deep blue, gold flickering round him
 //   3.3         THE BURST (on the music's hit): a white flash - he's SUPER SAIYAN - and his aura SHOOTS OUT of him in
 //               great golden beams, right across the screen in every direction
-//   3.3 - 13    the beams blazing out of him, slowly turning - then it all fades back into the fight
+//   3.3 - 9.5   the beams blazing out of him, slowly turning - then, right after the song's "I DON'T CARE" (~6 - 9.4),
+//               it all fades back into the fight (it used to run on to 13s: cut for pace). No white flash on the burst.
 // Like his other cutscenes it runs in REAL seconds, so it stays on the music.
-const SS1_CUT = { burst: 3.3, len: 13.0, fade: 0.8, vol: 1.0 };
+const SS1_CUT = { burst: 3.3, len: 9.5, fade: 0.6, vol: 1.0 };
 function startSs1Cut(f) {
   f.ultBuf = 0; f.vx = f.vy = 0; f.atkBuf = f.spcBuf = f.jumpBuf = f.grabBuf = 0; f.shielding = false;
   f.action = { type: 'ss1Cut', t: 0, songT: 0, cam: { x: f.x, y: f.y - 60, z: 1.25, speed: 4 } };
@@ -2134,7 +2135,6 @@ function stepSs1Cut(f, a, dt) {
     a.burst = true;
     setLanceForm(f, 1); f.transformed = true;
     ultBanner = { t: 1.6, title: 'TRANSFORM', name: 'SUPER SAIYAN', color: '#ffe066', who: f };
-    impactFrame = 0.12; impactAt = { x: f.x, y: cy, ang: 0, all: true, focus: true, invert: true };
     shake = Math.max(shake, 26); camPunch = 1; sfx.huge(); sfx.parry(); sfx.beam(0.8);
     ring(f.x, cy); ring(f.x, cy - 40);
     burst(f.x, cy, ['#ffe066', '#ffffff', '#fff3a8'], 70, 0, Math.PI, 1100, { grav: 0 });
@@ -2180,7 +2180,6 @@ function drawSs1Cut(f) {
     core.addColorStop(0, 'rgba(255,255,230,0.9)'); core.addColorStop(0.4, 'rgba(255,214,90,0.45)'); core.addColorStop(1, 'rgba(255,190,40,0)');
     sctx.fillStyle = core; sctx.fillRect(P.x - 130 * Z, P.y - 130 * Z, 260 * Z, 260 * Z);
     sctx.globalCompositeOperation = 'source-over';
-    if (T < C.burst + 0.3) { sctx.globalAlpha = 1 - (T - C.burst) / 0.3; sctx.fillStyle = '#fff'; sctx.fillRect(-OX, -OY, SW, SH); }
   } else {
     // gold flickering round him, building
     const gl = sctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, (60 + 80 * k) * Z);
@@ -3124,7 +3123,8 @@ function drawUiBubble() {
     sctx.fillStyle = '#ffffff'; sctx.strokeStyle = '#000000'; sctx.lineWidth = 3;
     sctx.beginPath(); sctx.rect(x, y, w, h); sctx.fill(); sctx.stroke();
     sctx.beginPath(); sctx.moveTo(clamp(p.x, x + 20, x + w - 20) - 8, y + h); sctx.lineTo(clamp(p.x, x + 20, x + w - 20), y + h + 14); sctx.lineTo(clamp(p.x, x + 20, x + w - 20) + 8, y + h); sctx.closePath(); sctx.fill();
-    text(a.bubble, x + w / 2, y + 23, 10, '#111111', 'center', false);
+    fitFont(sctx, a.bubble, w - 20, pixelMode ? 10 : 19, s => pixelMode ? `${s}px ${FONT}` : sketch ? `${s}px "Patrick Hand", cursive` : `${s}px ${MARKER_FONT}`);   // (dark ink, no outline)
+    sctx.textAlign = 'center'; sctx.fillStyle = '#111111'; sctx.fillText(a.bubble, x + w / 2, y + 24);
   }
 }
 // SAGE MODE (Colbalias transformed): he SENSES the hit coming and slips it - once, then it needs SAGE.cd seconds to come

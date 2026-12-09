@@ -97,10 +97,16 @@ const MARKER_FONT = '"Permanent Marker", "Ink Free", "Segoe Print", "Comic Sans 
 const MARKER_SCALE = 1.5;                                            // (sizes were picked for the wide pixel font - the marker needs a bit more)
 // OUTLINED MARKER TEXT: any text drawn in the marker font gets a fat black outline under it, like the logo - on the screen
 // (menus, HUD) and on the world (signs, popups). Not in the PIXEL or SKETCHBOOK styles (they keep their own look).
+// (dark ink - black text in a speech bubble, on a sign - gets NO black outline: it'd just turn into a blob)
+function darkInk(st) {
+  if (typeof st !== 'string' || st[0] !== '#' || (st.length !== 4 && st.length < 7)) return false;
+  const h = st.length === 4 ? st[1] + st[1] + st[2] + st[2] + st[3] + st[3] : st.slice(1, 7), n = parseInt(h, 16), l = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return l < 90;
+}
 function outlineMarkerText(c) {
   const fill = c.fillText.bind(c);
   c.fillText = function (str, x, y, maxW) {
-    if (c.noOutline || pixelMode || sketch || artStyle === 'SKETCHBOOK' || c.font.indexOf('Permanent Marker') < 0) return maxW === undefined ? fill(str, x, y) : fill(str, x, y, maxW);
+    if (c.noOutline || pixelMode || sketch || artStyle === 'SKETCHBOOK' || c.font.indexOf('Permanent Marker') < 0 || darkInk(c.fillStyle)) return maxW === undefined ? fill(str, x, y) : fill(str, x, y, maxW);
     const px = parseFloat((c.font.match(/([\d.]+)px/) || [0, 16])[1]);
     c.save(); c.lineJoin = 'round'; c.miterLimit = 2; c.lineWidth = Math.max(2.5, px * 0.2); c.strokeStyle = '#0e0c0c';
     if (maxW === undefined) c.strokeText(str, x, y); else c.strokeText(str, x, y, maxW);
@@ -700,7 +706,8 @@ const STAGE_LIST = [
   // it ploughs on through the sea at dusk: rocking on the swell, waves and islands sliding past, spray off the bow
   { name: 'PIRATE SHIP', ship: true, platforms: [{ x: 304, y: 370, w: 200 }, { x: 314, y: 260, w: 180 }, { x: 324, y: 150, w: 160 }, { x: 339, y: 40, w: 130 }, { x: 752, y: 370, w: 200 }, { x: 762, y: 260, w: 180 }, { x: 772, y: 150, w: 160 }, { x: 787, y: 40, w: 130 }], scale: 1.125 },   // (4 YARDARMS up each MAST - right under its flag)
   { name: 'GLACIER', arctic: true, platforms: [{ x: 205, y: 385, w: 220 }, { x: 855, y: 385, w: 220 }, { x: 530, y: 265, w: 220 }], scale: 1.125 },
-  // TIME CHAMBER: an endless, dead-flat white floor in a timeless WHITE void - walk off either side, like CHECKER HILLS.
+  // TIME CHAMBER: an endless, dead-flat white floor in a timeless WHITE void - and its two sides are LINKED: go out one side
+  // and you come back in the other (chamberWrap), so the only way to be KO'd is UP.
   // Behind the fight, on its tiled platform, the domed palace with a clock under its golden dome, two giant hourglasses of
   // green sand and the pink-roofed wings.
   { name: 'TIME CHAMBER', platforms: [], walkoff: true, chamber: true },
@@ -715,7 +722,7 @@ const STAGE_LIST = [
   // SKY SANCTUM (an homage to the great floating-temple stages, done as a castle): a stone citadel on a floating island over
   // a sea of cloud. Up top: a gate turret hanging off the left, the KEEP (a solid block - walls you can't walk through) with
   // its inner tower (the keep is a great ARCHWAY you walk under - its top is solid, so anyone knocked up into it bounces off), the arched curtain wall and its tower on the right, a balcony over the middle. In the floor, the SHAFT:
-  // a stone ramp you can walk down (and back up) into THE CAVE, a big dungeon hollow under the right side of the island
+  // a stone ramp you can walk down (and back up) right onto the floor of THE CAVE, a big dungeon hollow under the right side of the island
   // (open out to the sky on its right). From the cave's floor a second tunnel FORKS off, back under the shaft and
   // DEEPER to the LEFT, and comes out on the LOWER ISLAND under the left side. Also: a hanging walkway off the left, and a
   // chained ledge out past the right edge. (Laid out in WORLD coords - absolute - not scaled. Its main floor is thinner: floorH.)
@@ -724,10 +731,9 @@ const STAGE_LIST = [
     { x: -490, y: 300, w: 360, h: 70, solid: true, block: true, tag: 'keep' }, { x: -400, y: 190, w: 180, tag: 'roof' },   // (the KEEP: a great ARCHWAY - walk under it; its top is solid all round)
     { x: 1330, y: 380, w: 380, tag: 'arch' }, { x: 1560, y: 250, w: 120, tag: 'tower' },
     { x: 440, y: 330, w: 220, tag: 'mid' },
-    { x: 380, y: 740, w: 440, ramp: [500, 740], tag: 'ramp' },                     // the SHAFT's ramp, down to the right (y: its bottom)
+    { x: 380, y: 840, w: 623, ramp: [500, 840], tag: 'ramp' },                     // the SHAFT's ramp, down to the right - right down onto the cave floor (y: its bottom)
     { x: 380, y: 562, w: 110, h: 40, solid: true, block: true, tag: 'fill' }, { x: 490, y: 622, w: 110, h: 40, solid: true, block: true, tag: 'fill' },
     { x: 560, y: 840, w: 1000, h: 50, solid: true, block: true, tag: 'cave' },      // THE CAVE's floor
-    { x: 870, y: 765, w: 120, tag: 'cledge' },                                       // (a stone ledge in the cave: a step back up to the shaft)
     { x: 120, y: 1020, w: 440, ramp: [1020, 840], noLip: true, tag: 'fork' },                    // THE FORK: down to the left, under the shaft
     { x: 120, y: 1022, w: 110, h: 50, solid: true, block: true, tag: 'fill' }, { x: 230, y: 977, w: 110, h: 50, solid: true, block: true, tag: 'fill' }, { x: 340, y: 932, w: 110, h: 50, solid: true, block: true, tag: 'fill' }, { x: 450, y: 887, w: 110, h: 50, solid: true, block: true, tag: 'fill' },
     { x: -640, y: 1020, w: 760, h: 120, solid: true, block: true, tag: 'isle' },    // THE LOWER ISLAND
@@ -757,6 +763,9 @@ function switchStage(i) {
   impactFrame = Math.max(impactFrame, 0.12); impactAt = { x: cam.x, y: cam.y, ang: 0, all: true, focus: false };
   shake = Math.max(shake, 14);
 }
+// THE TIME CHAMBER's linked sides: out past l and you're back in at r (and the other way) - close enough together that the
+// camera can always pull out far enough (zMin) to show both, so nobody's ever lost off-screen
+const CHAMBER = { l: -260, r: W + 260, zMin: 0.55 };
 const TOWER = { top: -1400, ceil: -980, zMin: 0.5, follow: 0.85, steadyFollow: 0.7 };   // (its KO line on top / how high the camera goes / how far it pulls out)
 const STAGE_HOME = { x: STAGE.x, w: STAGE.w, h: STAGE.h };                  // (the normal stage size - the walk-off stage stretches it)
 // THE PIT: walls just inside the stage's edges; the KO line is only at the top (lower than usual - it's the only way out)
@@ -843,7 +852,7 @@ function updateCamera(dt) {
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     tx = lerp(STAGE.x + STAGE.w / 2, (minX + maxX) / 2, steady ? STEADY_CAM.follow : 0.8);        // follow the action (stage stays in view)
     ty = lerp(STAGE.y - 90, (minY + maxY) / 2, stageDef.tower ? (steady ? TOWER.steadyFollow : TOWER.follow) : steady ? STEADY_CAM.followY : 0.6);
-    tz = clamp(Math.min(W / (maxX - minX + CAM_PAD.x), H / (maxY - minY + CAM_PAD.y)), stageDef.tower ? TOWER.zMin : steady ? STEADY_CAM.zMin : CAM_ZOOM_MIN, steady ? STEADY_CAM.zMax : CAM_ZOOM_MAX);
+    tz = clamp(Math.min(W / (maxX - minX + CAM_PAD.x), H / (maxY - minY + CAM_PAD.y)), stageDef.tower ? TOWER.zMin : stageDef.chamber ? CHAMBER.zMin : steady ? STEADY_CAM.zMin : CAM_ZOOM_MIN, steady ? STEADY_CAM.zMax : CAM_ZOOM_MAX);
     if (steady && wideFloor()) tx = clamp(tx, stageL() + 300, stageR() - 300);   // (the walk-off stage: stays over the playable part)
   }
   let speed = steady ? STEADY_CAM.speed : 4;

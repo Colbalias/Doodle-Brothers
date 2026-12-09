@@ -246,9 +246,13 @@ function startXray(t, bone, hx, hy, forced) {
 }
 // The skeleton, posed exactly like the fighter's body
 function drawSkeleton(fig, bone, k) {
-  const pz = fig.pose, f = fig.face, sq = fig.squash || 0, look = fig.look || {};
+  const pz = fig.pose, sq = fig.squash || 0, look0 = fig.look || {}, turnX = pz.turnX !== undefined ? pz.turnX : 1;
+  const look = fig.transformed && look0.escanorForm ? escLook(look0) : look0;
+  let f = fig.face; if (pz.mirror) f = -f; if (turnX < 0) f = -f;
   ctx.save();
   ctx.translate(snap(fig.x), snap(fig.y));
+  { const S = (look.scale || 1) * (fig.sizeMul || 1); if (S !== 1) ctx.scale(S, S); }   // (the same size as the body it's in: Hunter's
+  if (turnX !== 1) ctx.scale(Math.max(0.22, Math.abs(turnX)), 1);                      //  rage forms, Aiden, Colten transformed...)
   ctx.scale(1 + sq * 0.5, 1 - sq * 0.5);
   const hipY = -(LEG_UP + LEG_LOW - 1) - pz.bob * LEG_SCALE;
   if (pz.spin) { ctx.translate(0, hipY); ctx.rotate(pz.spin); ctx.translate(0, -hipY); }
@@ -2143,10 +2147,10 @@ const MZ_SONG = { src: 'sounds/battle/sevon-megazord.mp3', from: 20, vol: 1.0 };
 function playMegazordSong(f) {
   stopMegazordSong(f);
   if (!soundOn) return null;
-  let el; try { el = new Audio(MZ_SONG.src); } catch (e) { return null; }
-  el.preload = 'auto'; el.volume = clamp(MZ_SONG.vol * settings.master * settings.music * 1.6, 0, 1);
-  try { el.currentTime = MZ_SONG.from; } catch (e) {}
-  el.addEventListener('loadedmetadata', () => { if (el.currentTime < MZ_SONG.from - 0.5) el.currentTime = MZ_SONG.from; }, { once: true });
+  let el; try { el = new Audio(MZ_SONG.src + '#t=' + MZ_SONG.from); } catch (e) { return null; }   // (#t=: it STARTS at 0:20 - setting currentTime
+  el.preload = 'auto'; el.volume = clamp(MZ_SONG.vol * settings.master * settings.music * 1.6, 0, 1);   //  before it had loaded was ignored: it played from 0:00)
+  const seek = () => { if (el.currentTime < MZ_SONG.from - 0.5) { try { el.currentTime = MZ_SONG.from; } catch (e) {} } };
+  el.addEventListener('loadedmetadata', seek, { once: true }); el.addEventListener('playing', seek, { once: true });
   el.play().catch(() => {});
   el.addEventListener('ended', () => { if (f.mzSong && f.mzSong.el === el) f.mzSong = null; });
   const h = { el, at: performance.now() }; f.mzSong = h;

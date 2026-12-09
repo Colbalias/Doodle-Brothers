@@ -554,6 +554,12 @@ function ultAudioFocus() {
     if (h.cut && h.g && actx) { h.cut = false; const t = actx.currentTime; h.g.gain.cancelScheduledValues(t); h.g.gain.setValueAtTime(Math.max(0.0001, h.g.gain.value), t); h.g.gain.linearRampToValueAtTime(1.0, t + 0.15); }
   }
   for (const h of live) if (h !== top && !h.cut) cutUltAudio(h);
+  // Sevon's Megazord song plays on into the fight after its scene: cut by something newer (a transformation, an ultimate),
+  // it COMES BACK once that's over - instead of running on muted, with the battle music held down under it the whole time
+  for (const f of fighterPool) {
+    const h = f.mzSong;
+    if (h === top && h && h.cut && h.el) { h.cut = false; h.el.muted = false; }
+  }
 }
 function updateBattleMusic(dt) {
   for (const f of fighters) if (f.jjSnd && !f.jjSnd.final && !(f.action && f.action.key === 'jajanken' && f.action.phase !== 'end')) stopJJ(f);   // (Gon's chant: only while he's in the stance)
@@ -617,7 +623,8 @@ function updateBattleMusic(dt) {
   }
   // turned down under an ultimate's own music / voice lines, and while the game's paused
   const ultMusic = ult || fighters.some(f => (f.action && f.action.type === 'shipUlt') || f.uiSong);   // (+ Lance's Ultra Instinct theme)
-  const duck = fighters.some(f => f.uiSong || f.ssj2Song || f.l3Song || f.ss1Song || f.sgSong || f.fxSong || f.tsuSong || f.leeSong || f.grindSong || f.sunSong || f.opSong || f.mzSong || f.hkSong || f.rgSong || f.kbSong || f.fsSong || f.omSong || f.asSong || f.amSong || f.madSong) ? 0 : ultMusic ? 0.2 : paused ? 0.45 : 1;   // (Lance's UI theme: the battle music goes silent)
+  const on = h => !!h && !h.cut;                    // (a song that's been CUT - muted under a newer one - doesn't hold the battle music down)
+  const duck = fighters.some(f => on(f.uiSong) || on(f.ssj2Song) || on(f.l3Song) || on(f.ss1Song) || on(f.sgSong) || on(f.fxSong) || on(f.tsuSong) || on(f.leeSong) || on(f.grindSong) || on(f.sunSong) || on(f.opSong) || on(f.mzSong) || on(f.hkSong) || on(f.rgSong) || on(f.kbSong) || on(f.fsSong) || on(f.omSong) || on(f.asSong) || on(f.amSong) || on(f.madSong)) ? 0 : ultMusic ? 0.2 : paused ? 0.45 : 1;   // (Lance's UI theme: the battle music goes silent)
   el.volume = clamp(BATTLE_MUSIC.vol * battleMusic.level * duck * settings.master * settings.music * 1.6, 0, 1);
   if (el.paused && want) el.play().catch(() => {});
 }

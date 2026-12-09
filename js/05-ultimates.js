@@ -1427,29 +1427,31 @@ function rgTrail(f, a, key, color, life) {
 // =====================================================================
 //  LANCE'S SIDE ULTIMATE (SIDE + ult): ENDLESS KI BLADE
 //  A DASH CATCH: he lights a sword (a real handle, a blade of ki) and cuts across them as he dashes. (Dodge it, or PERFECT BLOCK it to repel him.) If it
-//  lands, the song starts (sounds/battle/lance-ki-blade.mp3 = the song's 0:51 - 1:16). On its clock, in REAL seconds:
+//  lands, the song starts (sounds/battle/lance-ki-blade.mp3 = the song's 0:51 - 1:16, with 8.74 s (88 half-beats, 11 whole bars)
+//  cut out of the middle of the flurry at 10.47 s, so it's 16.2 s long). On its clock, in REAL seconds:
 //    0 - 5.01     he stands right beside them, blade lit                          (0:51 - 0:56)
 //    5.01         ON THE DROP: run through the chest, and driven to the edge - the NEAREST one (or, near the middle, the way
 //                 he's facing)
 //    6.80         cut off the blade: thrown a little way off the stage
-//    7.2 - 24.2   a slash on EVERY HALF-BEAT (10 a second). Each one sends a KI SLASH off the blade that reaches them on the
+//    7.2 - 15.4   a slash on EVERY HALF-BEAT (10 a second). Each one sends a KI SLASH off the blade that reaches them on the
 //                 NEXT half-beat - and flies on, catching ANYONE else it touches. Every 8th beat is an accent: a bigger one
-//    24.68        one last giant ki slash: it launches everyone caught
+//    15.94        one last giant ki slash: it launches everyone caught
 //  The match does NOT stop for it. Where everything is comes from the song's clock alone, so it's the same on every computer.
 // =====================================================================
-const KI_BLADE = { src: 'sounds/battle/lance-ki-blade.mp3', vol: 0.6, len: 24.92, fade: 0.3,
+const KI_BLADE = { src: 'sounds/battle/lance-ki-blade.mp3', vol: 0.6, len: 16.18, fade: 0.3,
   dash: { wind: 0.16, v: 2300, time: 0.26, r: 60, miss: 0.6 },
   scream: 3.2, stab: 5.01, step: 0.09935,                                       // (scream: Trunks SCREAMS in the song (3.2 - 4.3) - Lance powers up with it: a transformation stance, no transformation)
-  cutAt: 18, first: 22, last: 193, final: 198,      // (step: HALF a beat - cutAt / first / last / final are counted in those, from the stab)
+  cutAt: 18, first: 22, last: 105, final: 110,      // (step: HALF a beat - cutAt / first / last / final are counted in those, from the stab)
+  splice: 55, spliced: 88,                                                     // (where the song was cut, and how many half-beats came out)
   gap: 70, off: 230, up: 70, middle: 90,                                       // (off / up: how far off the stage they're held; middle: "near the middle")
   reach: 1300, waveR: 54, bigR: 84, finalR: 135, catchMax: 0.4,
-  dmg: { catch: 3, stab: 5, cut: 4, wave: 0.1, big: 0.6, other: 0.15 },
+  dmg: { catch: 3, stab: 5, cut: 4, wave: 0.2, big: 1.2, other: 0.3 },      // (wave / big / other: doubled when the flurry was cut to half as many - the same total)
   koAt: 220,                                                                   // (THE KILL: a sure KO on anyone at this % or more WHEN HE CAUGHT THEM - below it, a launch that doesn't kill)
   end: { dmg: 9, base: 520, growth: 0.5, angle: 42, ultFinal: true },
   endOther: { dmg: 6, base: 560, growth: 0.5, angle: 45, ultHit: true } };
 const kbEnd = (h, start) => start >= KI_BLADE.koAt ? { ...h, koAt: 0.001 } : { ...h, noCrit: true };   // (start: their % before any of this ultimate's damage)
 const kbBeat = k => KI_BLADE.stab + KI_BLADE.step * k;
-const kbBig = k => k % 16 === 2;                                   // (the song's accents)
+const kbBig = k => (k > KI_BLADE.splice ? k + KI_BLADE.spliced : k) % 16 === 2;   // (the song's accents - counted on the uncut song)
 const KB_P = {   // him (sw: where the blade points, in radians - 0 = straight ahead, up is negative)
   wind:  { ...pose({ lean: -0.15, bob: -10, armA: [-1.1, -0.5], armB: [0.7, -1.2], legA: [0.7, 0.8], legB: [-0.8, 0.4] }), kb: 2.6 },
   dash:  { ...pose({ lean: 0.85, bob: -12, armA: [1.5, 0.1], armB: [-1.2, -0.3], legA: [1.2, 0.5], legB: [-1.2, 0.2] }), kb: -0.15 },
@@ -2927,10 +2929,12 @@ const RG_FIST = { col: '#f0ece6', edge: '#2a1a14', glow: [95, 227, 255], lines: 
 //                    stage - its giant sword raised and charging up white-blue. In the last moment the match comes back to
 //                    life: that's the window to PERFECT BLOCK it
 //   SLASH          - ONE sweep of the sword: a blinding slash right across the entire stage - every opponent it catches is
-//                    launched. Then the Megazord stands there, and fades away.
+//                    launched. Then - like every episode's finishing blow - a HUGE EXPLOSION: a wall of fireballs
+//                    erupting along the cut and a giant one on everyone it hit, sparks in all five Ranger colours. Then the
+//                    Megazord stands there, and fades away.
 const MZ = { band: 420, aim: 90, depth: 70,   // (depth: how far the sweep's circle comes toward us / goes behind - its squash)
                // (band: the cut's reach above / below its line - WIDE; aim: how close to a line counts as ON it, for picking where to cut)
-             cockpit: 2.3, kanji: 0.6, rise: 0.9, charge: 1.1, free: 0.45, swing: 0.5, after: 1.3,
+             cockpit: 2.3, kanji: 0.6, rise: 0.9, charge: 1.1, free: 0.45, swing: 0.5, after: 2.2, boomAt: 0.12,   // (boomAt: THE EXPLOSION, just after the swing)
              hit: { dmg: 18, base: 260, growth: 4.6, angle: 42, ultFinal: true, xray: 'RIBS' },
              size: 4.3, back: 330, drop: 70,                      // the Megazord: how big, how far behind the stage it stands, how far below the floor its waist is
              rangers: [{ c: '#d8262c', name: 'RED' }, { c: '#e85aa6', name: 'PINK' }, { c: '#2fae4a', name: 'GREEN' }, { c: '#f2c21a', name: 'YELLOW' }],   // (Sevon is the BLUE one, in the middle)
@@ -2956,6 +2960,60 @@ function mzBooms(a) {
     auraWaves.push({ x: bx, y: by, t: 0, dur: 0.35, max: 70 + Math.random() * 40, color: (a.boomN = (a.boomN || 0) + 1) % 2 ? '#ffd23f' : MZ.glow });
     if (bx > stageL() && bx < stageR()) dust(bx, STAGE.y, 4, 1.8);
     if (a.boomN % 3 === 0) { sfx.hit(0.4); shake = Math.max(shake, 10); }
+  }
+}
+// THE BIG EXPLOSION (Power Rangers style - the monster goes up behind the pose): a wall of fireballs bursting one after another
+// along the cut, from the middle out, and a GIANT one (plus a few round it) on everyone the sword hit. Each fireball's sparks
+// come out in the five Ranger colours. (The fireballs: mzBlasts, drawn by drawMzBlasts)
+const MZ_RANGER = ['#d8262c', '#2a6fe0', '#e85aa6', '#2fae4a', '#f2c21a'];
+function mzExplosion(f, a) {
+  const y = a.cutY ?? STAGE.y - 70, L = stageL(), R = stageR(), mid = (L + R) / 2, half = (R - L) / 2 + 120;
+  for (let d = 0, k = 0; d <= half; d += 230, k++)                 // (the wall: pairs going off from the middle out)
+    for (const s of d ? [-1, 1] : [1]) mzBlasts.push({ x: mid + s * d, y: y + ((k * 37 + (s > 0 ? 11 : 29)) % 50) - 25, R: 130 + (k % 2) * 30, t: 0, delay: 0.06 * k + (s > 0 ? 0 : 0.03), life: 1.2 });
+  for (const t of a.hitSet) {                                       // (THE BIG ONE: on everyone it hit)
+    if (!fighters.includes(t) || t.respawnTimer > 0) continue;
+    mzBlasts.push({ x: t.x, y: t.y - 50, R: 260, t: 0, delay: 0.18, life: 1.5, big: true });
+    for (let i = 0; i < 3; i++) mzBlasts.push({ x: t.x + (i - 1) * 120, y: t.y - 60 + (i % 2) * 70, R: 150, t: 0, delay: 0.3 + i * 0.08, life: 1.2 });
+  }
+  shake = Math.max(shake, 30); camPunch = 1; sfx.huge ? sfx.huge() : sfx.slam(); sfx.slam();
+}
+function updateMzBlasts(dt) {
+  for (let i = mzBlasts.length - 1; i >= 0; i--) {
+    const b = mzBlasts[i], was = b.t; b.t += dt;
+    if (was < b.delay && b.t >= b.delay) {                         // (it goes off: Ranger-coloured sparks, a shockwave, a boom)
+      burst(b.x, b.y, MZ_RANGER, b.big ? 50 : 18, 0, Math.PI, b.big ? 1300 : 800, { grav: 300 });
+      burst(b.x, b.y, ['#ffffff', '#ffd23f', '#ff7a2a'], b.big ? 30 : 10, 0, Math.PI, b.big ? 900 : 500, { grav: 0 });
+      auraWaves.push({ x: b.x, y: b.y, t: 0, dur: 0.45, max: b.R * 1.6, color: '#ffd23f' });
+      shake = Math.max(shake, b.big ? 30 : 14);
+      if (b.big) { sfx.slam(); sfx.huge ? sfx.huge() : sfx.slam(); } else if ((i & 3) === 0) sfx.hit(0.6);
+    }
+    if (b.t >= b.delay + b.life) mzBlasts.splice(i, 1);
+  }
+}
+function drawMzBlasts() {
+  for (const b of mzBlasts) {
+    if (b.t < b.delay) continue;
+    const k = (b.t - b.delay) / b.life, grow = easeOut(clamp(k * 2.4, 0, 1)), r = b.R * (0.3 + 0.7 * grow) * (1 + 0.15 * k);
+    const al = k < 0.45 ? 1 : clamp(1 - (k - 0.45) / 0.55, 0, 1);
+    ctx.save();
+    // the smoke rolling off it (dark, behind the fire), rising as it goes
+    ctx.globalAlpha = al * 0.75;
+    for (let j = 0; j < 9; j++) {
+      const g = j / 9 * Math.PI * 2 + b.x * 0.01, pr = r * (0.38 + 0.12 * ((j * 7) % 3));
+      ctx.fillStyle = sketch ? 'rgba(40,40,40,0.5)' : j % 2 ? '#4a3a36' : '#2e2624';
+      ctx.beginPath(); ctx.arc(b.x + Math.cos(g) * r * 0.78, b.y + Math.sin(g) * r * 0.62 - k * 60, pr, 0, Math.PI * 2); ctx.fill();
+    }
+    // the fireball: red rim -> orange -> yellow -> a white-hot middle (it burns down from white to red as it goes)
+    if (sketch) { ctx.globalAlpha = al; ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 3; ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); for (let j = 0; j <= 16; j++) { const g = j / 16 * Math.PI * 2, rr = r * (j % 2 ? 0.8 : 1); ctx.lineTo(b.x + Math.cos(g) * rr, b.y + Math.sin(g) * rr); } ctx.fill(); ctx.stroke(); }
+    else {
+      const hot = clamp(1 - k * 1.6, 0, 1), gr = ctx.createRadialGradient(b.x, b.y - r * 0.1, 0, b.x, b.y, r);
+      gr.addColorStop(0, hot > 0.3 ? '#ffffff' : '#ffe27a'); gr.addColorStop(0.3, '#ffd23f'); gr.addColorStop(0.62, '#ff7a1a'); gr.addColorStop(0.88, '#d8262c'); gr.addColorStop(1, 'rgba(120,20,10,0)');
+      ctx.globalAlpha = al; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.35 * hot; ctx.fillStyle = '#ffb040';
+      ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.35, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   }
 }
 // WHERE IT CUTS: the height that lines up the MOST opponents (each one counts if they're within MZ.aim of the line). A tie
@@ -3027,6 +3085,7 @@ function stepMegazord(f, a, dt) {
     return;
   }
   if (a.cutT !== undefined) { a.tipX = Math.max(a.tipX || 0, stageR() + 520) + 2200 * dt; mzBooms(a); }   // (the blade carries on off the stage - the booms run on after it)
+  if (a.t >= T.s + MZ.swing + MZ.boomAt && once('boom')) mzExplosion(f, a);   // THE EXPLOSION
   if (a.t < T.s + MZ.swing + MZ.after) { a.ph = 'after'; if (Math.random() < dt * 20) for (const t of a.hitSet) if (fighters.includes(t) && t.respawnTimer <= 0) burst(t.x, t.y - 50, ['#ffd23f', '#ff5a1a', '#ffffff'], 6, 0, Math.PI, 500, { grav: 0 }); return; }
   // DONE: back in the fight (the comeback: dropped back onto the middle of the stage)
   if (a.comeback) { Object.assign(f, { x: a.cx, y: STAGE.y, ground: true, onPlatform: null, respawnTimer: 0 }); f.invuln = Math.max(f.invuln || 0, 1.5); }
@@ -4426,7 +4485,7 @@ const SEVON_TIGER_MOVE = { startup: 0, active: 99, endlag: 0, noClash: true, hit
     return true;
   } };
 CHARACTERS.SEVON.sideUlt = { name: 'FIFTH FORM: FLAME TIGER', hunterMove: SEVON_TIGER_MOVE };
-CHARACTERS.SEVON.upUlt = { name: 'SAMURAI MEGAZORD', megazord: true };   // UP + I: the Megazord (see startMegazord) - also his last-stock COMEBACK
+// (the SAMURAI MEGAZORD is his last-stock COMEBACK only now - no longer an UP + I ultimate: see startMegazord)
 // returns true when it's gone
 function updateTiger(s, dt) {
   const o = s.owner;

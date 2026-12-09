@@ -467,9 +467,9 @@ function updateProjectiles(dt, only = null) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (s.fkBolt && (s.run += Math.hypot(s.vx, s.vy) * dt) >= FK_BOLT.range) s.life = 0;   // (FIRE BOLT: the end of its range)
     s.trail.push({ x: s.x, y: s.y }); if (s.trail.length > (s.trailLen || 6)) s.trail.shift();
-    let dead = s.life <= 0 || ((s.steer || s.cBolt) ? (s.x < BLAST.left || s.x > BLAST.right || s.y < BLAST.top || s.y > BLAST.bottom) : (s.x < -150 || s.x > W + 150 || s.y < -150 || s.y > H + 150));   // (a STEERED bolt can loop way up high and come back)
+    let dead = s.life <= 0 || ((s.steer || s.cBolt || stageDef.absolute) ? (s.x < BLAST.left || s.x > BLAST.right || s.y < BLAST.top || s.y > BLAST.bottom) : (s.x < -150 || s.x > W + 150 || s.y < -150 || s.y > H + 150));   // (a STEERED bolt can loop way up high and come back)
     // Hit the solid stage
-    if (s.kind !== 'wave' && s.x > STAGE.x && s.x < STAGE.x + STAGE.w && s.y > STAGE.y && s.y < STAGE.y + STAGE.h) {
+    if (s.kind !== 'wave' && s.x > STAGE.x && s.x < STAGE.x + STAGE.w && s.y > STAGE.y && s.y < STAGE.y + STAGE.h && !stageHoles().some(h => s.x > h[0] && s.x < h[1])) {   // (not down a SHAFT: it's open)
       burst(s.x, s.y, [s.color, '#ffffff'], 8, Math.PI / 2, 1, 300);
       if (s.fkTrap || s.fkRain) s.fkFloor = true;
       if (s.kind === 'tile') {                             // Hunter's tile: SHATTERS on the floor
