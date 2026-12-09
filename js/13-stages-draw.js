@@ -862,8 +862,8 @@ function drawRingStage() {
   ctx.fillStyle = '#1a1a30'; ctx.fillRect(eX0, eY - 230, eX1 - eX0, 150);              // the big screen
   const scr = ctx.createLinearGradient(eX0, 0, eX1, 0); scr.addColorStop(0, '#3a1a6e'); scr.addColorStop(0.5, '#d8262a'); scr.addColorStop(1, '#2a5bd8');
   ctx.globalAlpha = 0.55 + 0.15 * Math.sin(time * 2); ctx.fillStyle = scr; ctx.fillRect(eX0 + 10, eY - 220, eX1 - eX0 - 20, 130); ctx.globalAlpha = 1;
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('DB', (eX0 + eX1) / 2, eY - 140);
-  ctx.font = 'bold 12px sans-serif'; ctx.fillText('DOODLE BROTHERS WRESTLING', (eX0 + eX1) / 2, eY - 112);
+  ctx.fillStyle = '#ffffff'; ctx.font = `40px ${MARKER_FONT}`; ctx.textAlign = 'center'; ctx.fillText('DB', (eX0 + eX1) / 2, eY - 140);
+  ctx.font = `14px ${MARKER_FONT}`; ctx.fillText('DOODLE BROTHERS WRESTLING', (eX0 + eX1) / 2, eY - 112);
   for (let k = 0; k < 6; k++) {                                       // the lights on the set, chasing
     const on = Math.floor(time * 6 + k) % 3 === 0; ctx.fillStyle = on ? '#ffe9a0' : '#3a3550';
     ctx.beginPath(); ctx.arc(eX0 + 20 + k * (eX1 - eX0 - 40) / 5, eY - 244, 6, 0, Math.PI * 2); ctx.fill();
@@ -896,7 +896,7 @@ function drawRingStage() {
   // --- THE RING (raised) ---
   ctx.fillStyle = '#1b3a8a'; ctx.fillRect(L, T, R - L, s.y - T);                       // the skirt
   ctx.fillStyle = '#16307a'; for (let x = L + 30; x < R; x += 60) ctx.fillRect(x, T + 10, 3, s.y - T - 10);   // its folds
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = 0.85;
+  ctx.fillStyle = '#ffffff'; ctx.font = `26px ${MARKER_FONT}`; ctx.textAlign = 'center'; ctx.globalAlpha = 0.85;
   ctx.fillText('DOODLE BROTHERS WRESTLING', mid, T + 42); ctx.globalAlpha = 1;
   for (const [x, d] of [[L, -1], [R, 1]]) {                           // the steel steps at the corners
     ctx.fillStyle = '#7d828e';

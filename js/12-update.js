@@ -106,6 +106,7 @@ function updateEffects(dt) {
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.vx *= 0.92; p.vy += 300 * dt;
       if (p.type === 'ring') p.r += 220 * dt;
+      if (p.type === 'smoke') { p.vy -= 360 * dt; p.vx *= 0.96; p.vy *= 0.94; p.r += 26 * dt; }   // (smoke: floats up and swells)
       if (p.type === 'impact') p.r += (pixelMode ? 300 : 170) * dt;
       if (p.type === 'hitline') { p.vy -= 300 * dt; p.vx *= 1.04; }   // speed lines fly dead straight (no gravity / drag)
       if (p.type === 'slash' || p.type === 'beamfx') { p.vx = 0; p.vy = 0; }      // slash streaks / ult beam stay put
@@ -734,7 +735,7 @@ function drawTourneyBackground() {
   ctx.fillStyle = '#8a4b2a'; ctx.beginPath(); ctx.moveTo(hx - 130, 206); ctx.lineTo(hx - 70, 160); ctx.lineTo(hx + 70, 160); ctx.lineTo(hx + 130, 206); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#e8d9a8'; ctx.beginPath(); ctx.moveTo(hx - 20, 160); ctx.lineTo(hx, 136); ctx.lineTo(hx + 20, 160); ctx.closePath(); ctx.fill();   // the roof ornament
   ctx.fillStyle = '#c0392b'; ctx.fillRect(hx - 76, 212, 152, 34);             // the banner over the gate
-  ctx.fillStyle = '#f7e9b0'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('MARTIAL ARENA', hx, 236);
+  ctx.fillStyle = '#f7e9b0'; ctx.font = `22px ${MARKER_FONT}`; ctx.textAlign = 'center'; ctx.fillText('MARTIAL ARENA', hx, 236);
   ctx.fillStyle = '#5a2a14'; ctx.fillRect(hx - 30, 252, 60, 48);              // the doorway
   ctx.fillStyle = '#d9c9a0'; ctx.fillRect(hx - 26, 300, 52, 90);              // the steps down to the ring
   for (let y = 306; y < 390; y += 10) { ctx.fillStyle = y % 20 ? '#c9b98f' : '#e4d6b0'; ctx.fillRect(hx - 26, y, 52, 4); }

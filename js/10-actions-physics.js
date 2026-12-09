@@ -155,7 +155,7 @@ function stepAction(f, inp, dt) {
       return;
     }
     // Combo chains: press the same button again during the move to flow into the next one
-    if (m.combo &&(a.phase === 'end' || (a.phase === 'active' && a.t > m.active * 0.5))) {
+    if (m.combo &&(a.phase === 'end' || (a.phase === 'active' && a.t > (m.comboAfter ?? m.active * 0.5)))) {   // (comboAfter: a move whose hit comes late in it)
       const buf = a.btn === 'atk' ? f.atkBuf : f.spcBuf;
       if (buf > 0) {
         f.atkBuf = f.spcBuf = 0;

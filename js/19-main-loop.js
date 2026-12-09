@@ -191,7 +191,7 @@ function rbClone(v, memo) {
   for (const k in v) out[k] = rbClone(v[k], memo);
   return out;
 }
-const RB_MORE = () => [cShips, eraserFloods, cNukes, cTracers, cAxeArcs, madMeteors];
+const RB_MORE = () => [cShips, eraserFloods, cNukes, cTracers, cAxeArcs, madMeteors, omLogs];
 function rbSave() {
   rbInit();
   for (const pl of PLATFORMS) RB.statics.add(pl);          // (platforms are never copied - whoever's standing on one has to still be on THAT one after a rewind)

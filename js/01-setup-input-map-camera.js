@@ -91,7 +91,27 @@ addEventListener('resize', fit);
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);   // (phones: folding / unfolding, the address bar)
 fit();
 
-const FONT = '"Press Start 2P", monospace';
+const FONT = '"Press Start 2P", monospace';                          // (the PIXEL art style's font)
+// EVERY other bit of text in the game: the same hand-drawn marker as the DOODLE BROTHERS logo
+const MARKER_FONT = '"Permanent Marker", "Ink Free", "Segoe Print", "Comic Sans MS", cursive';
+const MARKER_SCALE = 1.5;                                            // (sizes were picked for the wide pixel font - the marker needs a bit more)
+// OUTLINED MARKER TEXT: any text drawn in the marker font gets a fat black outline under it, like the logo - on the screen
+// (menus, HUD) and on the world (signs, popups). Not in the PIXEL or SKETCHBOOK styles (they keep their own look).
+function outlineMarkerText(c) {
+  const fill = c.fillText.bind(c);
+  c.fillText = function (str, x, y, maxW) {
+    if (c.noOutline || pixelMode || sketch || artStyle === 'SKETCHBOOK' || c.font.indexOf('Permanent Marker') < 0) return maxW === undefined ? fill(str, x, y) : fill(str, x, y, maxW);
+    const px = parseFloat((c.font.match(/([\d.]+)px/) || [0, 16])[1]);
+    c.save(); c.lineJoin = 'round'; c.miterLimit = 2; c.lineWidth = Math.max(2.5, px * 0.2); c.strokeStyle = '#0e0c0c';
+    if (maxW === undefined) c.strokeText(str, x, y); else c.strokeText(str, x, y, maxW);
+    c.restore();
+    return maxW === undefined ? fill(str, x, y) : fill(str, x, y, maxW);
+  };
+}
+outlineMarkerText(sctx); outlineMarkerText(loCtx);
+// set c.font = mk(size), shrinking the size until str fits in maxW (labels on tabs / tiles)
+function fitFont(c, str, maxW, size, mk) { let s = size; c.font = mk(s); while (s > 7 && c.measureText(str).width > maxW) c.font = mk(--s); return s; }
+const hudFont = (s, bold) => pixelMode ? `${s}px ${FONT}` : `${Math.round(s * MARKER_SCALE)}px ${MARKER_FONT}`;
 
 // ---------------- Palette: dusty "Combat Gods" wasteland ----------------
 const PALETTE = [

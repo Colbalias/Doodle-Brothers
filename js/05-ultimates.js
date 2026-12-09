@@ -3537,7 +3537,7 @@ function drawHeelTauntProps(p, a, front = false) {
       ctx.strokeStyle = sketch ? '#1b1b1b' : '#2b2b30'; ctx.lineWidth = 3;               // iron hoops
       for (const f of [0.2, 0.8]) { ctx.beginPath(); ctx.moveTo(x - w / 2 - 3, y - h * f); ctx.lineTo(x + w / 2 + 3, y - h * f); ctx.stroke(); }
       if (!sketch) { ctx.strokeStyle = '#4e2b14'; ctx.lineWidth = 1; for (const dx of [-8, 0, 8]) { ctx.beginPath(); ctx.moveTo(x + dx, y - 2); ctx.lineTo(x + dx, y - h + 2); ctx.stroke(); } }
-      if (h > 20) { ctx.fillStyle = sketch ? '#1b1b1b' : '#f2efe6'; ctx.font = 'bold 9px "Arial Black", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('RUM', x, y - h * 0.42); ctx.textAlign = 'left'; }
+      if (h > 20) { ctx.fillStyle = sketch ? '#1b1b1b' : '#f2efe6'; ctx.font = `11px ${MARKER_FONT}`; ctx.textAlign = 'center'; ctx.fillText('RUM', x, y - h * 0.42); ctx.textAlign = 'left'; }
       ctx.restore();
     }
   } else if (a.kind === 2) {
@@ -4317,28 +4317,63 @@ FLAMEKING_MOVES.runAttack = { ...FLAMEKING_MOVES.nair, name: 'Rolling Fireball S
   // a BURST forward the moment it comes out (1500), easing off to 600 by the end - ~65% further than the old steady 640
   step(f, a, dt) { if (a.phase === 'active' && !a.skid) a.travel = 600 + 900 * Math.max(0, 1 - a.t / a.move.active); return FLAMEKING_MOVES.nair.step(f, a, dt); } };
 
-// THE OLD MAN: LOW BLOW - he slides in underneath them... and kicks straight UP into the personal region. Up they go.
-OLDMAN_MOVES.runAttack = { name: 'Low Blow', startup: 0.06, active: 0.34, endlag: 0.22, lunge: 900, lungeFriction: 0.28, noPush: true,
-  hitboxes: [], blow: { dmg: 7, base: 600, growth: 1.5, angle: 88 },
-  wind: pose({ lean: 0.3, bob: -10, legA: [0.9, 0.9], legB: [-0.6, 0.3], armA: [0.4, -1.4], armB: [0.2, -1.2] }),
-  strike: pose({ lean: -0.7, bob: -30, legA: [1.5, 0.05], legB: [0.4, 1.6], armA: [-1.2, 0.05], armB: [-0.9, -0.2] }),   // the slide
-  kick: pose({ lean: -0.9, bob: -26, legA: [2.9, 0.05], legB: [0.5, 1.6], armA: [-1.3, 0.05], armB: [-1.0, -0.2] }),     // ...and the boot straight UP
-  step(f, a) {
-    if (a.phase === 'active') {
-      const M = OLDMAN_MOVES.runAttack, sc = (f.look && f.look.scale) || 1;
-      if (!a.kicked) {                                                   // sliding in... until he's right UNDER someone (or runs out of slide)
-        const under = fighters.some(t => t !== f && !allies(f, t) && t.respawnTimer <= 0 && Math.abs(t.x - f.x) < 26 * sc && Math.abs(t.y - f.y) < 90);
-        if (under || a.t >= 0.22) { a.kicked = a.t; f.vx *= 0.15; sfx.whoosh(true); }
+// THE OLD MAN: FLYING SCISSOR KICK - off the run he LAUNCHES himself flat out at them, leaning back, legs pedalling like
+// scissors: four quick kicks that carry them along in front of him the whole way, then one big boot that sends them flying.
+// Covers a LOT of ground (he flies in fast and only eases off a little); it stops at the ledge, it never carries him off.
+const OM_SCISSOR = { speed: [1500, 1150], kicks: 4, every: 0.075, first: 0.02, fin: 0.36, lift: 62,
+  kick: { dmg: 2.5, base: 150, growth: 0.15, angle: 10 }, final: { dmg: 10, base: 440, growth: 5.4, angle: 36 }, colors: ['#ffffff', '#ffe066', '#ffb347'] };
+const OM_SC_A = pose({ lean: -0.32, bob: -6, legA: [1.6, 0.04], legB: [0.25, 1.6], armA: [-1.7, -0.25], armB: [-1.25, -0.5] });   // right leg out...
+const OM_SC_B = pose({ lean: -0.32, bob: -6, legB: [1.6, 0.04], legA: [0.25, 1.6], armA: [-1.7, -0.25], armB: [-1.25, -0.5] });   // ...left leg out
+OLDMAN_MOVES.runAttack = { name: 'Flying Scissor Kick', startup: 0.08, active: 0.48, endlag: 0.24, landLag: 0.14, lunge: 1300, noPush: true, hitboxes: [],
+  wind: pose({ lean: 0.35, bob: -16, legA: [1.0, 1.2], legB: [-0.7, 0.6], armA: [-0.6, -1.2], armB: [0.4, -1.4] }),      // (crouched to spring)
+  strike: OM_SC_A,
+  fin: pose({ lean: -0.55, bob: -6, legA: [1.45, 0.0], legB: [0.6, 1.7], armA: [-1.9, -0.1], armB: [-1.4, -0.3] }),     // the big last boot
+  floatWhile: (f, a) => a.phase === 'active',
+  fire(f) { dust(f.x, f.y, 12, 1.8); sfx.whoosh(true); },
+  step(f, a, dt) {
+    const M = OLDMAN_MOVES.runAttack, P = OM_SCISSOR, sc = (f.look && f.look.scale) || 1;
+    if (a.phase !== 'active') {
+      a.poseOverride = a.phase === 'end' ? { ...M.fin } : null;
+      if (a.phase === 'end') { f.vx *= Math.exp(-dt * 6); omScissorEdge(f); }
+      return false;
+    }
+    if (!a.lifted) { a.lifted = true; a.y0 = f.y; f.ground = false; a.carry = new Set(); }
+    f.y = lerp(f.y, a.y0 - P.lift * sc, 1 - Math.exp(-dt * 20)); f.vy = 0; f.ground = false;   // (up off the floor, then FLAT across - he hangs in the air)
+    f.vx = f.face * lerp(P.speed[0], P.speed[1], clamp(a.t / M.active, 0, 1));
+    omScissorEdge(f);
+    const hx = f.x + f.face * 40 * sc, hy = f.y - 44 * sc;                           // (his feet)
+    const k = Math.floor((a.t - P.first) / P.every);
+    if (a.t < P.fin) {
+      a.poseOverride = { ...(k % 2 ? OM_SC_B : OM_SC_A) };
+      if (k >= 0 && k < P.kicks && k !== a.lastK) { a.lastK = k; sfx.whoosh(false); }
+      if (k >= 0 && k < P.kicks) {
+        const before = new Set(a.hit);
+        fxHit(f, a, hx, hy, 30 * sc, P.kick, f.face, 'k' + k);
+        for (const t of a.hit) if (!before.has(t)) { a.carry.add(t); burst(t.x, t.y - 46, P.colors, 8, f.face > 0 ? 0 : Math.PI, 0.8, 380, { grav: 0 }); }
       }
-      if (a.kicked && a.t - a.kicked < 0.1) fxHit(f, a, f.x + f.face * 6 * sc, f.y - 40 * sc, 36 * sc, M.blow, f.face, 'blow');
-      if (a.hitG && a.hitG.blow && a.hitG.blow.size && !a.ouch) { a.ouch = true; M.onHit(f, [...a.hitG.blow][0]); }
-      if (a.kicked && a.t - a.kicked > 0.14) a.t = Math.max(a.t, M.active);   // (done)
-      a.poseOverride = a.kicked ? { ...M.kick } : { ...M.strike };
-      if (f.ground && Math.random() < 0.5) dust(f.x - f.face * 6, f.y, 1, 0.8);
-    } else a.poseOverride = null;
+      for (const t of a.carry) {                                                    // CARRIED: kept just in front of his feet
+        if (!fighters.includes(t) || t.respawnTimer > 0 || !(t.action && t.action.type === 'hitstun')) { a.carry.delete(t); continue; }
+        t.vx = f.vx; t.vy = f.vy * 0.5;
+        const want = f.x + f.face * 46 * sc; if ((want - t.x) * f.face > 0) t.x = lerp(t.x, want, 0.5);
+      }
+    } else {                                                                        // the LAST BOOT
+      a.poseOverride = { ...M.fin };
+      if (!a.finned) { a.finned = true; sfx.whoosh(true); }
+      if (a.t - P.fin < 0.08) fxHit(f, a, hx + f.face * 6 * sc, hy, 36 * sc, P.final, f.face, 'fin');
+      if (a.hitG && a.hitG.fin && a.hitG.fin.size && !a.ouch) { a.ouch = true; M.onHit(f, [...a.hitG.fin][0]); }
+    }
+    if ((a.gT = (a.gT || 0) - dt) <= 0) { a.gT = 0.035; ghosts.push({ fig: figureOf(f), life: 0.15, max: 0.15, color: '#ffe066' }); }
+    if (Math.random() < dt * 30) dust(f.x, f.y, 1, 1.0);
     return false;
   },
-  onHit(f, t) { shake = Math.max(shake, 9); hitstop = Math.max(hitstop, 0.09); burst(t.x, t.y - 36, ['#ffffff', '#ffe066'], 14, -Math.PI / 2, 0.6, 460, { grav: 0 }); sfx.hit(1); } };
+  onHit(f, t) { shake = Math.max(shake, 12); hitstop = Math.max(hitstop, 0.09); impactFrame = Math.max(impactFrame, 0.05);
+    burst(t.x, t.y - 46, OM_SCISSOR.colors, 18, f.face > 0 ? 0 : Math.PI, 0.7, 560, { grav: 0 }); ring(t.x, t.y - 46); sfx.hit(1); } };
+function omScissorEdge(f) {                                                          // (it never flies him off the stage)
+  const S = f.onPlatform || STAGE; if (wideFloor() && !f.onPlatform) return;
+  if (f.y > S.y + 4 || f.y < S.y - 140) return;                                     // (only while he's down at floor height over it)
+  const e = f.face > 0 ? S.x + S.w - 14 : S.x + 14;
+  if ((f.x + f.vx * STEP - e) * f.face > 0 && f.vx * f.face > 0) { f.x = f.face > 0 ? Math.min(f.x, e) : Math.max(f.x, e); f.vx = 0; }
+}
 CHARACTERS.COLTEN.altUlt = { name: 'AIR SUPPORT', cAirStrike: true };   // DOWN + I: a gunship's artillery barrage
 CHARACTERS.COLTEN.ultOld2 = CHARACTERS.COLTEN.ultOld;              // DOWN + I: his old one, WARLORD'S JUDGMENT (three giant critical swings)
 // Sevon: FIFTH FORM: FLAME TIGER - a lunge; whoever it catches takes a storm of flaming slashes from every side, then he
@@ -4871,7 +4906,7 @@ function playPbSong(f, wind) {
 }
 function stopPbSong(f) { const h = f && f.pbSong; if (!h) return; f.pbSong = null; try { h.el && h.el.pause(); } catch (e) {} }
 CHARACTERS.OLDMAN.ult = { name: 'MAX POWER BLITZ',
-  slashes: [OLDMAN_MOVES.jab.strike, OLDMAN_MOVES.jab3.strike, OLDMAN_MOVES.omThunderPalm.strike, OLDMAN_MOVES.sideGround.strike],
+  slashes: [OLDMAN_MOVES.omTaidoJab.strike, OLDMAN_MOVES.omBackfist.strike, OLDMAN_MOVES.omThunderPalm.strike, OLDMAN_MOVES.sideGround.strike],
   kicks: [OLDMAN_MOVES.omSpinDemon.strike, OLDMAN_MOVES.omFlipKick.strike, OLDMAN_MOVES.downGround.strike],
   finalWind: OLDMAN_MOVES.upGround.wind, finalStrike: OLDMAN_MOVES.upGround.strike,
   perHit: 1.0, final: { dmg: 12, base: 480, growth: 6, angle: 42 }, cutscene: false };

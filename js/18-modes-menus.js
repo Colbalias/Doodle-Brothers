@@ -69,7 +69,7 @@ function drawCharStars(ch, cx, cy, r, sk, labels = true) {
     const x = cx + (k - 2) * gap;
     drawOneStar(x, cy, r, boss.includes(dn) ? 'red' : got.includes(dn) ? 'gold' : null, sk);
     if (labels) {                                               // (which difficulty each one is: E N H M I)
-      sctx.font = `bold ${Math.max(6, Math.round(r * 1.1))}px sans-serif`; sctx.textAlign = 'center';
+      sctx.font = `${Math.max(7, Math.round(r * 1.3))}px ${MARKER_FONT}`; sctx.textAlign = 'center';
       sctx.fillStyle = sk ? 'rgba(29,27,42,0.6)' : 'rgba(255,255,255,0.55)'; sctx.fillText(dn[0], x, cy + r + Math.max(6, r * 1.2));
     }
   });
@@ -417,7 +417,7 @@ function drawArcade() {
         if (sk) { if (on) { sctx.fillStyle = 'rgba(255,224,40,0.75)'; sctx.fillRect(r.x, r.y, r.w, r.h); } doodleRect(r.x, r.y, r.w, r.h, k + 20, INK, on ? 3 : 1.5); }
         else slantRect(r.x, r.y, r.w, r.h, 10, on ? '#d62a22' : 'rgba(20,16,18,0.85)');
         const slim = r.h < 60;                                        // (two rows: a slimmer tile - the name, and the stars under it)
-        sctx.font = F(charName(c).length > 9 || slim ? (charName(c).length > 9 ? 11 : 13) : 16, true); sctx.fillStyle = on ? (sk ? INK : '#ffffff') : dim;
+        fitFont(sctx, charName(c), r.w - 16, slim ? 13 : 16, s => F(s, true)); sctx.fillStyle = on ? (sk ? INK : '#ffffff') : dim;
         sctx.fillText(charName(c), r.x + r.w / 2, r.y + (slim ? 20 : 34));
         drawCharStars(c, r.x + r.w / 2, r.y + (slim ? 33 : 50), slim ? 4 : 5, sk, !slim);
       });
@@ -427,7 +427,7 @@ function drawArcade() {
         const r = arcadeDiffRect(k), on = k === A.diff;
         if (sk) { if (on) { sctx.fillStyle = 'rgba(232,67,58,0.35)'; sctx.fillRect(r.x, r.y, r.w, r.h); } doodleRect(r.x, r.y, r.w, r.h, k + 40, INK, on ? 3 : 1.5); }
         else slantRect(r.x, r.y, r.w, r.h, 8, on ? (dn === 'IMPOSSIBLE' ? '#7a00a8' : '#d62a22') : 'rgba(20,16,18,0.85)');
-        sctx.font = F(dn.length > 8 ? 13 : 16, true); sctx.fillStyle = on ? (sk ? INK : '#ffffff') : dim; sctx.fillText(dn, r.x + r.w / 2 - 6, r.y + 29);
+        fitFont(sctx, dn, r.w - 30, 16, s => F(s, true)); sctx.fillStyle = on ? (sk ? INK : '#ffffff') : dim; sctx.fillText(dn, r.x + r.w / 2 - 6, r.y + 29);
         const chs = picks[A.sel];                                   // (this fighter's star for this difficulty)
         drawOneStar(r.x + r.w - 13, r.y + 13, 8, bossStars(chs).includes(dn) ? 'red' : charStars(chs).includes(dn) ? 'gold' : null, sk);
       });
@@ -996,7 +996,7 @@ function drawHunterBallMenu() {
         const r = arcadeTileRect(k), on = k === hb.sel, on2 = hbVs() && hb.p2 && k === hb.p2.sel;
         if (sk) { if (on || on2) { sctx.fillStyle = on ? 'rgba(160,230,120,0.7)' : 'rgba(120,170,255,0.6)'; sctx.fillRect(r.x, r.y, r.w, r.h); } doodleRect(r.x, r.y, r.w, r.h, k + 20, INK, on || on2 ? 3 : 1.5); }
         else { slantRect(r.x, r.y, r.w, r.h, 10, on ? '#3fae2a' : on2 ? '#1f6fd6' : 'rgba(20,16,18,0.85)'); if (on && on2) { sctx.fillStyle = '#1f6fd6'; sctx.fillRect(r.x + r.w / 2, r.y + r.h - 8, r.w / 2 - 6, 6); } }
-        sctx.textAlign = 'center'; sctx.font = F(charName(c).length > 9 ? 13 : 16, true); sctx.fillStyle = on || on2 ? (sk ? INK : '#ffffff') : dim; sctx.fillText(charName(c), r.x + r.w / 2, r.y + 38);
+        sctx.textAlign = 'center'; fitFont(sctx, charName(c), r.w - 16, 16, s => F(s, true)); sctx.fillStyle = on || on2 ? (sk ? INK : '#ffffff') : dim; sctx.fillText(charName(c), r.x + r.w / 2, r.y + 38);
       });
       sctx.textAlign = 'center'; sctx.font = F(15); sctx.fillStyle = dim;
       sctx.fillText(hbWatch() ? 'UP / DOWN = MODE   -   LEFT / RIGHT = HOW MANY CPUs   -   TAB / Y = CPU LEVEL   -   J / ENTER = WATCH   -   K / ESC = BACK'
@@ -1168,12 +1168,12 @@ function drawDoodleTitle(cx, y, size) {
   let x = cx - widths.reduce((s, w) => s + w, 0) / 2;
   [...word].forEach((c, i) => {
     if (c !== ' ') {
-      const bob = Math.sin(menuTime * 2.4 + i * 0.7) * 4 + wob(i, 3), rot = Math.sin(menuTime * 1.7 + i) * 0.04 + wob(i + 40, 0.05);
+      const bob = Math.sin(menuTime * 2.4 + i * 0.7) * 3 + wob(i, 0.8), rot = Math.sin(menuTime * 1.7 + i) * 0.03 + wob(i + 40, 0.012);   // (a gentle bob - no hard shaking)
       sctx.save(); sctx.translate(x + widths[i] / 2, y + bob); sctx.rotate(rot);
       sctx.fillStyle = 'rgba(29,27,42,0.9)'; sctx.fillText(c, -widths[i] / 2 + 7, 7);           // scribbled shadow
       sctx.fillStyle = MARKERS[i % MARKERS.length]; sctx.fillText(c, -widths[i] / 2, 0);         // coloured marker fill
       sctx.lineWidth = 3; sctx.strokeStyle = INK;
-      sctx.strokeText(c, -widths[i] / 2 + wob(i + 80, 2.5), wob(i + 90, 2.5));                    // pen outline (boils)
+      sctx.strokeText(c, -widths[i] / 2 + wob(i + 80, 0.8), wob(i + 90, 0.8));                    // pen outline (boils)
       sctx.strokeStyle = 'rgba(255,255,255,0.55)'; sctx.lineWidth = 2;                            // a little shine stroke
       sctx.beginPath(); sctx.moveTo(-widths[i] * 0.25, -size * 0.55); sctx.lineTo(-widths[i] * 0.05, -size * 0.62); sctx.stroke();
       sctx.restore();
@@ -1344,8 +1344,6 @@ function drawHomeSketch() {
     drawNotebook();
     drawDoodleFighters();
     drawDoodleTitle(W / 2 + 30, 214, 132);
-    sctx.font = `26px ${DOODLE_FONT}`; sctx.textAlign = 'center'; sctx.fillStyle = '#5a5470';
-    sctx.fillText('a stickman brawler', W / 2 + 30, 262);
     if (home.phase === 'title') {
       if (Math.floor(menuTime * 2) % 2 === 0) { sctx.font = `40px ${DOODLE_FONT}`; sctx.fillStyle = INK; sctx.fillText('PRESS ANY BUTTON', W / 2 + 30, 450); }
     } else {
@@ -1474,7 +1472,7 @@ function drawOptionsSketch() {
 //   SKETCHBOOK  = the notebook doodle page (above)
 //   COMBAT GODS = dark and cinematic: a red brush slash, drifting embers, glowing fighters, bold italic letters
 //   PIXEL       = a retro arcade cabinet: chunky low-res pixels, a starfield over a synthwave grid, scanlines
-const CG_FONT = '"Impact", "Haettenschweiler", "Arial Black", sans-serif';
+const CG_FONT = '"Permanent Marker", "Impact", "Arial Black", sans-serif';   // (the logo's marker - every menu, the select screens, the HUD)
 const menuTheme = () => artStyle === 'SKETCHBOOK' ? 'sketch' : artStyle === 'PIXEL' ? 'pixel' : 'cg';
 function drawHome() {
   const th = menuTheme();
@@ -1523,18 +1521,7 @@ function drawHomeCG() {
     drawCGBackground();
     // the fighters, glowing, two on each side
     drawTitleCast('cg');                                            // (the whole cast, mid-signature move - see TITLE_CAST)
-    // title on a red brush slash
-    const shake = Math.sin(menuTime * 40) * 0.6;
-    cgSlash(W / 2 - 470, 108, 980, 150, 'rgba(168,20,20,0.9)', 1);
-    cgSlash(W / 2 - 420, 128, 860, 110, 'rgba(230,50,40,0.85)', 4);
-    sctx.save(); sctx.translate(W / 2 + shake, 222); sctx.transform(1, 0, -0.18, 1, 0, 0);   // italic lean
-    sctx.font = `128px ${CG_FONT}`; sctx.textAlign = 'center';
-    sctx.fillStyle = '#000000'; sctx.fillText('DOODLE BROS', 8, 8);
-    sctx.lineWidth = 8; sctx.strokeStyle = '#120404'; sctx.strokeText('DOODLE BROS', 0, 0);
-    sctx.fillStyle = '#ffffff'; sctx.fillText('DOODLE BROS', 0, 0);
-    sctx.restore();
-    sctx.font = `22px ${CG_FONT}`; sctx.textAlign = 'center'; sctx.fillStyle = '#ffb0a0';
-    sctx.fillText('S  T  I  C  K  M  A  N     B  R  A  W  L  E  R', W / 2, 286);
+    drawCGTitle();                                                  // (the logo - see drawCGTitle)
     if (home.phase === 'title') {
       if (Math.floor(menuTime * 2) % 2 === 0) { sctx.font = `40px ${CG_FONT}`; sctx.fillStyle = '#ffffff'; sctx.fillText('PRESS ANY BUTTON', W / 2, 460); }
     } else homeItems().forEach((it, k) => {
@@ -1549,6 +1536,34 @@ function drawHomeCG() {
     sctx.font = `18px ${CG_FONT}`; sctx.textAlign = 'right'; sctx.fillStyle = '#6e5f64';
     sctx.fillText('v' + ((window.appInfo && window.appInfo.version) || 'dev'), W - 20, H - 16);
   });
+}
+
+// ---- the COMBAT GODS title logo: a small scrawled "Doodle" on top, a huge chunky "BROTHERS" under it ----
+// white marker letters, each with its own (stable) tilt / size / bounce plus a little "boil" jitter, a fat black
+// outline and a dark-red drop shadow
+function titleLetters(c, str, cx, y, size, family, o = {}) {
+  const ch = [...str], tilt = o.tilt || 0, sc = ch.map((_, i) => 1 + (hash(i * 3.7 + (o.seed || 0)) - 0.5) * (o.vary || 0));
+  c.font = `${size}px ${family}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+  const w = ch.map((k, i) => c.measureText(k).width * sc[i] * (o.squeeze || 0.92));
+  let x = cx - w.reduce((s, v) => s + v, 0) / 2;
+  const pos = ch.map((k, i) => { const p = { k, x: x + w[i] / 2, s: sc[i], i }; x += w[i]; return p; });
+  const each = fn => pos.forEach(p => {
+    if (p.k === ' ') return;
+    const j = o.boil ? wob(p.i + (o.seed || 0), o.boil) : 0, r = tilt + (hash(p.i * 9.1 + (o.seed || 0)) - 0.5) * (o.rot || 0);
+    const dy = (hash(p.i * 5.3 + (o.seed || 0) + 1) - 0.5) * (o.bounce || 0) * size;
+    c.save(); c.translate(p.x + j, y + dy + j * 0.6); c.rotate(r); c.scale(p.s, p.s); fn(p.k); c.restore();
+  });
+  const ol = size * (o.outline || 0.14), sh = size * 0.07;
+  c.noOutline = true;                                               // (the logo draws its own outline)
+  c.fillStyle = c.strokeStyle = o.shadow; c.lineWidth = ol; each(k => { c.strokeText(k, sh, sh); c.fillText(k, sh, sh); });
+  c.strokeStyle = '#000'; c.lineWidth = ol; each(k => c.strokeText(k, 0, 0));
+  c.fillStyle = '#fff'; each(k => c.fillText(k, 0, 0));
+  c.noOutline = false;
+}
+function drawCGTitle() {
+  const PM = '"Permanent Marker", cursive';
+  titleLetters(sctx, 'Doodle', W / 2 - 230, 120, 70, PM, { tilt: -0.1, rot: 0.18, vary: 0.25, bounce: 0.12, boil: 0.5, shadow: '#5a0a0a', seed: 3, outline: 0.18 });
+  titleLetters(sctx, 'BROTHERS', W / 2 + 10, 262, 158, PM, { tilt: -0.04, rot: 0.14, vary: 0.22, bounce: 0.1, boil: 0.6, shadow: '#5a0a0a', seed: 7, squeeze: 0.86 });
 }
 
 // ---- PIXEL (drawn tiny, then blown up with hard edges) ----
@@ -1593,7 +1608,6 @@ function drawHomePX() {
       pxc.fillStyle = cols[(i + Math.floor(menuTime * 3)) % cols.length]; pxc.fillText(c, x, y);
       x += 22;
     });
-    pxText('STICKMAN BRAWLER', PXW / 2, 66, 6, '#ff5ac8');
     // little pixel fighters in the corners (drawn small onto the low-res canvas)
     const keep = ctx; ctx = pxc;
     pxc.save(); pxc.scale(PXW / W, PXH / H); drawTitleCast('pixel'); pxc.restore();   // (the whole cast, shrunk onto the pixel canvas)

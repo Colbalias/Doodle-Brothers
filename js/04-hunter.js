@@ -2590,6 +2590,41 @@ const OM = { counterFrom: 0.03, counterWin: 0.55, whiffLag: 0.35, flash: 250, el
 //   WIND GOD FIST (up J): the Mishima uppercut. Tap J AGAIN while he's crouched into it = an ELECTRIC: purple lightning,
 //     hits a lot harder.
 const OM_STANCE = pose({ lean: 0.12, bob: -14, legA: [0.85, 0.6], legB: [-0.8, 0.25], armA: [1.25, -0.9], armB: [-0.5, -1.9] });
+// SPINNING DEMON kick: one whole turn of his body round a vertical axis (turnX) - back to them halfway, then the heel
+// whips round in front, low at their shins or high at their head. Hits as the leg comes back round.
+const OM_SPIN = { startup: 0.08, active: 0.28, endlag: 0.13, hitFrom: 0.16, drive: 420 };   // (drive: how fast he travels forward while he spins)
+function omSpinKick(name, combo, high, h, lunge) {
+  const y = high ? -84 : -14, r = high ? 26 : 24;
+  const chamber = high ? pose({ lean: -0.1, bob: -8, legA: [1.6, 1.3], legB: [-0.3, 0.35], armA: [-1.0, -0.6], armB: [0.8, -1.1] })
+                       : pose({ lean: 0.4, bob: -30, legA: [1.1, 0.9], legB: [-0.4, 1.5], armA: [-0.9, -0.5], armB: [0.7, -1.2] });
+  const out = high ? pose({ lean: -0.55, bob: -6, legA: [2.4, 0.03], legB: [-0.3, 0.3], armA: [-1.5, -0.3], armB: [1.1, -0.7] })    // (heel at their head)
+                   : pose({ lean: 0.3, bob: -32, legA: [1.52, 0.03], legB: [-0.35, 1.65], armA: [-1.3, -0.2], armB: [0.9, -0.9] });    // (sweeping their shins)
+  return { name, startup: OM_SPIN.startup, active: OM_SPIN.active, endlag: OM_SPIN.endlag, lunge, lungeFriction: 0.45, combo, comboAfter: OM_SPIN.hitFrom + 0.03,   // (the next kick can't cut this one off before its heel comes round)
+    hitboxes: [{ x: 44, y, r, ...h, from: OM_SPIN.hitFrom, to: OM_SPIN.active }],
+    wind: chamber, strike: out,
+    fire(f) { sfx.whoosh(high); if (!high) dust(f.x, f.y, 5, 1.1); },
+    step(f, a, dt) {
+      if (f.atkBuf > 0 && a.btn === 'atk') a.queued = true;          // (J mashed mid-spin: held over until the heel's come round)
+      if (a.queued && (a.phase === 'end' || (a.phase === 'active' && a.t > OM_SPIN.hitFrom + 0.03))) f.atkBuf = Math.max(f.atkBuf, 0.05);
+      if (a.phase === 'end') { a.poseOverride = null; return false; }
+      const T = OM_SPIN.startup + OM_SPIN.active, k = clamp(((a.phase === 'active' ? OM_SPIN.startup : 0) + a.t) / T, 0, 1);
+      if (f.ground) { f.vx = approach(f.vx, f.face * OM_SPIN.drive, 6000 * dt); omScissorEdge(f); }   // FORWARD MOMENTUM: he drives on through every turn (never off the edge)
+      a.poseOverride = { ...(k < 0.4 ? chamber : out), turnX: Math.cos(k * Math.PI * 2) };   // round he goes - his back to them halfway
+      const sc = (f.look && f.look.scale) || 1, ang = k * Math.PI * 2 + Math.PI;   // (where his heel is on its way round: behind him at the start, in front at the end)
+      a.ghostT = (a.ghostT || 0) - dt;                              // after-images of every stage of the turn
+      if (a.ghostT <= 0) { a.ghostT = 0.022; ghosts.push({ fig: figureOf(f), life: 0.17, max: 0.17, color: k < 0.5 ? '#bfa8ff' : '#ffffff' }); }
+      if (k > 0.1) {                                                 // a RING OF WIND swept round him at the heel's height - his leg cutting a full circle
+        axeArc(f, f.x, f.y + (high ? -70 : -14) * sc, ang, (high ? 62 : 70) * sc, (high ? 15 : 11) * sc);
+        axeArc(f, f.x, f.y + (high ? -40 : -40) * sc, ang - 0.6, 30 * sc, 8 * sc);   // (and a smaller one round his waist as his body turns)
+      }
+      if (k > 0.45 && realRandom() < dt * 120) {                    // (sparks off the heel)
+        const hx = f.x + Math.cos(ang) * (high ? 62 : 70) * sc * f.face, hy = f.y + (high ? -70 : -14) * sc + Math.sin(ang) * 10 * sc;
+        particles.push({ x: hx, y: hy, vx: -Math.sin(ang) * 300 * f.face, vy: 0, life: 0.18, max: 0.18, size: 2, color: '#ffffff', type: 'bit', grav: 0 });
+      }
+      if (!high && a.phase === 'active' && realRandom() < dt * 50) dust(f.x + Math.cos(ang) * 60 * sc * f.face, f.y, 1, 1.0);   // (the sweep kicks up the floor)
+      return false;
+    } };
+}
 const OM_ROCKET = { wind: 0.12, power: 0.85, charge: 0.35, beam: 0.45, rise: 1250, riseT: 0.36, drift: 260, headT: 0.14, endlag: 0.25,
                     head: { dmg: 8, base: 380, growth: 5, angle: 82 } };
 const OM_GUARD = pose({ lean: 0.1, bob: -12, legA: [0.8, 0.7], legB: [-0.7, 0.3], armA: [1.3, -1.6], armB: [0.9, -2.0] });
@@ -2640,14 +2675,40 @@ const OLDMAN_MOVES = {
   nair: { ...OM_BASE.nair, name: 'Taido Spin Kick' },
   uair: { ...OM_BASE.uair, name: 'Somersault Kick' },
   fair: { ...OM_BASE.fair, name: 'Flying Side Kick' },
-  // ---- J STRING: jab > cross > SPINNING BACKFIST, into HEAVEN'S WRATH ----
-  jab: { name: 'Taido Jab', startup: 0.04, active: 0.05, endlag: 0.1, lunge: 320, combo: 'jab2',
+  // ---- J STRING: SPINNING LOW KICK > SPINNING HIGH KICK > DEMON UPPERCUT. He whips round into a kick at their shins, spins
+  //      again into one at their head, then drives up into an uppercut that pops them straight up - and if it LANDS, UP K
+  //      cancels it into the KAMEHAMEHA ROCKET (blasting up after them into the headbutt) ----
+  // ---- J, J, J: SPINNING DEMON - three full 360 spinning kicks (HIGH, low, low - he turns his back and the heel comes
+  //      all the way round), then J again: the DEMON UPPERCUT, which UP K cancels into the Kamehameha Rocket ----
+  jab: omSpinKick('Spinning Demon (High)', 'jab2', true, { dmg: 4, base: 110, growth: 0.3, angle: 76 }, 420),
+  jab2: omSpinKick('Spinning Demon (Low)', 'omSpin3', false, { dmg: 4, base: 120, growth: 0.3, angle: 72 }, 420),
+  omSpin3: omSpinKick('Spinning Demon (Low)', 'jab3', false, { dmg: 5, base: 130, growth: 0.35, angle: 78 }, 420),
+  jab3: { name: 'Demon Uppercut', startup: 0.1, active: 0.1, endlag: 0.3, lunge: 620, lungeFriction: 0.35,
+    hitboxes: [{ x: 34, y: -74, r: 30, dmg: 9, base: 380, growth: 1.6, angle: 88 },
+               { x: 40, y: -38, r: 24, dmg: 9, base: 380, growth: 1.6, angle: 86 }],             // (catches them low too - out of the sweeps)
+    wind: pose({ lean: 0.55, bob: -30, legA: [1.0, 1.2], legB: [-0.8, 0.6], armA: [-0.6, -1.4], armB: [0.9, -1.6] }),    // (coiled right down, fist at his knee)
+    strike: pose({ lean: -0.25, bob: 6, legA: [0.35, 0.05], legB: [-0.7, 0.15], armA: [3.05, -0.05], armB: [0.5, -1.7] }),   // (exploding up off his toes - fist to the sky)
+    fire(f) { sfx.whoosh(true); dust(f.x - f.face * 10, f.y, 10, 1.8); omElectric(f.x + f.face * 30, f.y - 60, false); },
+    onHit(f, t) {                                                    // ...and it LANDS: a thunderclap
+      omElectric(t.x, t.y - 66, true); ring(t.x, t.y - 60);
+      burst(t.x, t.y - 66, ['#ffffff', OM.elec, '#e6d4ff'], 22, -Math.PI / 2, 0.9, 700, { grav: 0 });
+      shake = Math.max(shake, 14); hitstop = Math.max(hitstop, 0.09); sfx.slam();
+    },
+    step(f, a, dt, inp) {                                            // LANDED: UP K cancels it into the Kamehameha Rocket
+      if (f.ground && a.hit.size) f.vx = approach(f.vx, 0, 9000 * dt);            // (landed: he plants under them - doesn't run on past)
+      else if (f.ground && a.phase !== 'end') { f.vx = approach(f.vx, f.face * (a.phase === 'startup' ? 520 : 760), 7000 * dt); omScissorEdge(f); }   // he DRIVES into it
+      if (a.phase === 'active' && realRandom() < dt * 60) ghosts.push({ fig: figureOf(f), life: 0.12, max: 0.12, color: OM.elec });
+      if (a.hit.size && a.phase !== 'startup' && inp && inp.up && (inp.spcTap || f.spcBuf > 0) && f.moveset.upRanged) { const k = [...a.hit][0], v = typeof k === 'string' ? fighters[parseInt(k)] : k; omGo(f, 'upRanged', 'spc'); if (f.action) f.action.omVictim = v; return true; }
+      return false;
+    } },
+  // ---- (his OLD J string - jab > cross > spinning backfist, into HEAVEN'S WRATH. Off his buttons now; his comeback still borrows its poses) ----
+  omTaidoJab: { name: 'Taido Jab', startup: 0.04, active: 0.05, endlag: 0.1, lunge: 320, combo: 'omMishimaCross',
     hitboxes: [{ x: 32, y: -56, r: 15, dmg: 3, base: 120, growth: 0.6, angle: 45 }],
     wind: pose({ ...OM_STANCE, armA: [1.0, -1.7], lean: 0.1 }), strike: pose({ ...OM_STANCE, armA: [1.57, 0], lean: 0.32 }) },
-  jab2: { name: 'Mishima Cross', startup: 0.04, active: 0.06, endlag: 0.1, lunge: 340, combo: 'jab3',
+  omMishimaCross: { name: 'Mishima Cross', startup: 0.04, active: 0.06, endlag: 0.1, lunge: 340, combo: 'omBackfist',
     hitboxes: [{ x: 34, y: -58, r: 16, dmg: 3.5, base: 130, growth: 0.6, angle: 50 }],
     wind: pose({ ...OM_STANCE, armB: [-0.6, -1.8], lean: 0.05 }), strike: pose({ ...OM_STANCE, armB: [1.57, 0], armA: [0.2, -2.0], lean: 0.4 }) },
-  jab3: { name: 'Spinning Backfist', startup: 0.07, active: 0.07, endlag: 0.2, lunge: 380,
+  omBackfist: { name: 'Spinning Backfist', startup: 0.07, active: 0.07, endlag: 0.2, lunge: 380,
     hitboxes: [{ x: 36, y: -60, r: 20, dmg: 6, base: 250, growth: 2.4, angle: 40 }],
     wind: pose({ lean: -0.1, bob: -10, spin: -0.5, armA: [-1.2, -0.6], armB: [-0.6, -1.4], legA: [0.6, 0.5], legB: [-0.6, 0.3] }),
     strike: pose({ lean: 0.1, bob: -10, armA: [1.8, 0], armB: [-0.8, -1.2], legA: [0.8, 0.6], legB: [-0.7, 0.2] }),
@@ -2726,10 +2787,10 @@ const OLDMAN_MOVES = {
       if (a.fx === 'wind') {                                         // hands cupped down at his side - KA... ME... HA... ME...
         if (!f.ground) f.vy = Math.min(f.vy, 40); f.vx *= Math.exp(-dt * 8);
         if (Math.random() < dt * 40) burst(f.x + f.face * 6, f.y - 30, ['#ffffff', '#8fe3ff'], 1, Math.PI / 2, 2, 160, { grav: 0 });
-        if (a.t >= K.wind) {
+        if (a.t >= (a.omVictim ? 0.05 : K.wind)) {
           if (!a.can) { a.fx = 'end'; a.phase = 'end'; a.t = 0; return true; }
           spawnBeam(f, K.power, K.charge, 0, 1);                     // ...HA! straight DOWN
-          const b = projectiles[projectiles.length - 1]; if (b && b.kind === 'beam') { b.life = b.max = K.beam; b.color = '#8fe3ff'; }
+          const b = projectiles[projectiles.length - 1]; if (b && b.kind === 'beam') { b.life = b.max = K.beam; b.color = '#8fe3ff'; if (a.omVictim) b.spare = a.omVictim; }   // (out of the uppercut the blast flies past his victim - the HEADBUTT is what connects)
           f.upSpecialUsed = true; f.ground = false; f.onPlatform = null; f.y -= 2; a.air = true;
           a.fx = 'rise'; a.phase = 'active'; a.t = 0;
           shake = Math.max(shake, 8); dust(f.x, f.y, 10, 1.8); ring(f.x, f.y - 10);
@@ -2739,13 +2800,19 @@ const OLDMAN_MOVES = {
       if (a.fx === 'rise') {                                         // the blast rockets him up
         f.vy = -K.rise * (1 - 0.5 * a.t / K.riseT); f.vx = approach(f.vx, (inp.dir || 0) * K.drift, 2400 * dt);
         a.ghostT = (a.ghostT || 0) - dt; if (a.ghostT <= 0) { a.ghostT = 0.03; ghosts.push({ fig: figureOf(f), life: 0.18, max: 0.18, color: '#8fe3ff' }); }
+        const v = a.omVictim;                                        // (out of the uppercut: he homes in on his victim and the headbutt goes off as he reaches them)
+        if (v && !v.dead && !(v.respawnTimer > 0)) {
+          f.vx = approach(f.vx, Math.max(-K.drift * 2, Math.min(K.drift * 2, (v.x - f.x) * 8)), 4800 * dt);
+          if (f.y - 92 * sc <= v.y - 20) { a.fx = 'head'; a.t = 0; sfx.whoosh(true); return true; }
+        }
         if (a.t >= K.riseT) { a.fx = 'head'; a.t = 0; sfx.whoosh(true); }
         return true;
       }
       if (a.fx === 'head') {                                         // ...straight into a HEADBUTT
         a.poseOverride = pose({ lean: 0.55, bob: -4, legA: [-0.4, 0.6], legB: [-0.7, 0.9], armA: [-0.9, -0.4], armB: [-1.1, -0.3] });
         f.vy = Math.min(f.vy, -300);
-        fxHit(f, a, f.x + f.face * 14, f.y - 92 * sc, 28, K.head, f.face, 'head');
+        const hv = a.omVictim, hx = hv ? f.x + Math.max(-40, Math.min(40, hv.x - f.x)) : f.x + f.face * 14;   // (out of the uppercut: it's aimed at them)
+        fxHit(f, a, hx, f.y - 92 * sc, hv ? 40 : 28, K.head, f.face, 'head');
         if (a.t >= K.headT) { a.fx = 'end'; a.phase = 'end'; a.t = 0; a.poseOverride = null; }
         return true;
       }
@@ -2762,11 +2829,33 @@ const OLDMAN_MOVES = {
       if (a.t >= OM.whiffLag) f.action = null;
       return true;
     } },
-  // the strike he weaves into: a quick low pop-up he can follow up on
-  omWeaveHit: { name: 'Weave Strike', startup: 0.04, active: 0.07, endlag: 0.12,
-    hitboxes: [{ x: 30, y: -56, r: 26, dmg: 7, base: 250, growth: 1.6, angle: 78 }],
-    wind: pose({ lean: -0.1, armA: [0.4, -2.0], armB: [0.2, -1.8], legA: [0.6, 0.5], legB: [-0.5, 0.2] }),
-    strike: pose({ lean: 0.3, armA: [2.4, 0], armB: [-0.5, -1.0], legA: [0.8, 0.6], legB: [-0.7, 0.1] }) },
+  // ...and out of the smoke behind them: THOUSAND YEARS OF PAIN - he crouches, hands clasped in a seal, and drives both
+  // index fingers straight up into their backside. They go FLYING (with a smoke trail and a yelp of text).
+  omWeaveHit: { name: 'Thousand Years of Pain', startup: 0.22, active: 0.08, endlag: 0.4, noPush: true, airHover: true,
+    hitboxes: [{ x: 30, y: -34, r: 32, dmg: 10, base: 560, growth: 2.4, angle: 70 }],
+    wind: pose({ lean: 0.35, bob: -28, legA: [0.95, 1.35], legB: [-0.75, 0.95], armA: [0.95, -1.55], armB: [0.9, -1.6] }),    // (crouched, hands clasped in a seal)
+    strike: pose({ lean: 0.5, bob: -22, legA: [0.95, 1.1], legB: [-0.85, 0.5], armA: [2.05, -0.05], armB: [2.0, 0.02] }),     // (both fingers driven UP)
+    fire(f) { sfx.whoosh(true); },
+    onHit(f, t, a) {
+      a.poked = t; a.pokeT = 0;
+      painTexts.push({ x: t.x, y: t.y - 150, t: 1.1, max: 1.1, text: 'THOUSAND YEARS OF PAIN!', big: true });
+      burst(t.x - f.face * 10, t.y - 34, ['#ffffff', '#ffd23f', '#ff8a1a'], 26, -Math.PI / 2 + f.face * 0.4, 0.9, 620, { grav: 0 });
+      ring(t.x - f.face * 10, t.y - 34); shake = Math.max(shake, 14); hitstop = Math.max(hitstop, 0.12); sfx.slam();
+    },
+    step(f, a, dt) {
+      const v = a.omTgt;
+      if (a.phase === 'startup') {                                    // (the seal: a glint between his hands, and he stays tucked in behind them)
+        if (v && !v.dead && !(v.respawnTimer > 0)) {
+          f.x = approach(f.x, v.x - f.face * 40, 900 * dt);
+          if (!f.ground) { f.y = approach(f.y, v.y, 900 * dt); f.vy = 0; }   // (they jumped/leapt: he hangs right behind them)
+        }
+        if (realRandom() < dt * 40) burst(f.x + f.face * 16, f.y - 52, ['#ffffff', '#ffe28a'], 1, 0, Math.PI, 90, { grav: 0 });
+      }
+      if (a.poked && (a.pokeT += dt) < 0.6 && realRandom() < dt * 30) {   // (the smoke trail off them as they fly)
+        const t = a.poked; omSmoke(t.x, t.y - 30, 1, 6, 6);
+      }
+      return false;
+    } },
 };
 OLDMAN_MOVES.sideRanged = OLDMAN_MOVES.omSentai;
 // ---- THE OLD MAN'S COMEBACK: MAX POWER KAMEHAMEHA ----
@@ -2946,29 +3035,39 @@ function drawOmCb() {
   }
 }
 // a hit lands on him while he's in the WEAVE COUNTER stance: it misses, and he's round their other side, striking
+// A soft puff of SMOKE (the ninja log swap): n round grey clouds spread over R px that swell, drift up and fade
+function omSmoke(x, y, n, R, r0 = 16) {
+  for (let i = 0; i < n; i++) {
+    const ang = realRandom() * Math.PI * 2, d = realRandom() * R, life = 0.35 + realRandom() * 0.3;
+    particles.push({ type: 'smoke', x: x + Math.cos(ang) * d, y: y + Math.sin(ang) * d * 0.8, vx: Math.cos(ang) * (60 + realRandom() * 140),
+                     vy: Math.sin(ang) * (40 + realRandom() * 100) - 40, r: r0 * (0.7 + realRandom() * 0.6), life, max: life });
+  }
+}
 function omWeave(t, src, hx) {
   const a = t.action;
   if (!a || a.type !== 'attack' || !a.move || !a.move.omCounter || a.fx !== 'stance' || a.t < OM.counterFrom) return false;
   const by = src.fighter || src.by || (src.shot && src.shot.owner);
-  ghosts.push({ fig: figureOf(t), life: 0.4, max: 0.4, color: '#ffffff' });
-  burst(t.x, fkMid(t), ['#ffffff', '#cfe8ff'], 12, 0, Math.PI, 340, { grav: 0 });
-  const tgt = by && by !== t && fighters.includes(by) && by.respawnTimer <= 0 && Math.abs(by.x - t.x) < 520 && Math.abs(by.y - t.y) < 300 ? by : null;
+  // COUNTERED - and everyone can see it: the hit lands on a LOG, in a big puff of smoke, the whole fight freezes for a beat
+  const ox = t.x, oy = t.y, sc = (t.look && t.look.scale) || 1;
+  omSmoke(ox, oy - 50 * sc, 11, 34, 14);
+  ring(ox, oy - 50); ring(ox, oy - 50);
+  omLogs.push({ x: ox, y: oy - 50 * sc, vx: (Math.sign(ox - (hx ?? ox)) || -t.face) * 60, vy: -260, rot: 0.4, vr: 7 * (Math.random() < 0.5 ? -1 : 1), floor: oy - 9, t: 0 });
+  painTexts.push({ x: ox, y: oy - 140, t: 0.9, max: 0.9, text: 'COUNTER!', big: true });
+  hitstop = Math.max(hitstop, 0.18); shake = Math.max(shake, 10); sfx.vanish(0.9); sfx.parry && sfx.parry();
+  const tgt = by && by !== t && fighters.includes(by) && !(by.respawnTimer > 0) && Math.abs(by.x - t.x) < 520 && Math.abs(by.y - t.y) < 300 ? by : null;
   if (tgt) {
     const side = Math.sign(t.x - tgt.x) || -tgt.face;               // (which side of them he's on now)
-    t.x = tgt.x - side * 50; t.y = tgt.y; t.ground = tgt.ground; t.vx = 0; t.vy = 0;
+    t.x = tgt.x - side * 44; t.y = tgt.y; t.ground = tgt.ground; t.vx = 0; t.vy = 0;   // ...right BEHIND them
     if (tgt.ground && !tgt.onPlatform && !wideFloor()) t.x = clamp(t.x, STAGE.x + 10, STAGE.x + STAGE.w - 10);
-    t.face = side;
+    t.face = side; tgt.vx = 0; if (!tgt.ground) tgt.vy = Math.min(tgt.vy, 0);   // (and their move stops DEAD - they're caught, frozen
+    tgt.action = { type: 'hitstun', t: 0, dur: 0.38 };               //  for the poke: no dashing or sliding out of it)
     t.action = { type: 'attack', key: 'omWeaveHit', move: t.moveset.omWeaveHit || OLDMAN_MOVES.omWeaveHit, btn: 'spc', phase: 'startup', t: 0,
-                 charge: 0, mult: 1, hit: new Set(), air: !t.ground, started: time };
-    hitstop = Math.max(hitstop, 0.08);
+                 charge: 0, mult: 1, hit: new Set(), air: !t.ground, started: time, omTgt: tgt };
+    omSmoke(t.x - t.face * 10, t.y - 50, 5, 20, 10);   // (he pops out of smoke)
   } else {
-    t.x += (Math.sign(t.x - (hx ?? t.x)) || -t.face) * 110; t.action = null;   // (nobody close to weave round: he just slips it)
+    t.x += (Math.sign(t.x - (hx ?? t.x)) || -t.face) * 110; t.action = null;   // (nobody close to get behind: he just slips it)
   }
-  t.invuln = Math.max(t.invuln || 0, 0.3);
-  ghosts.push({ fig: figureOf(t), life: 0.25, max: 0.25, color: '#cfe8ff' });
-  burst(t.x, fkMid(t), ['#ffffff', '#cfe8ff'], 12, 0, Math.PI, 340, { grav: 0 });
-  painTexts.push({ x: t.x, y: t.y - 130, t: 0.6, max: 0.6, text: 'WEAVE!', big: true });
-  sfx.vanish(0.7);
+  t.invuln = Math.max(t.invuln || 0, 0.45);
   return true;
 }
 // THE OLD MAN at MAX POWER (his transformation, his ultimate and his comeback): a third bigger, a body of bulging muscle,
@@ -2976,86 +3075,121 @@ function omWeave(t, src, hx) {
 const OM_MAX = { scale: 1.32, power: 1.4, speed: 1.05 };
 const omMaxLook = l => l._max || (l._max = { ...l, muscle: true, roshiMax: true, scale: (l.scale || 1) * OM_MAX.scale });
 const omMaxNow = p => !!(p && p.look && p.look.roshi && (p.transformed || (typeof ult !== 'undefined' && ult && ult.user === p) || (p.action && p.action.type === 'omKameCb')));
-// MASTER ROSHI GEAR (from the reference): the turtle shell on his back, PINK sunglasses, a long white beard and moustache,
-// white eyebrows and a bald shine. (His clothes - the orange tunic, sleeves, purple baggy pants and slippers - see drawRoshiClothes.)
-const OM_CLOTH = { shirt: '#f2a24a', shirtD: '#c97a26', trim: '#7a3d12', pants: '#6e5cd6', pantsD: '#5243b0', shoe: '#4a3aa0', shell: '#3f8f3a', shellD: '#1d4a1b', shellL: '#86c870', glass: '#ff6fb8' };
+// THE WHITE-BROWED MASTER (from the reference): snow-white hair pulled up into a TOP-KNOT with a wooden pin through it and
+// falling long down his back, long white EYEBROWS that droop past his face and flick up at the tips, a long straight white
+// BEARD with two thin moustache strands hanging below it. (His clothes - white robe, black vest with gold trim, black
+// trousers - see drawRoshiClothes.)
+const OM_CLOTH = { robe: '#f2ecdc', robeD: '#d2c8ae', vest: '#1d1b21', vestD: '#121115', gold: '#dcb85e', goldD: '#a7863a',
+                   pants: '#232028', pantsD: '#16141a', shoe: '#0e0d10', sash: '#f6f2e6', hair: '#f7f7f4', hairD: '#c9c9c2', pin: '#8a5a2b' };
 function drawRoshiGear(head, shoulder, hip, f, max) {
-  const C = OM_CLOTH;
-  ctx.save();
-  const bx = (shoulder.x + hip.x) / 2 - f * 14, by = (shoulder.y + hip.y) / 2 - 2;
-  if (!max) {                                                          // (MAX POWER: the shell's off - nothing hides that chest)
-  ctx.fillStyle = C.shell; ctx.strokeStyle = C.shellD; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(bx, by, 11, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = C.shellL; ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.moveTo(bx - 5, by - 9); ctx.lineTo(bx + 5, by - 9); ctx.lineTo(bx + 7, by); ctx.lineTo(bx + 5, by + 9); ctx.lineTo(bx - 5, by + 9); ctx.lineTo(bx - 7, by); ctx.closePath(); ctx.stroke();
-  ctx.strokeStyle = '#e8c860'; ctx.lineWidth = 2.4;                    // the yellow strap across his chest
-  ctx.beginPath(); ctx.moveTo(bx + f * 4, by - 16); ctx.lineTo(shoulder.x + f * 7, (shoulder.y + hip.y) / 2 + 7); ctx.stroke();
-  }
-  const sway = Math.sin(time * 3) * 1.2;                               // the long white beard
-  ctx.fillStyle = '#f6f6f6'; ctx.strokeStyle = '#bdbdbd'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(head.x - f * 5, head.y + 3);
-  const bl = max ? 0.62 : 1;                                           // (shorter at MAX POWER: the chest shows)
-  ctx.quadraticCurveTo(head.x + f * 1, head.y + 32 * bl, head.x + f * 8 + sway, head.y + 40 * bl);
-  ctx.quadraticCurveTo(head.x + f * 15, head.y + 18, head.x + f * 12, head.y + 5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(head.x + f * 10, head.y + 5, 6.5, 2.4, f * 0.25, 0, Math.PI * 2); ctx.fill();   // moustache
-  ctx.beginPath(); ctx.ellipse(head.x + f * 5, head.y - 8, 4.5, 1.8, -f * 0.3, 0, Math.PI * 2); ctx.fill();   // bushy white brow
-  ctx.fillStyle = C.glass; ctx.strokeStyle = '#3a1028'; ctx.lineWidth = 1.4;   // PINK sunglasses
-  ctx.beginPath(); ctx.ellipse(head.x + f * 7, head.y - 3, 4.8, 3.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(head.x + f * 8.4, head.y - 4.4, 1.4, 0.9, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#3a1028'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(head.x + f * 2.3, head.y - 3); ctx.lineTo(head.x - f * 9, head.y - 4); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(head.x - f * 2, head.y - 8, 4, 2, -0.4 * f, 0, Math.PI * 2); ctx.fill();   // bald shine
+  const C = OM_CLOTH, sway = Math.sin(time * 3) * 1.4, sway2 = Math.sin(time * 2.3 + 1) * 1.6;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // the long hair down his back (from the back of the head, past his shoulders)
+  ctx.fillStyle = C.hair; ctx.strokeStyle = C.hairD; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(head.x - f * 5, head.y - 9);
+  ctx.quadraticCurveTo(head.x - f * 13, head.y + 2, head.x - f * 11 + sway2, head.y + 26);
+  ctx.lineTo(head.x - f * 7 + sway2, head.y + 25);
+  ctx.quadraticCurveTo(head.x - f * 7, head.y + 6, head.x - f * 2, head.y - 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // the hair over his head, combed straight back
+  ctx.beginPath(); ctx.arc(head.x - f * 0.5, head.y - 1, 12.6, Math.PI * 1.0, Math.PI * 2.0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(head.x + f * 11.5, head.y - 3); ctx.lineTo(head.x + f * 6, head.y - 7); ctx.lineTo(head.x - f * 12, head.y - 2); ctx.lineTo(head.x - f * 12.5, head.y - 6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = C.hairD; ctx.lineWidth = 0.9;                       // (comb lines)
+  for (const k of [-0.5, 0.1, 0.6]) { ctx.beginPath(); ctx.moveTo(head.x + f * (8 - k * 4), head.y - 9 + k * 3); ctx.quadraticCurveTo(head.x - f * 2, head.y - 13 + k * 3, head.x - f * 11, head.y - 4 + k * 2); ctx.stroke(); }
+  // the TOP-KNOT, and the wooden hairpin through it
+  const kx = head.x - f * 1, ky = head.y - 15;
+  ctx.fillStyle = C.hair; ctx.strokeStyle = C.hairD; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(kx, ky + 1, 5.5, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(kx, ky - 3.5, 4.2, 4.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(kx, ky - 3.5, 2.2, 0.3, 2.6); ctx.stroke();
+  ctx.strokeStyle = C.pin; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(kx - f * 13, ky - 1); ctx.lineTo(kx + f * 12, ky - 5); ctx.stroke();
+  ctx.fillStyle = C.pin; ctx.beginPath(); ctx.moveTo(kx + f * 12, ky - 6.2); ctx.lineTo(kx + f * 16, ky - 5.6); ctx.lineTo(kx + f * 12, ky - 3.8); ctx.closePath(); ctx.fill();   // (its point)
+  // a narrow, stern EYE under the brow
+  ctx.strokeStyle = '#2a1e16'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(head.x + f * 4.5, head.y - 2.5); ctx.lineTo(head.x + f * 9, head.y - 3.4); ctx.stroke();
+  // the long white BEARD - straight down his chest
+  const bl = max ? 0.6 : 1;                                            // (shorter at MAX POWER: the chest shows)
+  ctx.fillStyle = C.hair; ctx.strokeStyle = C.hairD; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(head.x + f * 1, head.y + 4);
+  ctx.quadraticCurveTo(head.x + f * 1, head.y + 30 * bl, head.x + f * 5 + sway, head.y + 46 * bl);
+  ctx.quadraticCurveTo(head.x + f * 9 + sway, head.y + 30 * bl, head.x + f * 12, head.y + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = C.hairD; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(head.x + f * 6, head.y + 9); ctx.quadraticCurveTo(head.x + f * 6, head.y + 26 * bl, head.x + f * 5.5 + sway, head.y + 40 * bl); ctx.stroke();
+  // the MOUSTACHE - two thin strands hanging down either side, longer than the beard
+  ctx.strokeStyle = C.hair; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(head.x + f * 11, head.y + 3); ctx.quadraticCurveTo(head.x + f * 15, head.y + 10, head.x + f * 13 + sway2, head.y + 52 * bl); ctx.stroke();
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(head.x + f * 6, head.y + 3); ctx.quadraticCurveTo(head.x + f * 2, head.y + 12, head.x + f * 1 + sway, head.y + 50 * bl); ctx.stroke();
+  ctx.fillStyle = C.hair; ctx.beginPath(); ctx.ellipse(head.x + f * 9, head.y + 3.5, 5, 2, 0, 0, Math.PI * 2); ctx.fill();
+  // the long white EYEBROWS: thick over the eye, drooping out past his face, the tips flicking up
+  const brow = (x0, y0, x1, y1, x2, y2, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, x2, y2); ctx.stroke(); };
+  ctx.strokeStyle = C.hair;
+  brow(head.x + f * 1, head.y - 6, head.x + f * 10, head.y - 8.5, head.x + f * 16, head.y - 3, 3.4);
+  brow(head.x + f * 15.5, head.y - 3.2, head.x + f * 19, head.y - 1, head.x + f * 20.5, head.y - 6, 1.8);   // (the flick)
+  ctx.strokeStyle = C.hairD; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(head.x + f * 3, head.y - 6.4); ctx.quadraticCurveTo(head.x + f * 10, head.y - 8.2, head.x + f * 15, head.y - 4); ctx.stroke();
   ctx.restore();
 }
-// his clothes, over his (skin-coloured) body: purple BAGGY pants and slippers, the long orange tunic with a dark collar and buttons
+// his clothes, over his (skin-coloured) body: black baggy trousers and slippers, a long WHITE ROBE, and over it a BLACK
+// VEST edged in GOLD, a white sash at his waist. (MAX POWER: shirtless, the trousers and sash only.)
 function drawRoshiClothes(hip, shoulder, pz, f, max) {
   const C = OM_CLOTH;
   const leg = L => { const [th, bend] = L; const mid = { x: hip.x + Math.sin(th) * LEG_UP * f, y: hip.y + Math.cos(th) * LEG_UP };
     const a2 = th - bend; return { mid, end: { x: mid.x + Math.sin(a2) * LEG_LOW * f, y: mid.y + Math.cos(a2) * LEG_LOW } }; };
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   [[pz.legB, C.pantsD], [pz.legA, C.pants]].forEach(([L, col]) => {
-    const g = leg(L), kx = lerp(g.mid.x, g.end.x, 0.7), ky = lerp(g.mid.y, g.end.y, 0.7);
-    ctx.strokeStyle = col; ctx.lineWidth = 15;                         // BAGGY trousers, gathered at the ankle
+    const g = leg(L), kx = lerp(g.mid.x, g.end.x, 0.72), ky = lerp(g.mid.y, g.end.y, 0.72);
+    ctx.strokeStyle = col; ctx.lineWidth = 14;                         // BAGGY black trousers, gathered at the ankle
     ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(g.mid.x, g.mid.y); ctx.lineTo(kx, ky); ctx.stroke();
-    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(kx, ky, 9, 6, 0, 0, Math.PI * 2); ctx.fill();   // (the puffy cuff)
-    ctx.strokeStyle = C.shoe; ctx.lineWidth = 9;                        // purple slipper
-    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(g.end.x, g.end.y); ctx.lineTo(g.end.x + f * 6, g.end.y + 1); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(kx, ky, 8.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.robe; ctx.lineWidth = 3;                       // (white leg wrap at the ankle)
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(lerp(kx, g.end.x, 0.5), lerp(ky, g.end.y, 0.5)); ctx.stroke();
+    ctx.strokeStyle = C.shoe; ctx.lineWidth = 8;                       // black kung fu slipper
+    ctx.beginPath(); ctx.moveTo(lerp(kx, g.end.x, 0.5), lerp(ky, g.end.y, 0.5)); ctx.lineTo(g.end.x, g.end.y); ctx.lineTo(g.end.x + f * 6, g.end.y + 1); ctx.stroke();
   });
   const ux = (shoulder.x - hip.x) / TORSO, uy = (shoulder.y - hip.y) / TORSO, nx = -uy, ny = ux;
-  if (max) {                                                            // MAX POWER: no shirt - a HUGE chest, and a white sash round his waist
-    const Q = (t, w) => ({ x: lerp(hip.x, shoulder.x, t) + nx * w, y: lerp(hip.y, shoulder.y, t) + ny * w });
-    const pts = [Q(1.1, -22), Q(1.1, 22), Q(0.6, 17), Q(0.05, 10), Q(0.05, -10), Q(0.6, -17)];   // (V-shaped: broad shoulders down to a narrow waist)
-    ctx.fillStyle = '#e8c49a'; ctx.strokeStyle = '#a8784c'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const q of pts.slice(1)) ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.lineWidth = 1.4;
-    for (const sd of [-1, 1]) { const a0 = Q(0.97, sd * 1), a1 = Q(0.72, sd * 16), c0 = Q(0.66, sd * 4);   // the PECS
-      ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.quadraticCurveTo(c0.x, c0.y, a1.x, a1.y); ctx.stroke(); }
-    const m0 = Q(0.66, 0), m1 = Q(0.12, 0); ctx.beginPath(); ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.stroke();   // the ABS
-    for (const t of [0.52, 0.38, 0.24]) { const l = Q(t, -6), r = Q(t, 6); ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(r.x, r.y); ctx.stroke(); }
+  const P = (t, w, down = 0) => ({ x: lerp(hip.x, shoulder.x, t) + nx * w * f - ux * down, y: lerp(hip.y, shoulder.y, t) + ny * w * f - uy * down });   // (w > 0: his FRONT)
+  const poly = pts => { ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const q of pts.slice(1)) ctx.lineTo(q.x, q.y); ctx.closePath(); };
+  const sash = () => {                                                  // the white sash, its ends hanging down in front
     const bx = hip.x + ux * 4, by = hip.y + uy * 4;
-    ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(bx - nx * 11, by - ny * 11); ctx.lineTo(bx + nx * 11, by + ny * 11); ctx.stroke();
-    ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(bx + f * 4, by + 2); ctx.lineTo(bx + f * 7, by + 14); ctx.moveTo(bx + f * 2, by + 2); ctx.lineTo(bx - f * 1, by + 13); ctx.stroke();
-    ctx.restore(); return;
+    ctx.strokeStyle = C.sash; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(bx - nx * 11, by - ny * 11); ctx.lineTo(bx + nx * 11, by + ny * 11); ctx.stroke();
+    ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(bx + f * 4, by + 2); ctx.lineTo(bx + f * 7, by + 15); ctx.moveTo(bx + f * 2, by + 2); ctx.lineTo(bx - f * 1, by + 14); ctx.stroke();
+  };
+  if (max) {                                                            // MAX POWER: no shirt - a HUGE chest
+    const Q = (t, w) => ({ x: lerp(hip.x, shoulder.x, t) + nx * w, y: lerp(hip.y, shoulder.y, t) + ny * w });
+    const pts = [Q(1.1, -22), Q(1.1, 22), Q(0.6, 17), Q(0.05, 10), Q(0.05, -10), Q(0.6, -17)];
+    ctx.fillStyle = '#e8c49a'; ctx.strokeStyle = '#a8784c'; ctx.lineWidth = 1.6; poly(pts); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    for (const sd of [-1, 1]) { const a0 = Q(0.97, sd * 1), a1 = Q(0.72, sd * 16), c0 = Q(0.66, sd * 4);
+      ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.quadraticCurveTo(c0.x, c0.y, a1.x, a1.y); ctx.stroke(); }
+    const m0 = Q(0.66, 0), m1 = Q(0.12, 0); ctx.beginPath(); ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.stroke();
+    for (const t of [0.52, 0.38, 0.24]) { const l = Q(t, -6), r = Q(t, 6); ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(r.x, r.y); ctx.stroke(); }
+    sash(); ctx.restore(); return;
   }
-  ctx.fillStyle = C.shirt;                                              // the TUNIC: shoulders down past the hips, flaring at the hem
-  ctx.beginPath();
-  ctx.moveTo(shoulder.x - nx * 9, shoulder.y - ny * 9); ctx.lineTo(shoulder.x + nx * 9, shoulder.y + ny * 9);
-  ctx.lineTo(hip.x + nx * 13 - ux * 12, hip.y + ny * 13 - uy * 12); ctx.lineTo(hip.x - nx * 13 - ux * 12, hip.y - ny * 13 - uy * 12);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = C.shirtD; ctx.lineWidth = 2;                       // the side slit / shading line down the back
-  ctx.beginPath(); ctx.moveTo(shoulder.x - nx * 6 * f, shoulder.y - ny * 6 * f); ctx.lineTo(hip.x - nx * 10 * f - ux * 11, hip.y - ny * 10 * f - uy * 11); ctx.stroke();
-  ctx.strokeStyle = C.trim; ctx.lineWidth = 3;                         // the dark mandarin collar
-  ctx.beginPath(); ctx.moveTo(shoulder.x - nx * 5, shoulder.y - ny * 5 + 1); ctx.lineTo(shoulder.x + nx * 5, shoulder.y + ny * 5 + 1); ctx.stroke();
-  ctx.fillStyle = C.trim;                                              // buttons down the front
-  for (const k of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.arc(lerp(shoulder.x, hip.x, k) + f * 4, lerp(shoulder.y, hip.y, k), 1.4, 0, Math.PI * 2); ctx.fill(); }
+  // the WHITE ROBE: shoulders down to his knees, flaring at the hem
+  ctx.fillStyle = C.robe; ctx.strokeStyle = C.robeD; ctx.lineWidth = 1.2;
+  poly([P(1, -8), P(1, 8), P(0.3, 10), P(0, 13, 15), P(0, -13, 15), P(0.3, -11)]); ctx.fill(); ctx.stroke();
+  // the BLACK VEST over it - open down the front (a strip of white robe shows), to just past his hips
+  ctx.fillStyle = C.vest; poly([P(1.02, -10), P(1.02, 4), P(0.55, 5), P(0, 7, 10), P(0, -14, 10)]); ctx.fill();
+  ctx.fillStyle = C.vestD; poly([P(1.02, -10), P(1.02, -6), P(0, -10, 10), P(0, -14, 10)]); ctx.fill();   // (shade down his back)
+  // its GOLD trim down the open front edge and round the hem - scalloped
+  const e0 = P(1.02, 4), e1 = P(0.55, 5), e2 = P(0, 7, 10), h0 = P(0, -14, 10);
+  ctx.strokeStyle = C.gold; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.moveTo(e0.x, e0.y); ctx.lineTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.lineTo(h0.x, h0.y); ctx.stroke();
+  ctx.strokeStyle = C.goldD; ctx.lineWidth = 0.9;
+  for (let k = 0.1; k < 1; k += 0.18) { const q = { x: lerp(e0.x, e2.x, k), y: lerp(e0.y, e2.y, k) }; ctx.beginPath(); ctx.arc(q.x, q.y, 1.5, 0, Math.PI); ctx.stroke(); }
+  // the robe's high white collar
+  ctx.strokeStyle = C.robe; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(shoulder.x - nx * 4, shoulder.y - ny * 4 - 1); ctx.lineTo(shoulder.x + nx * 4, shoulder.y + ny * 4 - 1); ctx.stroke();
+  sash();
   ctx.restore();
 }
-// a wide orange SLEEVE over the arm, down to just past the elbow (hand and wrist bare)
+// a wide WHITE SLEEVE over the arm, down to just past the elbow (hand and wrist bare)
 function drawRoshiSleeve(shoulder, arm, f, far) {
   const [th, bend] = arm, mid = { x: shoulder.x + Math.sin(th) * 16 * f, y: shoulder.y + Math.cos(th) * 16 };
   const a2 = th - bend, end = { x: mid.x + Math.sin(a2) * 15 * f, y: mid.y + Math.cos(a2) * 15 };
-  const cx = lerp(mid.x, end.x, 0.5), cy = lerp(mid.y, end.y, 0.5);
+  const cx = lerp(mid.x, end.x, 0.55), cy = lerp(mid.y, end.y, 0.55);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = far ? OM_CLOTH.shirtD : OM_CLOTH.shirt; ctx.lineWidth = 13;
+  ctx.strokeStyle = far ? OM_CLOTH.robeD : OM_CLOTH.robe; ctx.lineWidth = 12;
   ctx.beginPath(); ctx.moveTo(shoulder.x, shoulder.y); ctx.lineTo(mid.x, mid.y); ctx.lineTo(cx, cy); ctx.stroke();
   ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI * 2); ctx.fill();   // (the wide cuff)
   ctx.restore();
@@ -3272,7 +3406,7 @@ const CHARACTERS = {
     stats: { runSpeed: 760, airSpeed: 610, jumpVel: 1250, doubleJumpVel: 1140, weight: 0.84 },
     look: {
       body: '#e8c49a', headColor: '#e8c49a',  // SKIN all over (his clothes are drawn on top - see drawRoshiClothes)
-      roshi: true,                            // turtle shell, sunglasses, the long white beard (see drawRoshiGear)
+      roshi: true,                            // the white-browed master: top-knot, long brows and beard, white robe + black vest (see drawRoshiGear)
       scale: 0.88,                            // a bit SMALLER than everyone else
       ki: '#8fe3ff', transformAura: '#8fe3ff',
       idle: OM_STANCE,                         // REINA's karate stance: low and wide, lead hand open and out, rear fist chambered

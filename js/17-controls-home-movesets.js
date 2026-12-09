@@ -105,11 +105,11 @@ function deletePreset() {
 // A small typing box over the game (for preset names)
 function askName(title, initial, done) {
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(8,6,6,0.7);font:12px "Press Start 2P",monospace;color:#f3ece4';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(8,6,6,0.7);font:18px "Permanent Marker",cursive;color:#f3ece4';
   wrap.innerHTML = `<div style="background:#1d1716;border:3px solid #ffd23f;padding:18px 20px;box-shadow:6px 6px 0 #000">
     <div style="color:#ffd23f;margin-bottom:12px">${title}</div>
-    <input maxlength="12" style="font:16px 'Press Start 2P',monospace;padding:8px;width:12em;text-transform:uppercase;background:#0e0b0b;color:#ffd23f;border:2px solid #6d5f57">
-    <div style="margin-top:12px"><button data-a="ok" style="font:11px 'Press Start 2P',monospace;padding:8px 12px;margin-right:8px">SAVE</button><button data-a="no" style="font:11px 'Press Start 2P',monospace;padding:8px 12px">CANCEL</button></div></div>`;
+    <input maxlength="12" style="font:22px 'Permanent Marker',cursive;padding:8px;width:12em;text-transform:uppercase;background:#0e0b0b;color:#ffd23f;border:2px solid #6d5f57">
+    <div style="margin-top:12px"><button data-a="ok" style="font:16px 'Permanent Marker',cursive;padding:8px 12px;margin-right:8px">SAVE</button><button data-a="no" style="font:16px 'Permanent Marker',cursive;padding:8px 12px">CANCEL</button></div></div>`;
   document.body.appendChild(wrap);
   const input = wrap.querySelector('input'); input.value = initial || ''; input.focus(); input.select();
   window.sbNameOpen = true;
@@ -346,7 +346,7 @@ function drawUpdateToast(dt) {
   const txt = ready ? 'UPDATE v' + u.version + ' READY  -  ' + (canApplyUpdate() ? 'PRESS F5 / R2 TO UPDATE' : 'F5 / R2 AFTER THE MATCH')
                     : 'DOWNLOADING UPDATE v' + u.version + '  ' + (u.percent || 0) + '%';
   withMenuDrawing(() => {
-    sctx.font = 'bold 15px "Arial Black", sans-serif'; sctx.textAlign = 'right';
+    sctx.font = `20px ${MARKER_FONT}`; sctx.textAlign = 'right';
     const w = sctx.measureText(txt).width + 24;
     const x = scene === 'fight' ? W - 12 : W / 2 + w / 2, y = scene === 'fight' ? 12 : 70;   // (menus: centred, under the header bar)
     sctx.globalAlpha = scene === 'fight' ? Math.min(1, (6 - updToast.t) * 2) : 1;
@@ -521,14 +521,14 @@ const MOVESETS = {
     { title: 'PASSIVE', rows: [ ['EVERY HIT', 'Burn Stacks', 'Every hit of his leaves a stack of BURN on them - up to 5 on anyone - each one burning them a little every second for 4 seconds. His own Flame Bombs and Fire Bolt fire can catch HIM too: the stacks burn him much less than anyone else (40%), and each one on him makes his hits 6% harder.'], ['HEAT RISES', 'Extra Jump', 'One more air jump than everyone else - it bursts out of a column of fire.'], ['THE HIGHER HIS %', 'Burning Rage', 'The more hurt he is, the harder he hits: +1% damage for every 4% he is on, up to +50% at 200%.'] ] } ] },
   OLDMAN: { blurb: 'A tiny old master who fights like a Tekken stance fighter: Taido footwork and hard-hitting Mishima karate. Small and light - but fast and relentless.', sections: [
     { title: 'J (MISHIMA KARATE)', rows: [
-      ['J, J, J', 'Jab > Cross > Spinning Backfist', 'A fast string that drops him into HEAVEN\'S WRATH.'],
+      ['J, J, J, J', 'Spinning Demon > Demon Uppercut', 'Three full spinning kicks: he turns his back and whips his heel round at their head, then sweeps their shins, then sweeps them again. The fourth J drives up into an uppercut that pops them straight up. If it lands, UP K cancels it into the Kamehameha Rocket.'],
       ['UP J (TAP J AGAIN)', 'Wind God Fist', 'The Mishima uppercut. Tap J again while he crouches into it for an ELECTRIC: purple lightning, hits much harder.'],
       ['SIDE J (HOLD)', 'Demon Paw', 'A chargeable, electric palm strike.'],
-      ['DOWN J', 'Hell Sweep', 'A low sweep both ways that trips them up.'] ] },
+      ['DOWN J', 'Hell Sweep', 'A low sweep both ways that trips them up.'],
+      ['RUN + J', 'Flying Scissor Kick', 'Launches himself flat out off the run, legs pedalling: four quick kicks carry them along, then a big boot sends them flying. Covers a lot of ground.'] ] },
     { title: 'STANCES', rows: [
       ['SIDE K', 'Sentai', 'A lightning-fast step in, low to the floor. Then J = Sentai Flip Kick (launcher), K = Spinning Demon (KO kick), DOWN = Hell Sweep.'],
-      ["(after J, J, J)", "Heaven's Wrath", 'Then J = Thunder Palm (electric launcher), K = Spinning Demon, DOWN = Hell Sweep.'],
-      ['DOWN K', 'Weave Counter', 'If anything hits him in the stance, he weaves round to their OTHER side and strikes - a little pop-up to combo off.'] ] },
+      ['DOWN K', 'Weave Counter', 'A counter stance. If anything hits him in it - even a shot - the hit lands on a LOG in a puff of smoke, and he pops out right behind whoever did it for THOUSAND YEARS OF PAIN: both fingers up their backside, sending them flying.'] ] },
     { title: 'K', rows: [
       ['K (HOLD)', 'Kamehameha', 'His own Kamehameha: comes out faster than Lance\'s, but it\'s weaker and only charges up to half as much.'],
       ['UP K', 'Kamehameha Rocket', 'Fires a Kamehameha straight DOWN under him - it blasts him up into a HEADBUTT. The beam hits like a normal Kamehameha: great for covering the side of the stage below him. His recovery.'] ] },
@@ -873,7 +873,7 @@ function drawMovesets() {
       const col = tabs[k] !== 'BASICS' && CHARACTERS[tabs[k]] ? (CHARACTERS[tabs[k]].look.body || '#888') : '#888';
       if (sk) { if (on) { sctx.fillStyle = 'rgba(255,224,40,0.75)'; sctx.fillRect(r.x, r.y, r.w, r.h); } doodleRect(r.x, r.y, r.w, r.h, k + 10, INK, on ? 3 : 1.5); }
       else { slantRect(r.x, r.y, r.w, r.h, 10, on ? '#d62a22' : 'rgba(20,16,18,0.85)'); sctx.fillStyle = col; sctx.fillRect(r.x + 8, r.y + r.h - 6, r.w - 16, 3); }
-      sctx.font = F(name.length > 10 ? 15 : 19, true); sctx.textAlign = 'center'; sctx.fillStyle = on ? (sk ? INK : '#ffffff') : dim;
+      fitFont(sctx, name, r.w - 18, 19, s => F(s, true)); sctx.textAlign = 'center'; sctx.fillStyle = on ? (sk ? INK : '#ffffff') : dim;
       sctx.fillText(name, r.x + r.w / 2, r.y + 30);
     });
     // left panel: the fighter + their blurb

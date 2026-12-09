@@ -1201,6 +1201,7 @@ function axeSpinStep(f, a, dt, turns) {
   if (a.lastHalf !== Math.floor(th / Math.PI)) { a.lastHalf = Math.floor(th / Math.PI); ghosts.push({ fig: figureOf(f), life: 0.12, max: 0.12, color: '#cfd8e6' }); }
 }
 const cAxeArcs = [];
+const omLogs = [];                                                 // THE OLD MAN's Weave Counter: the log left where he was hit (see omWeave)
 function axeArc(f, x, y, th, rx, ry) { cAxeArcs.push({ x, y, th, rx, ry, face: f.face, t: 0, life: 0.14 }); }
 const coltenAxeSfx = f => { if (!coltenAxe(f)) return false; sfx.whoosh(true); sfx.slash(); return true; };   // (placeholder: COLBY's scythe swing sounds)
 let COLTEN_AXE_MOVES = null;
@@ -1418,6 +1419,12 @@ function cShipRelease(S, D, fling) {
 function updateColtenShips(dt) {
   for (const f of fighters) if (f.asPending && !(f.action && f.action.type === 'cAirStrike')) { if (f.out || f.respawnTimer > 0) f.asPending = false; else sendColtenShip(f); }   // (the call's been made: whatever got him out of it, the gunship still comes)
   for (let i = cAxeArcs.length - 1; i >= 0; i--) if ((cAxeArcs[i].t += dt) > cAxeArcs[i].life) cAxeArcs.splice(i, 1);   // (the POWER AXE's spin trails)
+  for (let i = omLogs.length - 1; i >= 0; i--) {                     // (the Old Man's swapped-in LOG: tumbles to the floor, then fades)
+    const L = omLogs[i]; L.t += dt;
+    if (!L.down) { L.vy += 2600 * dt; L.y += L.vy * dt; L.x += L.vx * dt; L.rot += L.vr * dt;
+      if (L.y >= L.floor) { L.y = L.floor; L.down = true; L.rot = Math.round(L.rot / Math.PI) * Math.PI; dust(L.x, L.floor + 8, 6, 1.2); } }
+    if (L.t > 1.7) omLogs.splice(i, 1);
+  }
   for (let i = cNukes.length - 1; i >= 0; i--) if ((cNukes[i].t += dt) > 3.2) cNukes.splice(i, 1);   // (the nuke's cloud, rising and fading)
   for (let i = cTracers.length - 1; i >= 0; i--) if ((cTracers[i].t += dt) > 0.3) cTracers.splice(i, 1);   // (the .50 cal's tracer lines fading)
   const A = AIRSTRIKE, k = A.sc;
@@ -1501,6 +1508,17 @@ function coltenShellBlast(s) {                                       // a shell 
 // THE GUNSHIP (a Stormraven-style assault craft): a heavy armoured wedge in the legion's colours - hazard-striped nose, a
 // light panel down its flank, a dorsal cannon, a gun sponson underneath, a big turbine at the back, a swept wing and a tail
 function drawColtenShips() {
+  for (const L of omLogs) {                                          // THE OLD MAN's log (Weave Counter)
+    ctx.save(); ctx.globalAlpha = Math.min(1, (1.7 - L.t) / 0.4); ctx.translate(L.x, L.y); ctx.rotate(L.rot);
+    ctx.fillStyle = '#8a5a2b'; ctx.strokeStyle = '#3d2410'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-30, -9, 60, 18, 8); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#5e3a18'; ctx.lineWidth = 1.5;                  // bark
+    for (const [x0, y0, x1] of [[-22, -3, -6], [-2, 3, 16], [8, -4, 22]]) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke(); }
+    ctx.fillStyle = '#d9b07a'; ctx.strokeStyle = '#3d2410'; ctx.lineWidth = 2;   // the cut end, with its rings
+    ctx.beginPath(); ctx.ellipse(28, 0, 5, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(28, 0, 2.5, 5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
   if (cAxeArcs.length) {                                             // THE POWER AXE's SPIN: a ring of light swept round him
     ctx.save(); ctx.lineCap = 'round';
     for (const A of cAxeArcs) {
@@ -1716,7 +1734,7 @@ function drawColtenFury() {
     ctx.fillStyle = 'rgba(20,6,4,0.75)'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
     ctx.fillStyle = on ? (Math.floor(time * 10) % 2 ? '#ffd23f' : '#ff3a1a') : full ? (Math.floor(time * 6) % 2 ? '#ffffff' : '#ff6a1a') : '#ff4a1a';
     ctx.fillRect(x, y, w * k, h);
-    ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd0b0';
+    ctx.font = `11px ${MARKER_FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd0b0';
     ctx.fillText(on ? 'MORALE!' : full ? 'MORALE READY' : 'MORALE', f.x, y - 3);
     if (f.colGun === 'flamer' && !f.transformed) {                    // the HAND FLAMER's fuel: an ORANGE bar, draining as he burns it
       const k2 = clamp((f.flFuel ?? FLAMER.fuel) / FLAMER.fuel, 0, 1);

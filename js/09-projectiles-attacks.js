@@ -112,7 +112,7 @@ function updateBeam(s, dt) {
       if (inIt) ubHit(B, o, (last ? s.final : s.tick).dmg * s.mult, s.dir || 1);
     }
     for (const t of fighters) {
-      if (t === o || allies(o, t) || t.respawnTimer > 0 || projPhase(t) || cloneShielded(o, t)) continue;
+      if (t === o || t === s.spare || allies(o, t) || t.respawnTimer > 0 || projPhase(t) || cloneShielded(o, t)) continue;   // (spare: the Old Man's rocket out of his uppercut)
       if (s.vdir) {                                                  // aimed up / down: a vertical column
         if (t.x + t.w / 2 < s.x - s.w / 2 || t.x - t.w / 2 > s.x + s.w / 2) continue;
         if (t.y < y0 || t.y - hurtH(t) > y1) continue;

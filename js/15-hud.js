@@ -7,8 +7,16 @@ function text(str, x, y, size, color, align = 'left', outline = true) {
     sctx.fillText(str, x, y);
     return;
   }
-  sctx.font = `${size}px ${FONT}`;
+  sctx.font = hudFont(size);
   sctx.textAlign = align;
+  if (!pixelMode) {                           // the MARKER: a fat black outline + a drop shadow, like the logo
+    if (outline) {
+      sctx.lineJoin = 'round'; sctx.lineWidth = Math.max(3, size * 0.45); sctx.strokeStyle = '#0e0c0c';
+      sctx.fillStyle = '#0e0c0c'; sctx.fillText(str, x + 2, y + 3); sctx.strokeText(str, x + 2, y + 3); sctx.strokeText(str, x, y);
+    }
+    sctx.fillStyle = color; sctx.fillText(str, x, y);
+    return;
+  }
   if (outline) { sctx.fillStyle = '#0e0c0c'; sctx.fillText(str, x + 3, y + 3); }
   sctx.fillStyle = color;
   sctx.fillText(str, x, y);

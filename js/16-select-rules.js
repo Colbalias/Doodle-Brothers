@@ -375,7 +375,7 @@ function drawStageVote() {
     drawStageThumb(k, r);
     if (lose) { sctx.fillStyle = 'rgba(0,0,0,0.6)'; sctx.fillRect(r.x, r.y, r.w, r.h); }
     sctx.fillStyle = 'rgba(0,0,0,0.75)'; sctx.fillRect(r.x, r.y + r.h - 28, r.w, 28);
-    text(name, r.x + r.w / 2, r.y + r.h - 9, name.length > 13 ? 8 : 10, win ? '#ffd23f' : '#ffffff', 'center');
+    text(name, r.x + r.w / 2, r.y + r.h - 9, fitFont(sctx, name, r.w - 12, name.length > 13 ? 8 : 10, s => hudFont(s)), win ? '#ffd23f' : '#ffffff', 'center');
     // who's on it: still choosing = an outlined chip along the top (+ a border each); a locked vote = a filled chip underneath
     let vi = 0, ci = 0;
     V.voters.forEach(i => {
@@ -790,11 +790,11 @@ function drawRules() {
         sctx.textAlign = 'center'; sctx.font = F(28, true); sctx.fillStyle = off ? dim : on ? (sk ? INK : '#ffffff') : ink; sctx.fillText(off ? val : '<  ' + val + '  >', r.x + r.w / 2 + 50, r.y + 36);
       } else { sctx.textAlign = 'center'; sctx.font = F(34, true); sctx.fillStyle = on ? (sk ? INK : '#ffffff') : ink; sctx.fillText(val, r.x + r.w / 2, r.y + 38); }
     });
-    sctx.font = F(15); sctx.fillStyle = dim; sctx.textAlign = 'center';             // (what the mode does, wrapped)
+    sctx.font = F(14); sctx.fillStyle = dim; sctx.textAlign = 'center';             // (what the mode does, wrapped)
     const desc = rulesSel === 3 ? 'STOCKS: how many lives everyone gets (FREE PLAY = no limit). Hold LEFT / RIGHT to scroll fast.' : rulesSel === 5 ? 'CLEAN MODE: no demo / debug text on screen and the debug keys switched off - for real matches.'
                : rulesSel === 6 ? 'WATCH CPUs: every slot is a CPU - pick their fighters and levels, then sit back and watch. START on a controller = back in the game.' : M.desc;
     const words = desc.split(' '); let line = '', ly = ruleRect(RULE_ROWS - 1).y + ruleRect(0).h + 24;
-    for (const w of words) { const t = line ? line + ' ' + w : w; if (sctx.measureText(t).width > 700) { sctx.fillText(line, W / 2, ly); ly += 20; line = w; } else line = t; }
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (sctx.measureText(t).width > 940) { sctx.fillText(line, W / 2, ly); ly += 19; line = w; } else line = t; }
     if (line) sctx.fillText(line, W / 2, ly);
     sctx.font = F(15); sctx.fillText('UP / DOWN = PICK   -   LEFT / RIGHT = CHANGE   -   J / ENTER = FIGHT   -   K / ESC = BACK', W / 2, H - 16);
   });
@@ -1005,7 +1005,7 @@ function ubSphere(x, y, rx, ry, flash) {
   sg.addColorStop(0, flash ? '#ffffff' : '#f3dcff'); sg.addColorStop(0.35, flash ? '#ffffff' : '#b35cff'); sg.addColorStop(1, flash ? '#d9a8ff' : '#4a0f86');
   ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#2a0650'; ctx.lineWidth = Math.max(1.5, R * 0.08); ctx.stroke();
-  ctx.font = 'bold ' + Math.round(ry * 1.25) + 'px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = Math.round(ry * 1.3) + 'px ' + MARKER_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.lineWidth = Math.max(2, R * 0.14); ctx.strokeStyle = '#2a0650'; ctx.strokeText('U', x, y + ry * 0.06);
   ctx.fillStyle = '#ffffff'; ctx.fillText('U', x, y + ry * 0.06); ctx.textBaseline = 'alphabetic';
 }

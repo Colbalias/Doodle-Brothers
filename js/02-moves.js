@@ -330,7 +330,7 @@ function drawFkStacks() {
     ctx.beginPath(); ctx.moveTo(x, y - 11); ctx.quadraticCurveTo(x + 7, y - 2, x, y + 3); ctx.quadraticCurveTo(x - 7, y - 2, x, y - 11); ctx.fill();
     ctx.fillStyle = '#ffd23f';
     ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.quadraticCurveTo(x + 3.5, y, x, y + 2); ctx.quadraticCurveTo(x - 3.5, y, x, y - 5); ctx.fill();
-    ctx.font = 'bold 12px monospace'; ctx.fillStyle = '#ffa040'; ctx.textAlign = 'left';
+    ctx.font = `15px ${MARKER_FONT}`; ctx.fillStyle = '#ffa040'; ctx.textAlign = 'left';
     ctx.fillText('x' + f.fkStk.length, x + 7, y + 2);
     ctx.restore();
   }
@@ -343,7 +343,7 @@ function drawBleed() {
     ctx.save();
     ctx.fillStyle = BLEED.color;
     ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.quadraticCurveTo(x + 6, y - 1, x, y + 3); ctx.quadraticCurveTo(x - 6, y - 1, x, y - 9); ctx.fill();
-    ctx.font = 'bold 12px monospace'; ctx.fillStyle = '#ff5a5a'; ctx.textAlign = 'left';
+    ctx.font = `15px ${MARKER_FONT}`; ctx.fillStyle = '#ff5a5a'; ctx.textAlign = 'left';
     ctx.fillText('x' + f.bleed.length, x + 6, y + 2);
     ctx.restore();
   }
@@ -3905,7 +3905,7 @@ function drawCrew(U) {
     const hy = drawCrewmate(p.x, p.y, p.s, k, hype, face);
     const slot = Math.floor(time * 1.4 + hash(k * 3.7) * 7);                                         // now and then one shouts something
     if (hash(slot * 11.3 + k * 1.9) < 0.12 + 0.15 * hype) {
-      ctx.font = `bold ${Math.round(13 * p.s)}px "Arial Black", sans-serif`; ctx.textAlign = 'center';
+      ctx.font = `${Math.round(16 * p.s)}px ${MARKER_FONT}`; ctx.textAlign = 'center';
       ctx.fillStyle = sketch ? '#1b1b1b' : '#ffd23f'; ctx.fillText(CREW_WORDS[Math.floor(hash(slot + k) * CREW_WORDS.length)], p.x, hy - 16 * p.s);
     }
   });

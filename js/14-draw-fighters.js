@@ -412,6 +412,7 @@ function tickPose(f, dt) {
   f.disp = lerpPose(f.disp, target, 1 - Math.exp(-dt * (fast ? POSE_SMOOTH_ATTACK : POSE_SMOOTH)), true);
   if (target.sc && target.sc.raw) f.disp.sc = target.sc;   // fast weapon arcs are already smooth
   f.disp.turn = target.turn;
+  f.disp.turnX = target.turnX;                              // (a body turning round - spin kicks: snaps, it isn't smoothed away)
   f.disp.grip = target.grip;                                // hands stay locked on whoever is being held
   f.disp.lowFree = target.lowFree;                          // (four arms: lower pair not on the grip)
   if (f.disp.sc && target.sc) f.disp.sc.hands = target.sc.hands;   // which hands hold the weapon switches instantly
@@ -2520,6 +2521,9 @@ function drawParticlesSketch() {
     } else if (p.type === 'streak') {
       ctx.globalAlpha = a * 0.6; ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.ax * 0.05, p.y - p.ay * 0.05); ctx.stroke();
+    } else if (p.type === 'smoke') {
+      ctx.globalAlpha = Math.min(1, a * 1.6) * 0.85; ctx.fillStyle = '#fbfbfb'; ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else if (p.type === 'dust') {
       ctx.globalAlpha = a * 0.6; ctx.strokeStyle = '#7a7a7a'; ctx.lineWidth = 1.5;
       const r = p.r * (0.6 + (1 - a));
@@ -2575,6 +2579,14 @@ function drawParticles() {
       ctx.globalAlpha = a * 0.7;
       const n = 4;
       for (let i = 0; i < n; i++) ctx.fillRect(snap(p.x - p.ax * 0.012 * i), snap(p.y - p.ay * 0.012 * i), PX(), PX());
+      ctx.globalAlpha = 1;
+    } else if (p.type === 'smoke') {
+      ctx.globalAlpha = Math.min(1, a * 1.6) * 0.9;
+      if (pixelMode) { ctx.fillStyle = '#e8e8e8'; const s = snap(p.r * 1.6) || PIX; ctx.fillRect(snap(p.x - s / 2), snap(p.y - s / 2), s, s); }
+      else {
+        ctx.fillStyle = '#9a9aa2'; ctx.beginPath(); ctx.arc(p.x + 2, p.y + 3, p.r, 0, Math.PI * 2); ctx.fill();   // (shadowed underside)
+        ctx.fillStyle = '#f2f2f4'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.globalAlpha = 1;
     } else if (p.type === 'dust') {
       ctx.fillStyle = '#b39a7f';

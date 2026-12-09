@@ -775,7 +775,7 @@ function drawTsukuyomi(f) {
   }
   // ---- the hours going by in there ----
   { const u = clamp(t / (C.swallow - C.eye), 0, 1), hrs = 1 + Math.floor(71 * Math.pow(u, 0.85));
-    sc.save(); sc.globalAlpha = fadeIn * fadeOut; sc.font = `20px ${FONT}`; sc.textAlign = 'right'; sc.lineWidth = 6; sc.strokeStyle = '#000'; sc.fillStyle = hrs >= 72 ? '#ffffff' : '#ff3a2a';
+    sc.save(); sc.globalAlpha = fadeIn * fadeOut; sc.font = hudFont(20); sc.textAlign = 'right'; sc.lineWidth = 6; sc.strokeStyle = '#000'; sc.fillStyle = hrs >= 72 ? '#ffffff' : '#ff3a2a';
     const txt = `HOUR ${hrs} / 72`; sc.strokeText(txt, W - 34, 54 + 38); sc.fillText(txt, W - 34, 54 + 38); sc.restore(); }
   if (jolt > 0.15) { sc.fillStyle = `rgba(255,255,255,${(jolt - 0.15) * 1.2})`; sc.fillRect(-OX, -OY, SW, SH); }   // (each stab: a white flash)
   if (t < 0.3) { sc.fillStyle = `rgba(255,255,255,${1 - t / 0.3})`; sc.fillRect(-OX, -OY, SW, SH); }
