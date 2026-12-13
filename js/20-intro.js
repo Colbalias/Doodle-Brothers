@@ -242,13 +242,13 @@ function iKeys(t, keys) {
 }
 const IP = {
   stand: pose({}),
-  ready: pose({ lean: 0.12, bob: -6, legA: [0.55, 0.45], legB: [-0.45, 0.35], armA: [1.25, -1.7], armB: [0.85, -1.9] }),
+  ready: pose({ lean: 0.1, bob: -6, legA: [0.55, 0.45], legB: [-0.45, 0.35], armA: [0.75, -1.25], armB: [0.35, -1.5] }),   // (fists at the chest - not up round the face)
   charge: pose({ lean: 0.12, bob: -16, armA: [0.55, -0.9], armB: [-0.5, -0.9], legA: [0.8, 0.7], legB: [-0.8, 0.7] }),
   roar: pose({ lean: -0.25, bob: -10, armA: [1.1, -0.3], armB: [-1.1, 0.3], legA: [0.7, 0.4], legB: [-0.7, 0.4] }),
   fly: pose({ lean: 1.3, bob: 0, legA: [-1.25, 0.15], legB: [-1.5, 0.35], armA: [1.75, 0], armB: [-0.6, -0.4] }),
   flyUp: pose({ lean: 0.15, bob: 0, legA: [-0.25, 0.2], legB: [0.1, 0.5], armA: [3.0, 0], armB: [-0.4, -0.3] }),
   leap: pose({ lean: 0.2, bob: -6, legA: [1.3, 1.9], legB: [0.5, 1.6], armA: [2.7, -0.2], armB: [2.3, 0.1] }),
-  cross: pose({ lean: -0.06, bob: 0, armA: [0.95, -2.1], armB: [0.75, -2.25], legA: [0.32, 0.05], legB: [-0.32, 0.05] }),
+  cross: pose({ lean: -0.06, bob: 0, armA: [0.25, -1.45], armB: [0.1, -1.55], legA: [0.32, 0.05], legB: [-0.32, 0.05] }),   // (folded at the chest)
   salute: pose({ lean: -0.05, bob: 0, armA: [2.75, -2.1], armB: [0.15, -0.25], legA: [0.25, 0.05], legB: [-0.25, 0.05] }),
   punch: pose({ lean: 0.32, bob: -8, armA: [1.6, 0], armB: [0.4, -1.8], legA: [0.85, 0.2], legB: [-0.7, 0.25] }),
   windup: pose({ lean: -0.1, bob: -10, armA: [-0.9, -1.2], armB: [1.3, -1.6], legA: [0.7, 0.4], legB: [-0.7, 0.3] }),
@@ -259,7 +259,7 @@ const IP = {
   palm: pose({ lean: 0.05, bob: -4, armA: [1.68, 0.02], armB: [0.15, -0.4], legA: [0.45, 0.3], legB: [-0.45, 0.3] }),
   sit: pose({ lean: 0.1, bob: -26, legA: [1.5, 1.2], legB: [1.3, 1.4], armA: [0.9, -1.0], armB: [0.6, -0.9] }),
   wave: pose({ lean: 0, bob: 0, armA: [2.9, -0.5], armB: [0.2, -0.3], legA: [0.25, 0.05], legB: [-0.25, 0.05] }),
-  flex: pose({ lean: -0.1, bob: -8, armA: [2.4, -2.3], armB: [-2.4, 2.3], legA: [0.6, 0.3], legB: [-0.6, 0.3] }),
+  flex: pose({ lean: -0.1, bob: -8, armA: [1.5, -1.6], armB: [-1.5, 1.6], legA: [0.6, 0.3], legB: [-0.6, 0.3] }),   // (a double biceps - fists at the shoulders, not over the head)
 };
 const iMovePose = (ch, key, which = 'strike') => { const m = CHARACTERS[ch] && CHARACTERS[ch].moves[key]; return (m && (m[which] || m.strike)) || IP.stand; };
 const iIdle = ch => { const L = lookFor(ch, 0); return (L && L.idle) || IP.stand; };
@@ -1373,8 +1373,8 @@ function introFinale(t, T) {
   for (let i = 0; i < 7; i++) { const an = i / 7 * 6.283 + t * 0.6, r = 0.6 + 0.4 * iEase.out(iseg(t, 0, 0.8));      // (the balls circle the LOGO)
     iDball(W / 2 + Math.cos(an) * 520 * r, H * 0.27 + Math.sin(an) * 120 * r, 26 + Math.sin(an) * 6, i + 1, an); }
   back.forEach(([c, xx], i) => iFig(c, W * (xx + 0.04), H * 0.79, 1.25, xx < 0.47 ? 1 : -1, c === 'COLBALIAS' || c === 'HUNTER' ? IP.cross : iIdle(c)));
-  front.forEach(([c, xx], i) => { const pz = c === 'LANCE' ? IP.salute : c === 'COLBY' ? iIdle('COLBY') : c === 'OLDMAN' ? IP.wave : IP.ready;
-    iFig(c, W * xx, H * 0.99, 1.65, xx < 0.46 ? 1 : -1, pz); });
+  front.forEach(([c, xx], i) => { const pz = c === 'LANCE' ? IP.salute : c === 'COLBY' ? iIdle('COLBY') : c === 'OLDMAN' ? iIdle('OLDMAN') : IP.ready;
+    iFig(c, W * xx, H * 0.99, 1.65, xx < 0.46 ? 1 : -1, pz); });   // (the Old Man: just standing there - no wave)
   const lk = iEase.back(iseg(t, 0.2, 0.7));
   iLogo(W / 2, H * 0.3, lk, Math.min(1, lk * 2), 0.75);
   iFlash('#fff6d0', 1 - iseg(t, 0, 0.4));
