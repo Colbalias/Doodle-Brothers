@@ -61,7 +61,7 @@ function introUpdate(dt) {
 }
 // the title screen, left alone for 3 minutes -> the intro again (anything at all resets it)
 function introIdleTick(dt, touched) {
-  if (touched || scene !== 'home') { introIdleT = 0; return; }
+  if (touched || scene !== 'home' || /[?&]nointro\b/.test(location.search)) { introIdleT = 0; return; }   // (?nointro: never on test / dev loads)
   introIdleT += dt;
   if (introIdleT >= INTRO.idle) startIntro('idle');
 }
@@ -1400,4 +1400,4 @@ function drawIntro() {
   });
 }
 // (the game opens on it - once everything's loaded)
-setTimeout(() => { if (scene === 'home' && home.phase === 'title' && !window.__noIntro) startIntro('boot'); }, 0);
+setTimeout(() => { if (scene === 'home' && home.phase === 'title' && !window.__noIntro && !/[?&]nointro\b/.test(location.search)) startIntro('boot'); }, 0);   // (?nointro: test / dev loads skip it)

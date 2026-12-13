@@ -63,6 +63,7 @@ function frame(now) {
     else if (scene === 'minigames') minigamesUpdate(elapsed);
     else if (scene === 'rules') rulesUpdate(elapsed);
     else if (scene === 'hunterball') hunterBallUpdate(elapsed);
+    else if (scene === 'chess') chessUpdate(elapsed);   // DOODLE CHESS (see 21-chess.js)
     else if (scene === 'stagevote') stageVoteUpdate(elapsed);
     else if (scene === 'results') resultsUpdate(elapsed);
     for (const k in pressed) delete pressed[k];
@@ -74,6 +75,7 @@ function frame(now) {
     else if (scene === 'minigames') drawMinigames();
     else if (scene === 'rules') drawRules();
     else if (scene === 'hunterball') drawHunterBallMenu();
+    else if (scene === 'chess') drawChess();
     else if (scene === 'stagevote') drawStageVote();
     else if (scene === 'results' && results) drawResults();
     drawUpdateToast(elapsed);
@@ -87,7 +89,7 @@ function frame(now) {
   for (const d of md) {
     if (netActive()) break;                          // online: nobody takes over a fighter
     if (watchMode) {                                 // WATCHING CPUs: START (or A on a controller) = WATCH off, and you're in. (B / ESC pause it. Not in ARCADE / HUNTER BALL: those run themselves)
-      if (!paused && !(arcade && arcade.active) && !(hb && hb.active) && (d.tap.start || (d.dev.startsWith('pad') && d.tap.ok))) {
+      if (!paused && !(arcade && arcade.active) && !(hb && hb.active) && !(chess && chess.active) && (d.tap.start || (d.dev.startsWith('pad') && d.tap.ok))) {
         watchMode = false; claimFighter(d.dev); d.tap.pause = d.tap.back = false;
         if (d.dev === 'keyboard') for (const k in pressed) delete pressed[k];
       }

@@ -347,7 +347,7 @@ function playPerfectShield() {
 const MENU_MUSIC = { vol: 0.42, fadeIn: 1.2, edgeFade: 1.6, switchTime: 0.8, count: 36 };
 const MENU_BAG_KEY = 'doodle-menu-bag';
 const menuMusic = { el: null, next: null, song: -1, level: 0, unlocked: false, first: true };
-const MUSIC_SCENES = new Set(['home', 'options', 'controls', 'select', 'rules', 'stagevote', 'movesets', 'arcade', 'minigames', 'hunterball']);   // where the menu music plays (select = the online lobby too; rules = the presets; arcade + hunterball = their pick / bracket / result screens - their fights are scene 'fight')
+const MUSIC_SCENES = new Set(['home', 'options', 'controls', 'select', 'rules', 'stagevote', 'movesets', 'arcade', 'minigames', 'hunterball', 'chess']);   // where the menu music plays (select = the online lobby too; rules = the presets; arcade + hunterball = their pick / bracket / result screens - their fights are scene 'fight')
 const menuSongFile = i => 'sounds/menu/menu-' + String(i + 1).padStart(2, '0') + '.mp3';
 function nextMenuSong() {                     // the next song out of the shuffled bag
   let st = null; try { st = JSON.parse(localStorage.getItem(MENU_BAG_KEY)); } catch (e) {}

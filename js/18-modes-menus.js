@@ -1830,7 +1830,7 @@ function pauseChoose() {
   const item = PAUSE_ITEMS[pauseSel];
   if (item === 'RESUME') paused = false;
   else if (item === 'CHARACTER SELECT') backToSelect();
-  else if (item === 'MAIN MENU') { const arc = (arcade && arcade.active) || (hb && hb.active); backToSelect(); if (!arc) goHome(); }   // (straight back to the home screen)
+  else if (item === 'MAIN MENU') { const arc = (arcade && arcade.active) || (hb && hb.active) || (chess && chess.active); backToSelect(); if (!arc) goHome(); }   // (straight back to the home screen)
   else if (item === 'TURBO') { setTurbo(!turbo); return; }
   else if (item === 'CLEAN MODE') { setCleanMode(!gameOptions.cleanHud); menuSfx('pick'); return; }
   else { paused = false; openControls('pause'); }

@@ -27,7 +27,7 @@ function powerOf(f) {
   if (f.mirror) return powerOf(f.owner);                           // (Colby's mirror hits with his power)
   if (f.strikeClone) return powerOf(f.owner);                    // his J-string clones hit with HIS power (it's his combo)
   if (f.minion) return ninjaLaw(f.owner).power * (f.owner && f.owner.transformed ? CLONE_RAGE.power : 1);   // clones: Inverse Ninja Law (+ rage)
-  return (f.arcadeBoss ? ARCADE_BOSS.dealt : 1) *                                // (the arcade boss hits harder)
+  return (f.arcadeBoss ? ARCADE_BOSS.dealt : 1) * (f.chessAtk || 1) *          // (the arcade boss hits harder; DOODLE CHESS: the attacker's bonus)
          (f.transformed || f.lanceForm || f.ssg ? tfStats(f).power : 1) * (f.kaioken ? kaiokenLv(f).dealt : 1) *   // both stack (Lance: his form stays on)
          (f.hForm ? HUNTER_FORMS[f.hForm].power : 1) *                                // Hunter's rage forms
          (f.tc ? TC.dealt : 1) *                                                      // Sevon's TOTAL CONCENTRATION
@@ -1304,6 +1304,45 @@ const CG_HITS = (() => {
   return L.sort((a, b) => a[0] - b[0]);
 })();
 const CG_CTR = CG_HITS.filter(h => h[1] === 'counter').map(h => h[0]);   // (when THEY swing)
+// HIS COMBO: his OWN moves (the bare-handed set), one after another - each one wound up, snapped out and HELD through,
+// not a new pose flicked in on every beat. [from, to, move, { turn: whips round (back to them) just before it lands,
+// flip: full flips through it in the air, fx: 'arc' a kick swoosh / 'chidori' lightning / 'drop' a streak down }]
+const CG_COMBO = [
+  [6.00, 6.26, 'p1'], [6.26, 6.48, 'punch2'], [6.48, 6.85, 'k2', { turn: true, fx: 'arc' }],                    // jab, cross - SPINNING ROUNDHOUSE on the big beat
+  [6.85, 7.10, 'jab', { fx: 'chidori', src: 'main' }], [7.10, 7.43, 'jab2', { fx: 'arc', src: 'main' }],         // CHIDORI IMPALE - a high kick -
+  [7.43, 7.71, 'jab3', { turn: true, fx: 'arc', src: 'main' }],                                                 // - the SPINNING HOOK KICK
+  [7.71, 8.13, 'k1', { flip: 1, fx: 'arc' }], [8.13, 8.41, 'nair', { flip: 1, fx: 'arc' }],                      // up after them: SPINNING JUMP GUT KICK, SPLIT KICK SPIN
+  [8.41, 8.75, 'dair', { fx: 'drop' }],                                                                         // METEOR PUNCH - drops them
+  [8.75, 9.09, 'dashAttack', { fx: 'arc' }], [9.09, 9.30, 'upGround', { flip: 1, fx: 'arc' }],                  // STORMFIRE KICK - the CORKSCREW KICK throws them up
+  [9.30, 9.47, 'fairR'],                                                                                        // an AIR STRAIGHT on the way up
+  [12.0, 12.25, 'sideGround', { fx: 'arc' }],                                                                   // FLYING SPIN KICK - out of the dome
+  [13.42, 13.75, 'k4', { fx: 'arc' }],                                                                          // LIFTING HIGH KICK - into the white-out
+  [16.27, 16.5, 'pFinish'], [16.62, 16.85, 'hwoKick3', { turn: true, fx: 'arc' }],                              // SUPERMAN PUNCH - TORNADO FINISHER
+  [17.5, 17.88, 'kFinish', { fx: 'drop' }],                                                                     // HEAVEN'S AXE - down onto them
+];
+// ...and in the FLURRIES (the dome, the sphere, time slowed): every blow the NEXT move in this list - never the same twice running
+const CG_FLURRY = [['p6'], ['k6', 'arc'], ['punch3'], ['bair', 'arc', 'turn'], ['k5'], ['nairR', 'arc', 'turn'], ['k3', 'arc'], ['punch1'], ['hwoKick2', 'arc', 'turn'],
+  ['fairR'], ['kSpin', 'arc', 'turn'], ['dairR', 'drop'], ['k2', 'arc', 'turn'], ['punch2'], ['fair', 'arc'], ['upRanged'], ['kneeDrop'], ['k4', 'arc']];
+const CG_AIR_FLURRY = [['fairR'], ['bair', 'arc', 'turn'], ['uair', 'arc', 'flip'], ['nairR', 'arc', 'turn'], ['k3', 'arc'], ['fair', 'arc'], ['dairR', 'drop'], ['nair', 'arc', 'flip'], ['k1', 'arc', 'flip'], ['bairR']];
+const cgMove = (k, src) => (src === 'main' ? COLBY_MOVES[k] : CHARACTERS.COLBY.bareMoves[k]) || CHARACTERS.COLBY.bareMoves[k] || COLBY_MOVES[k];
+const cgCombo = T => CG_COMBO.find(m => T >= m[0] && T < m[1]);
+const cgNoSc = p => { if (!p || !p.sc) return p; const q = { ...p }; delete q.sc; return q; };   // (bare hands - no scythe in it)
+// where a move is at, u = 0 (wound up) .. 1 (fully out): wind -> strike, snapped
+function cgMoveFx(a, f, kind, air, h) {                          // (the moment one of his moves lands)
+  const T = a.songT;
+  if (kind === 'arc') a.fx.push({ kind: 'karc', x: f.x, y: f.y - (air ? 52 : 60), t0: T, face: f.face, up: air ? 1 : 0, seed: Math.random() });
+  else if (kind === 'drop') { const v = a.victim || f; a.fx.push({ kind: 'kdrop', x: v.x, y: v.y - 60, t0: T }); shake = Math.max(shake, 14); }   // (down onto THEM)
+  else if (kind === 'chidori') {                                   // CHIDORI: lightning tearing off his hand
+    const B = a.bolts || (a.bolts = []);
+    for (let i = 0; i < 8; i++) B.push({ x0: h.x, y0: h.y, x1: h.x + f.face * (40 + 120 * Math.random()), y1: h.y + (Math.random() - 0.5) * 140, t0: T, seed: Math.random() * 1000, big: true });
+    burst(h.x, h.y, ['#ffffff', CG_CB.cyan, '#9feaff'], 18, f.face > 0 ? 0 : Math.PI, 0.8, 700, { grav: 0 });
+    a.fx.push({ kind: 'kchi', x: h.x, y: h.y, t0: T }); if (sfx.beam) sfx.beam(0.35);
+  }
+}
+function cgMovePose(mv, u) {
+  const W0 = cgNoSc(mv.wind) || CG_POSE.guard, S0 = cgNoSc(mv.strike) || W0;
+  return lerpPose(W0, S0, clamp(u, 0, 1));
+}
 function cgTrack(K, T) {
   if (T <= K[0][0]) return { x: K[0][1], y: K[0][2] };
   for (let i = 0; i + 1 < K.length; i++) if (T < K[i + 1][0]) {
@@ -1448,14 +1487,42 @@ function stepCgComeback(f, a, dt) {
   // HIM
   let cp = cgStep(CG_CPOSE, T);
   if (cp === 'dome') cp = 'run'; else if (cp === 'orb') cp = 'fly';
-  if (ck > 0 && ck >= sk && T >= 6.0) cp = pc.y > 40 ? 'tumble' : 'stag';                // (rocked by one of theirs)
-  else if (sk > 0 && T >= 6.0 && T < CG_TS.off) { const air = pc.y > 40; cp = (air ? ['kick', 'cross', 'upkick', 'jab', 'knee'] : ['jab', 'cross', 'jab', 'kick', 'cross', 'knee'])[st.i % (air ? 5 : 6)]; }
+  const cmb = T >= 6.0 ? cgCombo(T) : null;
+  if (ck > 0 && ck >= sk && T >= 6.0 && !cmb) cp = pc.y > 40 ? 'tumble' : 'stag';       // (rocked by one of theirs - not mid-move: he powers through those)
   const walking = cp === 'walk' && T < 20.15;
   if (walking) { const w = Math.sin(T * 9); a.pose = CG_P(0.08, -3, [0.45 * w, 0.25], [-0.45 * w, 0.25], [-0.3 * w, -0.3], [0.3 * w, -0.3]); }
   else if (cp === 'lie') a.pose = { ...CG_POSE.lie, spin: sd * Math.PI / 2 };
   else a.pose = CG_POSE[cp] || CG_POSE.guard;
   put(f, X(pc.x), gy - pc.y + (cp === 'lie' ? LIE_Y : 0));
   f.face = walking ? sd : (Math.sign(v.x - f.x) || -sd);
+  // HIS MOVES: in the combo, the move for this stretch; in a flurry, the move for the blow that just landed
+  {
+    const air = pc.y > 40, hand = () => ({ x: f.x + f.face * 46, y: f.y - 62 });
+    let mv = null, u = 0, o = {}, flipK = -1, turnNow = false, base = a.pose, back = 0, tag = null;
+    if (cmb) {
+      const [t0, t1, key, oo = {}] = cmb, h = t0 + Math.min(0.1, (t1 - t0) * 0.4);        // (it LANDS ~0.1s in - the rest is the follow-through)
+      mv = cgMove(key, oo.src); o = oo; tag = 'c' + t0;
+      u = T < h ? 0.2 * clamp((T - t0) / (h - t0), 0, 1) : 0.2 + 0.8 * clamp((T - h) / 0.045, 0, 1);
+      back = clamp((T - (t1 - 0.05)) / 0.05, 0, 1) * 0.3;                                   // (only a hint of recovery - the next one's already coming)
+      if (o.turn && T >= h - 0.08 && T < h - 0.015) turnNow = true;
+      if (o.flip) flipK = clamp((T - t0) / (t1 - t0), 0, 1);
+      if (T >= h && ev(tag)) cgMoveFx(a, f, o.fx, air, hand());
+    } else if (T >= 6.0 && T < CG_TS.off && st.t > 0 && T - st.t < 0.3 && !walking && cp !== 'lie' && !(ck > 0 && ck >= sk)) {
+      const L = air ? CG_AIR_FLURRY : CG_FLURRY, e = L[st.i % L.length];
+      mv = cgMove(e[0]); u = clamp((T - st.t + 0.02) / 0.05, 0, 1); tag = 'f' + st.t;
+      back = clamp((T - st.t - 0.18) / 0.12, 0, 1);
+      if (e.includes('turn') && T - st.t < 0.025) turnNow = true;
+      if (e.includes('flip')) flipK = clamp((T - st.t) / 0.28, 0, 1);
+      if (ev(tag)) cgMoveFx(a, f, e[1], air, hand());
+    }
+    if (mv) {
+      let p = cgMovePose(mv, u);
+      if (back > 0) p = lerpPose(p, base, back);
+      if (flipK >= 0) p = { ...p, spin: (p.spin || 0) - f.face * Math.PI * 2 * easeOut(flipK) };   // (a full flip through it)
+      a.pose = p;
+      if (turnNow) f.face = -f.face;                                                         // (whipping round - his back to them for a blink)
+    }
+  }
   if (cp === 'coil') { const k = clamp((T - 20.15) / 0.35, 0, 1); f.x += (Math.random() - 0.5) * 4 * k; shake = Math.max(shake, 2 + 5 * k); }   // (shaking with it)
   // THEM
   const buried = v.action.buryY !== undefined && T < C.fin;
@@ -1659,6 +1726,25 @@ function drawCgCut(f) {
         sc.beginPath(); sc.arc(p.x, p.y, (18 + 50 * easeOut(k)) * Z, 0, Math.PI * 2); sc.stroke();
         const gp = toScreen(e.x, a.gy); sc.strokeStyle = `rgba(217,190,150,${0.6 * (1 - k)})`; sc.lineWidth = 3 * Z; sc.beginPath(); sc.ellipse(gp.x, gp.y, (40 + 150 * k) * Z, (8 + 24 * k) * Z, 0, 0, Math.PI * 2); sc.stroke();
         if (d < 0.05) full('rgba(255,240,225,0.25)');
+      } else if (e.kind === 'karc' && d < 0.2) {                       // a KICK: a crescent of cyan light where the leg went through
+        const k = d / 0.2, g = easeOut(Math.min(1, d / 0.05)), R = (64 + 30 * easeOut(k)) * Z, tilt = e.up ? -0.5 : 0;
+        const s0 = 1.0 + tilt, s1 = -1.35 + tilt, F = e.face > 0;
+        const A0 = F ? s0 : Math.PI - s0, A1 = F ? s0 + (s1 - s0) * g : Math.PI - (s0 + (s1 - s0) * g);
+        sc.save(); sc.globalCompositeOperation = 'lighter'; sc.lineCap = 'round';
+        for (const [w, col] of [[18, `rgba(60,160,255,${0.35 * (1 - k)})`], [9, `rgba(95,227,255,${0.8 * (1 - k)})`], [3.5, `rgba(255,255,255,${1 - k})`]]) {
+          sc.strokeStyle = col; sc.lineWidth = w * Z * (1 - 0.5 * k); sc.beginPath(); sc.arc(p.x, p.y, R, A0, A1, F); sc.stroke();
+        }
+        sc.restore();
+      } else if (e.kind === 'kdrop' && d < 0.24) {                    // a blow straight DOWN: streaks driving into the floor
+        const k = d / 0.24, gp = toScreen(e.x, a.gy);
+        sc.save(); sc.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 7; i++) { const xx = p.x + (hash(e.t0 * 7 + i) - 0.5) * 70 * Z, y0 = p.y - (90 - 60 * k) * Z; sc.strokeStyle = i % 2 ? `rgba(95,227,255,${0.9 * (1 - k)})` : `rgba(255,255,255,${1 - k})`; sc.lineWidth = (i % 2 ? 5 : 2.5) * Z; sc.beginPath(); sc.moveTo(xx, y0); sc.lineTo(xx, lerp(y0, gp.y, easeOut(Math.min(1, d / 0.07)))); sc.stroke(); }
+        sc.strokeStyle = `rgba(255,255,255,${1 - k})`; sc.lineWidth = 5 * Z; sc.beginPath(); sc.ellipse(gp.x, gp.y, (30 + 160 * easeOut(k)) * Z, (6 + 30 * k) * Z, 0, 0, Math.PI * 2); sc.stroke();
+        sc.restore();
+      } else if (e.kind === 'kchi' && d < 0.22) {                      // CHIDORI: a white-hot burst at his hand
+        const k = d / 0.22; sc.save(); sc.globalCompositeOperation = 'lighter';
+        const gg = sc.createRadialGradient(p.x, p.y, 0, p.x, p.y, 70 * Z); gg.addColorStop(0, `rgba(255,255,255,${1 - k})`); gg.addColorStop(0.4, `rgba(95,227,255,${0.8 * (1 - k)})`); gg.addColorStop(1, 'rgba(95,227,255,0)');
+        sc.fillStyle = gg; sc.beginPath(); sc.arc(p.x, p.y, 70 * Z, 0, Math.PI * 2); sc.fill(); sc.restore();
       } else if (e.kind === 'spark' && d < 0.12) {
         sc.globalCompositeOperation = 'lighter'; sc.strokeStyle = `rgba(95,227,255,${1 - d / 0.12})`; sc.lineWidth = 3;
         for (let i = 0; i < 6; i++) { const an = hash(e.t0 * 9 + i) * Math.PI * 2, r = (14 + 40 * d / 0.12) * Z; sc.beginPath(); sc.moveTo(p.x + Math.cos(an) * r * 0.4, p.y + Math.sin(an) * r * 0.4); sc.lineTo(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r); sc.stroke(); }

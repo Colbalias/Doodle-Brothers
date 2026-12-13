@@ -680,6 +680,7 @@ function checkMatchEnd() {
 }
 function showResults() {
   if (hb && hb.active) { matchOver = null; hbGameOver('ko'); hbLeaveFight(); return; }   // (HUNTER BALL: back to its own screen)
+  if (chess && chess.active) { const w = matchOver.winner; matchOver = null; chDuelOver(w); return; }   // (DOODLE CHESS: back to the board)
   if (arcade && arcade.active) {   // ARCADE: a WIN only if you're still standing and they're really out of lives (no star otherwise)
     const me = fighters[0], foe = fighters[1];
     const won = !!matchOver.winner && matchOver.winner === me && !me.out && me.stocks > 0 && !!foe && foe.out && !(foe.stocks > 0);
@@ -1153,10 +1154,11 @@ function aiUltBall(f, ai, o, level) {
   }
 }
 function startMatch() {
-  if (!netRulesNext) turbo = rulesFor && !sandbox && !(arcade && arcade.active) && !(hb && hb.active) ? !!curRules().turbo : savedTurbo();   // (TURBO: this preset's - online sets its own)
+  if (!netRulesNext) turbo = rulesFor && !sandbox && !(arcade && arcade.active) && !(hb && hb.active) && !(chess && chess.active) ? !!curRules().turbo : savedTurbo();   // (TURBO: this preset's - online sets its own)
   for (const f of fighterPool) { endShipSong(f); stopUiSong(f, 0.3); stopSsj2Song(f, 0.3); stopSs1Song(f); }    // (a pirate-ship song / UI theme still playing from the last match)
   removeAllMinions();
   matchRules = netRulesNext ? { mode: netRulesNext.mode || 'anime', freq: netRulesNext.freq || 'med' }   // (the GAME RULES for this match - ONLINE: the host's)
+             : chess && chess.active ? { mode: 'ultball', freq: 'chess' }   // (DOODLE CHESS: an ULT BALL ~50s into a duel)
              : arcade && arcade.active && !netActive() ? { mode: arcadeRules, freq: 'low' }   // (ARCADE: its own RULES switch)
              : rulesFor && !sandbox && !netActive() ? { mode: curRules().mode, freq: curRules().freq || 'med' } : { mode: 'anime', freq: 'med' };
   netRulesNext = null; resetUltBall();
@@ -1238,7 +1240,8 @@ function claimFighter(dev) {
 }
 function backToSelect() {
   if (arcade && arcade.active) { arcadeQuit(); return; }
-  if (hb && hb.active) { hbQuit(); return; }                     // (quitting HUNTER BALL: back to the minigames)   // (quitting a fight in ARCADE leaves the gauntlet)
+  if (hb && hb.active) { hbQuit(); return; }
+  if (chess && chess.active) { chDuelQuit(); return; }          // (quitting a DOODLE CHESS duel: you lose that fight)                     // (quitting HUNTER BALL: back to the minigames)   // (quitting a fight in ARCADE leaves the gauntlet)
   scene = 'select'; paused = false;
   removeAllMinions();
   for (const f of fighters) { stopKameCharge(f); stopShotCharge(f); }
