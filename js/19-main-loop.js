@@ -53,7 +53,8 @@ function frame(now) {
   // Menus run at screen rate, outside the fight
   if (scene !== 'fight') {
     menuTime += elapsed;
-    if (scene === 'select') { if (!window.sbNetOpen) selectUpdate(elapsed); }   // (not while the ONLINE screens are open)
+    if (scene === 'intro') { if (typeof introUpdate === 'function') introUpdate(elapsed); else scene = 'home'; }   // THE INTRO (see 20-intro.js)
+    else if (scene === 'select') { if (!window.sbNetOpen) selectUpdate(elapsed); }   // (not while the ONLINE screens are open)
     else if (scene === 'home') homeUpdate(elapsed);
     else if (scene === 'options') optionsUpdate(elapsed);
     else if (scene === 'controls') controlsUpdate(elapsed);
@@ -65,7 +66,8 @@ function frame(now) {
     else if (scene === 'stagevote') stageVoteUpdate(elapsed);
     else if (scene === 'results') resultsUpdate(elapsed);
     for (const k in pressed) delete pressed[k];
-    if (scene === 'select') drawSelect(); else if (scene === 'controls') drawControls();
+    if (scene === 'intro') { if (typeof drawIntro === 'function') drawIntro(); }
+    else if (scene === 'select') drawSelect(); else if (scene === 'controls') drawControls();
     else if (scene === 'home') drawHome(); else if (scene === 'options') drawOptions();
     else if (scene === 'movesets') drawMovesets();
     else if (scene === 'arcade') drawArcade();

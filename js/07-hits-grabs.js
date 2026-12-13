@@ -1432,8 +1432,11 @@ function clashTeleport(f, a, home) {
     const z = opts[Math.floor(Math.random() * opts.length)];
     a.zone = oa.zone = z;
     const colX = [0.15, 0.5, 0.85][z[0]], rowY = [-440, -310, -170, 0][z[1]];
-    cx = STAGE.x + STAGE.w * colX + (Math.random() - 0.5) * 90;
-    cy = STAGE.y + rowY + (z[1] < 3 ? (Math.random() - 0.5) * 40 : 0);
+    // (THE RING: the clash stays over the ring. TIME CHAMBER: inside its linked sides - past them it'd wrap them every frame)
+    const zL = stageDef.ring ? ringL() + 40 : stageDef.chamber ? CHAMBER.l + 150 : STAGE.x;
+    const zW = stageDef.ring ? RING.w - 80 : stageDef.chamber ? CHAMBER.r - CHAMBER.l - 300 : STAGE.w;
+    cx = zL + zW * colX + (Math.random() - 0.5) * 90;
+    cy = floorAt(cx) + rowY + (z[1] < 3 ? (Math.random() - 0.5) * 40 : 0);
     flip = Math.random() < 0.4;                          // sometimes they come out on the other sides
   }
   for (const [g, ga] of [[f, a], [o, oa]]) {

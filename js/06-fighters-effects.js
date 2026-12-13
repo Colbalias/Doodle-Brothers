@@ -1081,7 +1081,7 @@ function isIntangible(f) {
   if (a && a.type === 'attack' && a.move && a.move.dragonFist && a.ph && a.ph !== 'wind' && a.ph !== 'dash') return true;   // (Hunter mid-Dragon Fist)
   if (a && a.type === 'attack' && a.move && a.move.finalExp) return true;   // (Lance's Final Explosion: NOTHING interrupts it - no hit, grab or throw)
   if (a && a.type === 'flameDragon' && a.phase === 'summon') return false;   // (SEVON's Ninth Form breath-in: he CAN be hit - see unstoppable)
-  if (a && ['sunFrozen', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'hGrindCut', 'shipUlt', 'gazeSwap', 'swapped', 'omKameCb'].includes(a.type)) return true;   // nothing else can hit you mid-throw / ultimate (a CLASH can be broken up, though)
+  if (a && ['sunFrozen', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut', 'shipUlt', 'gazeSwap', 'swapped', 'omKameCb'].includes(a.type)) return true;   // nothing else can hit you mid-throw / ultimate (a CLASH can be broken up, though)
   return !!a && (a.type === 'spot' || a.type === 'roll' || a.type === 'air') && a.t >= a.iStart && a.t <= a.iEnd;
 }
 // CROUCHING: hold down on the ground to duck. Your hurtbox shrinks to ~60% height, so HIGH attacks

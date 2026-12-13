@@ -5034,14 +5034,15 @@ const LEGION_ATTACKS = {
 const LEGION_ORDER = ['rush', 'flyKick', 'behind', 'slide', 'drop', 'flurry', 'rush', 'pincer', 'behind', 'flyKick', 'slide', 'drop'];
 // THE 25 CLONES - every one comes in its own way and fights its own way (side -1 = from his side, 1 = from BEHIND them).
 // app: run / leap / poof / slide / drop / dive (diagonal from high up) / vault (flips over their head, lands behind) /
+//      meteor (steep, tumbling, out of the sky) / sky (a huge arc off the horde, over the top, down on them) /
 //      rise (erupts out of the ground) / spin (tornados in) / cartwheel
 const LEGION_SEQ = [
   { app: 'run',       side: -1, appT: 0.24, hits: [[0, 'jabA'], [0.11, 'jabB'], [0.24, 'straight']], ta: 0.38 },
-  { app: 'leap',      side: -1, appT: 0.3,  hits: [[0, 'flyKick'], [0.2, 'roundhouse']], ta: 0.36, air: [[0, 0], [0.06, 45], [0.2, 10], [0.26, 0]] },
+  { app: 'leap',      side: 1,  appT: 0.3,  hits: [[0, 'flyKick'], [0.2, 'roundhouse']], ta: 0.36, air: [[0, 0], [0.06, 45], [0.2, 10], [0.26, 0]] },
   { app: 'poof',      side: 1,  appT: 0.14, hits: [[0, 'elbow'], [0.14, 'straight']], ta: 0.3 },
   { app: 'slide',     side: -1, appT: 0.2,  hits: [[0, 'sweep'], [0.17, 'knee']], ta: 0.32, air: [[0, 0], [0.06, 55], [0.17, 75], [0.3, 0]] },
   { app: 'pincer',    side: -1, appT: 0.22, hits: [[0, 'jabA'], [0.15, 'roundhouse']], ta: 0.34, pair: true },
-  { app: 'drop',      side: -1, appT: 0.26, hits: [[0, 'axe'], [0.16, 'jabB']], ta: 0.3 },
+  { app: 'meteor',    side: -1, appT: 0.3,  hits: [[0, 'axe'], [0.16, 'jabB']], ta: 0.3 },
   { app: 'vault',     side: 1,  appT: 0.3,  hits: [[0, 'spinHeel'], [0.18, 'hook']], ta: 0.34 },
   // TAG TEAM: one erupts out of the floor and uppercuts them sky-high, the next drops out of the sky and AXE-KICKS them
   // back into the ground - and they come up out of the crater with a GROUND SMASH that blows away them and the two running in
@@ -5049,32 +5050,32 @@ const LEGION_SEQ = [
     air: [[0, 0], [0.16, 175], [0.28, 195], [0.36, 0]],
     gang: [{ side: -1, app: 'rise', follow: true }, { side: 1, app: 'drop', late: 0.24, pose: 'axe', follow: true },
            { side: 1, app: 'runFar', dist: 2.6, idle: true }, { side: -1, app: 'run', dist: 2.3, idle: true }] },
-  { app: 'run',       side: -1, appT: 0.2,  hits: [[0, 'jabA'], [0.06, 'jabB'], [0.12, 'jabA'], [0.18, 'jabB'], [0.24, 'jabA'], [0.32, 'straight']], ta: 0.42, small: true },
-  { app: 'dive',      side: -1, appT: 0.28, hits: [[0, 'diveKick'], [0.18, 'lowKick'], [0.3, 'sideKick']], ta: 0.42 },
-  { app: 'spin',      side: -1, appT: 0.3,  hits: [[0, 'roundhouse'], [0.12, 'spinHeel'], [0.24, 'crescent']], ta: 0.38 },
+  { app: 'run',       side: 1,  appT: 0.2,  hits: [[0, 'jabA'], [0.06, 'jabB'], [0.12, 'jabA'], [0.18, 'jabB'], [0.24, 'jabA'], [0.32, 'straight']], ta: 0.42, small: true },
+  { app: 'dive',      side: 1,  appT: 0.28, hits: [[0, 'diveKick'], [0.18, 'lowKick'], [0.3, 'sideKick']], ta: 0.42 },
+  { app: 'spin',      side: 1,  appT: 0.3,  hits: [[0, 'roundhouse'], [0.12, 'spinHeel'], [0.24, 'crescent']], ta: 0.38 },
   // THREE AT ONCE from both sides - one spinning kick sends all three flying
   { app: 'run', side: -1, appT: 0.24, ta: 0.44, ctr: 'spinKick', hits: [[0, 'jabA'], [0.1, 'hook'], [0.2, 'sideKick'], [0.32, 'roundhouse']],
-    gang: [{ side: -1, app: 'run' }, { side: 1, app: 'poof' }, { side: 1, app: 'leap', dist: 1.7 }] },
-  { app: 'cartwheel', side: -1, appT: 0.3,  hits: [[0, 'scissor'], [0.2, 'dropkick']], ta: 0.34 },
-  { app: 'drop',      side: -1, appT: 0.24, hits: [[0, 'elbowDrop'], [0.18, 'hammer']], ta: 0.32 },
+    gang: [{ side: -1, app: 'run' }, { side: 1, app: 'poof' }, { side: 1, app: 'meteor', dist: 1.7 }] },
+  { app: 'cartwheel', side: 1,  appT: 0.3,  hits: [[0, 'scissor'], [0.2, 'dropkick']], ta: 0.34 },
+  { app: 'meteor',    side: 1,  appT: 0.3,  hits: [[0, 'elbowDrop'], [0.18, 'hammer']], ta: 0.32 },
   { app: 'run',       side: -1, appT: 0.2,  hits: [[0, 'tackle'], [0.16, 'knee'], [0.28, 'upper']], ta: 0.4, air: [[0, 0], [0.28, 0], [0.33, 80], [0.4, 0]] },
   // TAG TEAM 2: a sweep pops them up, a knee carries them higher, and one dropping in from behind DROPKICKS them down
   { app: 'slide', side: -1, appT: 0.2, ta: 0.42, hits: [[0, 'sweep'], [0.1, 'risingKnee'], [0.27, 'dropkick']],
     air: [[0, 0], [0.08, 90], [0.2, 160], [0.27, 150], [0.33, 0]],
     gang: [{ side: -1, app: 'slide', follow: true }, { side: 1, app: 'drop', late: 0.22, pose: 'dropkick', follow: true },
            { side: 1, app: 'runFar', dist: 2.4, idle: true }] },
-  { app: 'vault',     side: 1,  appT: 0.28, hits: [[0, 'hammerUp'], [0.12, 'hammer']], ta: 0.3 },
+  { app: 'sky',       side: 1,  appT: 0.36, hits: [[0, 'hammerUp'], [0.12, 'hammer']], ta: 0.3 },
   { app: 'leap',      side: -1, appT: 0.26, hits: [[0, 'flyKnee'], [0.16, 'elbow'], [0.28, 'twinPalm']], ta: 0.38 },
   // SURROUNDED: four of them pile on from every side, a long flurry... until it BLOWS OUT of them - an aura burst that throws
   // all of them (and the two coming in) across the stage
   { app: 'run', side: -1, appT: 0.24, ta: 0.62, ctr: 'burst', small: true,
     hits: [[0, 'jabA'], [0.07, 'jabB'], [0.14, 'hook'], [0.21, 'sideKick'], [0.28, 'jabA'], [0.35, 'upper'], [0.42, 'roundhouse'], [0.5, 'straight']],
-    gang: [{ side: -1, app: 'run' }, { side: 1, app: 'poof' }, { side: -1, app: 'leap', dist: 1.7 }, { side: 1, app: 'dive', dist: 1.7 },
+    gang: [{ side: -1, app: 'run' }, { side: 1, app: 'poof' }, { side: -1, app: 'sky', dist: 1.7 }, { side: 1, app: 'meteor', dist: 1.7 },
            { side: -1, app: 'run', dist: 2.6, idle: true }, { side: 1, app: 'runFar', dist: 2.7, idle: true }] },
   { app: 'rise',      side: 1,  appT: 0.18, hits: [[0, 'risingKnee'], [0.14, 'hook'], [0.26, 'upper']], ta: 0.36, air: [[0, 0], [0.04, 60], [0.14, 30], [0.26, 90], [0.36, 0]] },
-  { app: 'spin',      side: 1,  appT: 0.26, hits: [[0, 'spinHeel'], [0.14, 'sideKick']], ta: 0.3 },
+  { app: 'meteor',    side: -1, appT: 0.28, hits: [[0, 'spinHeel'], [0.14, 'sideKick']], ta: 0.3 },
   { app: 'dive', side: -1, appT: 0.26, ta: 0.4, ctr: 'spinKick', hits: [[0, 'diveKick'], [0.12, 'lowKick'], [0.22, 'scissor'], [0.32, 'twinPalm']],
-    gang: [{ side: -1, app: 'dive' }, { side: 1, app: 'cartwheel' }, { side: -1, app: 'run', dist: 1.7 }] },
+    gang: [{ side: -1, app: 'dive' }, { side: 1, app: 'cartwheel' }, { side: -1, app: 'sky', dist: 1.7 }, { side: 1, app: 'meteor', dist: 1.5 }] },
   { app: 'poof',      side: -1, appT: 0.1,  hits: [[0, 'sideKick'], [0.12, 'crescent']], ta: 0.26 },
   { app: 'drop',      side: 1,  appT: 0.22, hits: [[0, 'axe'], [0.12, 'dropkick']], ta: 0.28 },
   // THE DOGPILE: everyone left piles on at once... and gets SMASHED off them - the whole crater blows up
@@ -5171,6 +5172,42 @@ function legionBigCounter(U, E) {
   const n = E.clones.length;
   painTexts.push({ x, y: y - 180, t: 0.9, max: 0.9, text: 'x' + n + '!', big: true });
 }
+// THE SWARM: every clone poofs in at its OWN spot all round them - stood on the floor on both sides, and hanging in a
+// ring in the air above - and STAYS there till it's that clone's turn, then goes in from there. (Spots are kept as
+// offsets from where the fight is - ax along U.dir, so a raid's other fights get the same swarm, turned their way.)
+const SWARM_AIR = ['meteor', 'sky', 'drop', 'dive', 'leap', 'vault'];
+function legionSwarm(U) {
+  const u = U.user, d = U.dir, all = [];
+  LEGION_SEQ.forEach((A, n) => {
+    const cl = A.gang ? A.gang.map(g => ({ ...g })) : A.pair ? [{ side: -1, app: 'run' }, { side: 1, app: 'poof' }] : [{ side: A.side, app: A.app }];
+    if (u.arcadeBoss && ARCADE_BOSS.clones && !A.pair && !A.gang) cl.push({ side: -cl[0].side, app: 'poof' });
+    cl.forEach((c, i) => all.push({ n, i, side: c.side, air: c.late !== undefined || SWARM_AIR.includes(c.app) || (c.app === 'poof' && hash(n * 7.1 + i) < 0.5), dist: c.dist || 1 }));
+  });
+  const S0 = U.surf, L = S0 ? S0.x + 24 : -Infinity, R = S0 ? S0.x + S0.w - 24 : Infinity;
+  for (const side of [-1, 1]) for (const air of [false, true]) {
+    const g = all.filter(q => q.side === side && q.air === air), m = g.length;
+    const order = g.map((q, k) => [hash(k * 3.7 + side * 11 + (air ? 5 : 0)), q]).sort((a, b) => a[0] - b[0]).map(z => z[1]);   // (who's where: shuffled, so they go in from all over)
+    order.forEach((q, k) => {
+      const f = m > 1 ? k / (m - 1) : 0.5, j = hash(q.n * 5.3 + q.i * 1.7);
+      if (air) {                                                 // a ring above: from straight overhead out to low diagonals
+        const j2 = hash(q.n * 2.9 + q.i * 4.3 + 7), phi = 0.1 + f * 1.3 + (j2 - 0.5) * 0.3, Rr = 200 + 250 * ((j + k * 0.618) % 1);   // (scattered: all heights, all angles - not a tidy arch)
+        q.ax = side * Math.sin(phi) * Rr; q.dy = -(40 + Math.cos(phi) * Rr);
+      } else { q.ax = side * (130 + f * 430 + (j - 0.5) * 40); q.dy = 0; }
+      const wx = U.baseX + q.ax * d;
+      if (!air && (wx < L || wx > R)) { q.air = true; q.dy = -(150 + 160 * j); q.ax = side * (120 + 180 * j); }   // (no floor there: it hangs in the air instead)
+    });
+  }
+  const ring = all.slice().sort((a, b) => Math.atan2(a.dy, a.ax) - Math.atan2(b.dy, b.ax));   // (they poof in sweeping round the circle)
+  ring.forEach((q, k) => q.at = 0.3 + 0.55 * k / Math.max(1, ring.length - 1));
+  U.swarm = all; U.slotOf = {}; U.travel = [];
+  for (const q of all) (U.slotOf[q.n] || (U.slotOf[q.n] = []))[q.i] = q;
+  for (const n in U.slotOf) {                                    // (a long way to come: a touch longer to get there)
+    let far = 0;
+    for (const q of U.slotOf[n]) far = Math.max(far, Math.hypot(q.ax - q.side * LEGION.reach * q.dist, q.dy));
+    U.travel[n] = clamp(far / 330, 1, 1.7);
+  }
+}
+const swarmXY = (U, q) => ({ x: U.baseX + q.ax * U.dir, y: U.baseY + q.dy });
 function legionNewExchange(U) {
   const n = U.spent++, p = n / Math.max(1, LEGION.count - 1);
   const A = LEGION_SEQ[Math.min(n, LEGION_SEQ.length - 1)], kind = A.app;   // (clone n's own attack)
@@ -5188,8 +5225,10 @@ function legionNewExchange(U) {
               own: ownList.length ? ownList[n % ownList.length] : LV.palm,
               clones: A.gang ? A.gang.map(g => ({ ...g })) : A.pair ? [{ side: -1, app: 'run' }, { side: 1, app: 'poof' }] : [{ side: A.side, app: A.app }] };
   E.clones.forEach((c, i) => c.i = i);
-  E.A0 = A.appT * s; E.C0 = E.A0 + A.ta * s; E.CI = E.C0 + E.C.wT * s; E.END = E.CI + E.C.sT * s;
   if (U.user.arcadeBoss && ARCADE_BOSS.clones && !A.pair && !A.gang) E.clones.push({ side: -E.clones[0].side, app: 'poof', i: 1 });   // ARCADE BOSS: +1 clone in every exchange (from the other side)
+  const sl = U.slotOf && U.slotOf[n];
+  if (sl) for (const c of E.clones) { c.slot = sl[c.i] || null; if (c.slot) c.slot.used = true; }   // (each one leaves ITS spot in the swarm)
+  E.A0 = A.appT * s * ((U.travel && U.travel[n]) || 1); E.C0 = E.A0 + A.ta * s; E.CI = E.C0 + E.C.wT * s; E.END = E.CI + E.C.sT * s;
   if (E.clones.some(c => c.app === 'poof')) E.poofed = false;
   U.ex.push(E);
   U.crowd = Math.max(0, U.crowd - E.clones.length);
@@ -5202,32 +5241,33 @@ function legionClone(U, E, c, t) {
   const face = -c.side * d;                                      // (facing them)
   const F = u.x + d * ((U.adv || 0) - 30);                       // (the front of the horde, where they run out from)
   const vy = U.baseY - (U.air || 0);
-  if (c.idle) {                                                  // still RUNNING IN when it all goes off (caught in the blast)
-    const k = clamp(t / Math.max(0.01, E.CI), 0, 1), x0 = c.side < 0 ? F : v.x + c.side * d * 620;
-    return { x: lerp(x0, sx, k), y: U.baseY, face, pose: LP.run(t * 34 + c.i) };
+  const S = c.slot ? swarmXY(U, c.slot) : { x: c.side < 0 ? F : v.x + d * 520, y: U.baseY }, fromAir = !!(c.slot && c.slot.dy < -20);
+  const hover = () => ({ x: S.x, y: S.y + Math.sin(time * 5 + c.i) * 3, face, pose: fromAir ? LP.tuck : LP.guard });
+  if (c.idle) {                                                  // still COMING IN when it all goes off (caught in the blast)
+    const k = clamp(t / Math.max(0.01, E.CI), 0, 1), e = easeOut(k);
+    return { x: lerp(S.x, sx, e), y: lerp(S.y, U.baseY, fromAir ? k * k : e), face, pose: fromAir ? LP.tuck : LP.run(t * 34 + c.i), spin: fromAir ? -c.side * d * Math.PI * 2 * k : 0 };
   }
-  if (c.late !== undefined) {                                    // drops out of the sky ONTO them, mid-juggle
+  if (c.late !== undefined) {                                    // waits up there... then drops out of the sky ONTO them, mid-juggle
     const at = (t - E.A0) / s;
-    if (at < c.late) return null;
-    const k = clamp((at - c.late) / 0.06, 0, 1);
-    return { x: v.x + c.side * d * 30, y: vy - 70 - (1 - k) * 260, face, pose: k < 1 ? LP.axeUp : LP[c.pose || 'axe'], alpha: 0.4 + 0.6 * k };
+    if (at < c.late - 0.12) return hover();
+    const k = clamp((at - c.late + 0.12) / 0.18, 0, 1), e = k * k;
+    return { x: lerp(S.x, v.x + c.side * d * 30, e), y: lerp(S.y, vy - 70, e), face, pose: k < 1 ? LP.axeUp : LP[c.pose || 'axe'], spin: k < 0.6 ? -c.side * d * Math.PI * 2 * (k / 0.6) : 0 };
   }
-  if (t < E.A0) {                                                // ...coming in
+  if (t < E.A0) {                                                // ...coming in, from its spot in the swarm
     const k = clamp(t / E.A0, 0, 1);
-    if (c.app === 'run') return { x: lerp(c.side > 0 ? v.x + d * 520 : F, sx, easeOut(k)), y: U.baseY, face, pose: LP.run(t * 34) };
-    if (c.app === 'runFar') return { x: lerp(v.x + d * 620, sx, easeOut(k)), y: U.baseY, face, pose: LP.run(t * 34) };
-    if (c.app === 'slide') return { x: lerp(F, sx, easeOut(k)), y: U.baseY, face, pose: LP.slide };
-    if (c.app === 'leap') return { x: lerp(c.side > 0 ? v.x + d * 420 : F - d * 20, sx, k), y: U.baseY - Math.sin(Math.PI * k) * 170 - (1 - k) * 0, face, pose: k < 0.7 ? LP.tuck : LP.flyKick };
-    if (c.app === 'drop') return { x: sx, y: U.baseY - (1 - k * k) * 480, face, pose: LP.axeUp };
-    if (c.app === 'dive') return { x: lerp(sx - c.side * d * 300, sx, k), y: U.baseY - (1 - k) * 380, face, pose: LP.diveKick };   // a diagonal dive from high up
-    if (c.app === 'vault') {                                     // runs at them from his side and FLIPS over their head, landing behind
-      const x0 = F;
-      return { x: lerp(x0, sx, easeInOut(k)), y: U.baseY - Math.sin(Math.PI * k) * 200, face: k < 0.5 ? d : face, pose: LP.tuck, spin: d * Math.PI * 2 * k };
+    if (c.app === 'poof') return k < 0.45 ? { ...hover(), alpha: 1 - k / 0.45 } : { x: sx, y: U.baseY, face, pose: LP.guard, alpha: (k - 0.45) / 0.55 };   // gone from its spot... and RIGHT THERE
+    if (fromAir) {                                               // out of the air at them: a tumble, then the strike - picking up speed
+      const e = k * k, bow = c.app === 'sky' ? Math.sin(Math.PI * k) * 110 : c.app === 'leap' ? Math.sin(Math.PI * k) * 50 : 0;
+      const hit = c.app === 'leap' || c.app === 'vault' ? LP.flyKick : c.app === 'drop' || c.app === 'sky' ? LP.axeUp : LP.diveKick;
+      return { x: lerp(S.x, sx, e), y: lerp(S.y, U.baseY, e) - bow, face, pose: k < 0.6 ? LP.tuck : hit, spin: k < 0.6 ? -c.side * d * Math.PI * (c.app === 'meteor' ? 3 : 2) * (k / 0.6) : 0 };
     }
-    if (c.app === 'rise') return { x: sx, y: U.baseY + (1 - k) * 90, face, pose: LP.upper, alpha: k };   // erupts out of the ground
-    if (c.app === 'spin') return { x: lerp(F, sx, easeOut(k)), y: U.baseY - Math.sin(Math.PI * k) * 30, face, pose: LP.roundhouse, spin: d * Math.PI * 4 * k };   // a tornado
-    if (c.app === 'cartwheel') return { x: lerp(c.side < 0 ? F : sx + c.side * d * 260, sx, easeOut(k)), y: U.baseY, face, pose: LP.scissor, spin: -c.side * d * Math.PI * 2 * k };
-    return { x: sx, y: U.baseY, face, pose: LP.guard, alpha: k };   // poof: appears right there
+    const e = easeOut(k), x = lerp(S.x, sx, e);                  // off the ground at them
+    if (SWARM_AIR.includes(c.app)) return { x: lerp(S.x, sx, k), y: U.baseY - Math.sin(Math.PI * k) * 170, face, pose: k < 0.7 ? LP.tuck : LP.flyKick, spin: k < 0.7 ? -c.side * d * Math.PI * 2 * (k / 0.7) : 0 };
+    if (c.app === 'slide') return { x, y: U.baseY, face, pose: k < 0.35 ? LP.run(t * 34) : LP.slide };
+    if (c.app === 'spin') return { x, y: U.baseY - Math.sin(Math.PI * k) * 30, face, pose: LP.roundhouse, spin: d * Math.PI * 4 * k };   // a tornado
+    if (c.app === 'cartwheel') return { x, y: U.baseY, face, pose: LP.scissor, spin: -c.side * d * Math.PI * 2 * k };
+    if (c.app === 'rise') return { x, y: U.baseY - (k > 0.75 ? (k - 0.75) * 160 : 0), face, pose: k < 0.75 ? LP.run(t * 34) : LP.upper };   // runs in low... and comes UP into them
+    return { x, y: U.baseY, face, pose: LP.run(t * 34 + c.i) };
   }
   // ...the combo: the newest hit's pose, stepping in a touch with each one
   const at = (t - E.A0) / s, H = E.A.hits;
@@ -5267,6 +5307,7 @@ function updateLegionUlt(U, dt) {
     U.spent = 0; U.phase = 'summon'; U.t = 0; U.ex = []; U.debris = []; U.off = 0; U.offT = 0; U.air = 0; U.adv = 0;
     const s = v.onPlatform || ((v.x > STAGE.x && v.x < STAGE.x + STAGE.w) ? STAGE : null);
     if (s) { U.baseY = s.y; }
+    U.surf = s; legionSwarm(U);
     // (the fight MOVES - they get driven back, they lunge in - but stays on their ground and off him)
     U.offMin = s ? Math.max(-170, s.x + 60 - U.baseX) : 0; U.offMax = s ? Math.min(170, s.x + s.w - 60 - U.baseX) : 0;
     if (d > 0) U.offMin = Math.max(U.offMin, -150); else U.offMax = Math.min(U.offMax, 150);
@@ -5296,13 +5337,16 @@ function updateLegionUlt(U, dt) {
     U.userPose = handSign; U.victimPose = LV.guard; v.face = -d;
     for (const e of U.extras || []) { e.t.action.pose = LV.guard; e.t.face = -e.dir; if (U.t >= 0.3 && once('poofX' + e.t.x)) legionPoof(e.baseX - e.dir * LEGION.back, e.baseY); }
     if (U.t >= 0.3 && once('poof')) {
-      for (let i = 0; i < 25; i++) burst(u.x - d * (40 + Math.random() * 300), U.baseY - 40 - Math.random() * 40, ['#6e6e78', '#b4b4bb', '#3a0000'], 3, 0, Math.PI, 260, { grav: -60 });
       if (!playClonePoof()) sfx.whoosh(true);
       shake = Math.max(shake, 10);
       painTexts.push({ x: u.x, y: u.y - 170, t: 1.0, max: 1.0, text: 'x' + U.crowd, big: true, ult: true });
     }
-    U.adv = LEGION.adv * easeInOut(clamp((U.t - 0.4) / 0.9, 0, 1));   // ...and the whole horde CHARGES
-    if (U.t >= 0.4 && U.t < 1.3 && Math.random() < dt * 30) dust(u.x + d * (U.adv - 40 - Math.random() * 300), U.baseY, 1, 1);
+    for (const q of U.swarm || []) if (!q.poofed && U.t >= q.at) {   // ...ALL ROUND THEM, sweeping round the circle: poof, poof, poof
+      q.poofed = true; const P = swarmXY(U, q); legionPoof(P.x, P.y);
+      for (const e of U.extras || []) legionPoof(e.baseX + q.ax * e.dir, e.baseY + q.dy);
+      if (Math.random() < 0.25) sfx.whoosh(false);
+    }
+    U.adv = 0;
     if (U.t >= LEGION.eyes && once('eyes')) {                    // ...and THEIR EYES LIGHT UP
       impactFrame = Math.max(impactFrame, 0.05); impactAt = { x: v.x, y: v.y - 80, ang: 0, all: false, focus: true };
       sfx.parry(); auraWaves.push({ x: v.x, y: v.y - 55, t: 0, dur: 0.35, max: 120, color: '#ffffff' });
@@ -5360,8 +5404,16 @@ function updateLegionUlt(U, dt) {
       // the NEXT clone sets off so it arrives as this counter finishes
       if (!E.spawnedNext && U.spent < LEGION.count) {
         const p = U.spent / Math.max(1, LEGION.count - 1), sN = lerp(LEGION.slow, LEGION.fast, Math.pow(p, 0.8));
-        const nextApp = LEGION_SEQ[Math.min(U.spent, LEGION_SEQ.length - 1)].appT * sN;
+        const nextApp = LEGION_SEQ[Math.min(U.spent, LEGION_SEQ.length - 1)].appT * sN * ((U.travel && U.travel[U.spent]) || 1);
         if (E.t >= E.CI + E.C.sT * s * 0.55 - nextApp) { E.spawnedNext = true; legionNewExchange(U); }
+      }
+      if (!E.landed && E.t >= E.A0) {                             // (out of the sky: they LAND - dust, and a jolt)
+        E.landed = true;
+        for (const c of E.clones) if (['meteor', 'sky', 'drop', 'dive'].includes(c.app) && c.late === undefined) {
+          const lx = v.x + c.side * d * LEGION.reach * (c.dist || 1);
+          dust(lx, U.baseY, 14, 2.2); shake = Math.max(shake, c.app === 'meteor' || c.app === 'sky' ? 12 : 7);
+          if (c.app === 'meteor' || c.app === 'sky') { cracks.push({ x: lx, y: U.baseY, life: 1.2, max: 1.2, seed: lx * 7, size: 0.5 }); sfx.slam(); }
+        }
       }
       if (E.clones.some(c => c.app === 'poof') && !E.poofed) {   // (poofing in behind them)
         E.poofed = true; for (const c of E.clones) if (c.app === 'poof') legionPoof(v.x + c.side * d * LEGION.reach, U.baseY);
@@ -5458,18 +5510,23 @@ function drawLegionCrowd(U, stand) {
     fig.x = x; fig.y = y; fig.face = face; fig.pose = { ...pz, raw: true, ...(spin ? { spin } : {}) };
     legionFig(fig, alpha, lite);
   };
-  const adv = U.adv || 0, charging = U.phase === 'summon' && U.t >= 0.4 && U.t < 1.3;
-  for (let i = n - 1; i >= 0; i--) {                             // the HORDE: charging in, then waiting their turn, itching to go
-    const col = i % 13, row = Math.floor(i / 13);
-    const bob = Math.sin(time * 6 + i) * 2;
-    drawClone(u.x + d * (adv - 44 - col * 24 - row * 12), (U.baseY || u.y) - row * 5 + bob, d,
-              charging ? LP.run(time * 30 + i * 1.7) : i % 3 ? LP.guard : pose({ lean: 0.2, bob: -8, legA: [0.7, 0.6], legB: [-0.6, 0.2], armA: [0.6, -1.8], armB: [0.4, -1.9] }), 0.85 - row * 0.15, 0, true);
-  }
+  if (U.swarm) U.swarm.forEach((q, i) => {                      // THE SWARM: all round them, each at its own spot, waiting its turn
+    if (q.used || !q.poofed) return;
+    const P = swarmXY(U, q), air = q.dy < -20, face = -Math.sign(q.ax || 1) * d;
+    const bob = Math.sin(time * (air ? 4 : 6) + i * 1.3) * (air ? 5 : 2);
+    drawClone(P.x, P.y + bob, face, air ? (i % 2 ? LP.tuck : pose({ lean: 0.35, bob: 0, legA: [1.1, 1.8], legB: [0.5, 1.4], armA: [1.2, -1.2], armB: [-0.6, -0.8] }))
+                                       : i % 3 ? LP.guard : pose({ lean: 0.2, bob: -8, legA: [0.7, 0.6], legB: [-0.6, 0.2], armA: [0.6, -1.8], armB: [0.4, -1.9] }), 0.9, 0, true);
+  });
   if (U.ex) for (const E of U.ex) {                              // the ones fighting
     if (E.countered) continue;
     for (const c of E.clones) {
       const P = legionClone(U, E, c, E.t);
-      if (P) drawClone(P.x, P.y, P.face, P.pose, 0.95 * (P.alpha ?? 1), P.spin || 0);
+      if (!P) continue;
+      if (E.t < E.A0 && c.app !== 'poof') for (const lag of [0.05, 0.025]) {   // (going in FAST: afterimages)
+        const G = legionClone(U, E, c, Math.max(0, E.t - lag));
+        if (G && Math.hypot(G.x - P.x, G.y - P.y) > 12) drawClone(G.x, G.y, G.face, G.pose, 0.22 + (0.05 - lag) * 6, G.spin || 0, true);
+      }
+      drawClone(P.x, P.y, P.face, P.pose, 0.95 * (P.alpha ?? 1), P.spin || 0);
     }
   }
   const M = U.mirror;                                              // (at one of the others: the same debris, moved / mirrored to them)
@@ -5477,7 +5534,7 @@ function drawLegionCrowd(U, stand) {
                                           : drawClone(q.x, q.y, q.face, q.pose, 0.9, q.spin);   // ...and the ones flying off
   if (U.phase !== 'final' && U.crowd !== undefined) {
     const fighting = U.ex ? U.ex.reduce((s, E) => s + (E.countered ? 0 : E.clones.length), 0) : 0;
-    text('x' + (U.crowd + fighting), u.x + d * ((U.adv || 0) - 160), (U.baseY || u.y) - 150, 12, '#ff2a2a', 'center');
+    text('x' + (U.crowd + fighting), u.x, (U.baseY || u.y) - 150, 12, '#ff2a2a', 'center');
   }
 }
 // (in front of everyone) the opponent's EYES lighting up as the horde charges - and again as their aura bursts

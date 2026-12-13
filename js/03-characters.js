@@ -2306,7 +2306,13 @@ function odmBreak(f) {
   f.odm = null;
 }
 // every frame (Sevon): the hook in flight, and the tether
-function updateOdm(f, dt) {
+function updateOdm(f, dt, inp) {
+  // K pressed AGAIN during the hook move itself (its wind-up / follow-through): queued - it reels in the moment the hook
+  // bites (it used to go into the input buffer, which ran out before the move ended - so the press just vanished)
+  const hookMove = f.action && f.action.type === 'attack' && f.action.key === 'neutralRanged';
+  if (hookMove && inp && inp.spcTap && !inp.dir && !inp.up && !inp.down && f.action.t > 0) { f.odmQueued = time + 1e-6; f.spcBuf = 0; }
+  if (f.odmQueued && (time - f.odmQueued > 0.8 || (!hookMove && !f.odmHook && !f.odm && !f.odmLedge))) f.odmQueued = false;   // (too long ago / the hook never went out, or it missed: nothing to reel)
+  if (f.odmQueued && (f.odm || f.odmLedge)) f.spcBuf = Math.max(f.spcBuf || 0, 0.05);   // IT BIT: the queued K goes through as soon as he's free (reel in)
   if (f.ground || f.respawnTimer > 0 || (f.action && f.action.type === 'ledge')) f.odmGas = ODM_GAS.max;   // (canisters refill)
   // THE BURN (Total Concentration): ticks on whoever's on his burning cable, and keeps going a moment after it lets go
   if (f.tc && f.odm && f.odm.t) f.odm.t.odmBurn = { by: f, t: ODM_BURN.after, tick: (f.odm.t.odmBurn && f.odm.t.odmBurn.by === f) ? f.odm.t.odmBurn.tick : ODM_BURN.every };
@@ -2325,7 +2331,7 @@ function updateOdm(f, dt) {
     if (realRandom() < dt * 30) burst(t.x + (realRandom() - 0.5) * 24, t.y - realRandom() * 80, SEVON_FIRE, 1, -Math.PI / 2, 0.4, 120, { grav: -300 });
     if (B.t <= 0) t.odmBurn = null;
   }
-  if (f.respawnTimer > 0 || f.out) { f.odmHook = null; f.odm = null; f.odmLedge = null; f.riseTop = 0; return; }
+  if (f.respawnTimer > 0 || f.out) { f.odmHook = null; f.odm = null; f.odmLedge = null; f.odmQueued = false; f.riseTop = 0; return; }
   f.riseTop = f.ground ? 0 : Math.max(0, (f.riseTop || 0) - dt);   // (the window for Sky Flame Slash)
   const H = f.odmHook;
   if (H && H.ledge) {                                               // the hook flying at the LEDGE
@@ -2335,7 +2341,7 @@ function updateOdm(f, dt) {
     if (Math.hypot(tx - H.x, ty - H.y) < 40) {                      // BITES into the corner of the stage
       f.odmLedge = { side: H.ledge, ex: H.ex, time: ODM_LEDGE.hold }; f.odmHook = null;
       burst(tx, ty, ['#ffffff', ODM.steel, '#ffd23f'], 10, 0, Math.PI, 300, { grav: 200 }); sfx.block();
-    } else if (H.life <= 0) f.odmHook = null;
+    } else if (H.life <= 0) { f.odmHook = null; f.odmQueued = false; }
   } else if (H) {
     const T = H.target;
     if (H.homing && T && fighters.includes(T) && T.respawnTimer <= 0 && !isIntangible(T)) {   // TRACKING: steers onto them
@@ -2358,7 +2364,7 @@ function updateOdm(f, dt) {
       sfx.hit(0.5);
     }
     if (H.x < BLAST.left || H.x > BLAST.right || H.y < BLAST.top || H.y > BLAST.bottom) done = true;
-    if (done) f.odmHook = null;
+    if (done) { f.odmHook = null; if (!f.odm) f.odmQueued = false; }
   }
   const LG = f.odmLedge;
   if (LG) {                                                         // DANGLING from the ledge on the cable
@@ -2371,7 +2377,7 @@ function updateOdm(f, dt) {
     const t = O.t, busy = f.action && (f.action.type === 'odmReel' || f.action.type === 'odmSpin');
     if (!busy) O.time -= dt;
     if (O.time <= 0 || !t || t.respawnTimer > 0 || t.dead || !fighters.includes(t) || Math.hypot(t.x - f.x, t.y - f.y) > ODM.maxDist ||
-        (f.action && f.action.type === 'hitstun')) odmBreak(f);
+        (f.action && ['hitstun', 'grabbed', 'thrown', 'ultVictim'].includes(f.action.type))) odmBreak(f);   // (grabbed / thrown / caught in an ult: the cable snaps too)
   }
 }
 // neutral K while tethered: reel in -> Levi spin. Returns true if it used the press.
@@ -2381,6 +2387,7 @@ function odmAdvance(f) {
   return true;
 }
 function startOdmReel(f) {
+  f.odmQueued = false;
   f.odm.reeled = true;
   f.action = { type: 'odmReel', t: 0 };
   f.ground = false; f.y -= 2;

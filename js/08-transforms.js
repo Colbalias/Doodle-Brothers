@@ -819,8 +819,8 @@ function stopLeeSong(f) { if (f && f.leeSong) { try { f.leeSong.el.pause(); } ca
 function startLotusComeback(f) {
   f.lotusUsed = true;                                            // (once a match)
   const x = clamp(f.x, BLAST.left + 160, BLAST.right - 160), y = clamp(f.y, BLAST.top + 160, STAGE.y);   // (LAST STAND: right where he went out - not back on the stage)
-  const onFloor = y >= STAGE.y - 4 && x >= stageL() && x <= stageR();
-  Object.assign(f, { x, y: onFloor ? STAGE.y : y, vx: 0, vy: 0, ground: onFloor, onPlatform: null, respawnTimer: 0, shielding: false, invuln: 0 });
+  const fy = floorAt(x), onFloor = y >= fy - 4 && x >= stageL() && x <= stageR();   // (THE RING: on the mat, not in the box)
+  Object.assign(f, { x, y: onFloor ? fy : y, vx: 0, vy: 0, ground: onFloor, onPlatform: null, respawnTimer: 0, shielding: false, invuln: 0 });
   f.ultPower = 1;
   // ...and powered up, he's 8% faster for the rest of the match (his own stats, and the ones under a transformation)
   for (const st of [f.stats, f.baseStats, f.formBase]) if (st) { st.runSpeed *= 1.08; st.airSpeed *= 1.08; st.jumpVel *= 1.04; st.doubleJumpVel *= 1.04; }
@@ -830,7 +830,7 @@ function startLotusComeback(f) {
 }
 function startLeeLotus(f, comeback = false) {
   f.vx = f.vy = 0; f.shielding = false; f.atkBuf = f.spcBuf = f.jumpBuf = f.grabBuf = 0;
-  const gy = f.ground ? f.y : STAGE.y;
+  const gy = f.ground ? f.y : floorAt(f.x);
   f.action = { type: 'leeUlt', t: 0, songT: 0, freeze: true, comeback, ev: new Set(), weights: [], craters: [], x0: f.x, y0: f.y, gy,
                cam: { x: f.x, y: f.y - 50, z: 1.5, speed: 4 } };
   playLeeSong(f);
@@ -926,8 +926,8 @@ function stepLeeLotus(f, a, dt) {
           else {                                                  // CAUGHT: the match stops again - and it all plays out
             a.victim = tg; a.freeze = true; tg.shielding = false; tg.vx = tg.vy = 0;
             tg.action = { type: 'leeVictim', t: 0, by: f };
-            const sL = stageL(), sR = stageR();
-            a.cx = clamp(tg.x, sL + 380, sR - 380); a.gy = STAGE.y;
+            const sL = stageDef.ring ? ringL() - 180 : stageL(), sR = stageDef.ring ? ringR() + 180 : stageR();   // (THE RING: it plays out on the mat)
+            a.cx = clamp(tg.x, sL + 380, sR - 380); a.gy = floorAt(a.cx);
             impactFrame = 0.1; impactAt = { x: hx, y: hy, ang: 0, all: true, focus: true, invert: true };
             shake = Math.max(shake, 14); sfx.hit(1);
           }
@@ -1251,6 +1251,11 @@ const CG_POSE = {
   coil:   CG_P(0.45, -20, [1.2, 1.5], [-1.0, 1.0], [-1.5, -1.6], [1.0, -1.5]),   // (the last punch, drawn right back)
   fin:    CG_P(0.75, -12, [1.3, 0.5], [-1.4, 0.2], [1.65, 0], [-0.9, -0.5]),     // (...and thrown, all the way through)
   stomp:  CG_P(0.05, -6, [0.15, 0.05], [-0.2, 0.9], [2.4, -0.4], [-2.2, -0.4]),
+  grab:   CG_P(0.3, -8, [0.8, 0.5], [-0.7, 0.3], [1.5, -0.3], [1.3, -0.4]),     // (Colbalias's comeback: catching one...)
+  lift:   CG_P(-0.1, -8, [0.5, 0.3], [-0.5, 0.3], [2.9, 0.2], [2.7, 0.3]),      // (...holding it up over their head...)
+  slamdown: CG_P(0.95, -20, [1.1, 1.0], [-0.8, 0.6], [0.9, 0], [0.7, 0]),      // (...and driving it into the floor)
+  swing:  CG_P(0.45, -10, [1.0, 0.5], [-0.9, 0.3], [1.6, 0], [1.45, 0]),        // (...or swinging it like a club)
+  split:  CG_P(0, -16, [1.55, 0.05], [-1.55, 0.05], [1.3, -0.3], [-1.3, -0.3]),   // (both legs out, one each way - Colbalias's comeback)
   fly:    CG_P(1.15, -8, [-0.9, 0.4], [-1.3, 0.6], [1.75, 0], [-1.6, 0.2]),
   stag:   CG_P(-0.45, -6, [0.6, 0.5], [-0.5, 0.25], [-0.7, 0.7], [0.9, 0.6]),
   tumble: CG_P(-0.3, 0, [0.5, 0.6], [-0.4, 0.5], [-0.8, 0.5], [0.9, 0.4]),
@@ -1370,7 +1375,7 @@ function drawCgTimeSlow(f, a, T, redraw, full, w) {
 }
 function startCgComeback(f) {
   f.vx = f.vy = 0; f.shielding = false; f.atkBuf = f.spcBuf = f.jumpBuf = f.grabBuf = 0;
-  f.action = { type: 'leeUlt', cg: true, t: 0, songT: 0, freeze: true, comeback: true, ev: new Set(), fx: [], weights: [], craters: [], x0: f.x, y0: f.y, gy: STAGE.y,
+  f.action = { type: 'leeUlt', cg: true, t: 0, songT: 0, freeze: true, comeback: true, ev: new Set(), fx: [], weights: [], craters: [], x0: f.x, y0: f.y, gy: floorAt(f.x),
                air: !f.ground, cam: { x: f.x, y: f.y - 40, z: 1.5, speed: 4 } };
   stopLeeSong(f);
   if (soundOn) { try { const el = new Audio(CG_CB.src); el.preload = 'auto'; el.volume = clamp(CG_CB.vol * settings.master * settings.music * 1.6, 0, 1); el.play().catch(() => {}); f.leeSong = { el, at: performance.now() }; } catch (e) {} }
@@ -2095,13 +2100,13 @@ function drawSsgCut(f) {
 
 // ---------------- SUPER SAIYAN: THE MOMENT (Lance's FIRST transform - the first time each match) ----------------
 // To sounds/battle/lance-ssj-song.mp3 (the song from 1:58 to 2:11 - the mp3 itself is cut). The match stops for it:
-//   0 - 3.3     he powers up: crouched, fists clenched, the screen going a deep blue, gold flickering round him
-//   3.3         THE BURST (on the music's hit): a white flash - he's SUPER SAIYAN - and his aura SHOOTS OUT of him in
-//               great golden beams, right across the screen in every direction
-//   3.3 - 9.5   the beams blazing out of him, slowly turning - then, right after the song's "I DON'T CARE" (~6 - 9.4),
-//               it all fades back into the fight (it used to run on to 13s: cut for pace). No white flash on the burst.
+//   0 - 1.7     he powers up: crouched, fists clenched, the screen going a deep blue, gold flickering round him - to the
+//               song's "I DON'T CARE!" (0 - 1.7)
+//   1.7         THE BURST, as the line ends: he's SUPER SAIYAN (just the blazing core on him - no golden beams)
+//   1.7 - 2.4   a beat of him blazing - and it's straight back into the fight (it used to run on to 9.5s, then 5s: cut
+//               down to just the line)
 // Like his other cutscenes it runs in REAL seconds, so it stays on the music.
-const SS1_CUT = { burst: 3.3, len: 9.5, fade: 0.6, vol: 1.0 };
+const SS1_CUT = { burst: 1.7, len: 2.4, fade: 0.35, vol: 1.0 };   // (cut right after "I DON'T CARE!" - the song fades out over its last 0.35s)
 function startSs1Cut(f) {
   f.ultBuf = 0; f.vx = f.vy = 0; f.atkBuf = f.spcBuf = f.jumpBuf = f.grabBuf = 0; f.shielding = false;
   f.action = { type: 'ss1Cut', t: 0, songT: 0, cam: { x: f.x, y: f.y - 60, z: 1.25, speed: 4 } };
@@ -2137,7 +2142,7 @@ function stepSs1Cut(f, a, dt) {
     ultBanner = { t: 1.6, title: 'TRANSFORM', name: 'SUPER SAIYAN', color: '#ffe066', who: f };
     shake = Math.max(shake, 26); camPunch = 1; sfx.huge(); sfx.parry(); sfx.beam(0.8);
     ring(f.x, cy); ring(f.x, cy - 40);
-    burst(f.x, cy, ['#ffe066', '#ffffff', '#fff3a8'], 70, 0, Math.PI, 1100, { grav: 0 });
+    burst(f.x, cy, ['#ffe066', '#ffffff', '#fff3a8'], 30, 0, Math.PI, 600, { grav: 0 });   // (a small spark burst - no streaks across the screen)
   }
   if (a.burst) {                                             // the aura blazing: arms flung back, chest out, roaring
     a.pose = pose({ lean: -0.2 + sh, bob: -8, armA: [1.1, -0.3], armB: [-1.1, 0.3], legA: [0.65, 0.4], legB: [-0.65, 0.4] });
@@ -2146,7 +2151,7 @@ function stepSs1Cut(f, a, dt) {
   }
   if (T >= C.len) { stopSs1Song(f); f.action = { type: 'land', t: 0, dur: 0.1 }; }
 }
-// (drawing, over the world) the deep blue, then the golden beams of aura shooting out of him across the screen
+// (drawing, over the world) the deep blue, then the golden core blazing on him
 function drawSs1Cut(f) {
   const a = f.action, C = SS1_CUT, T = a.songT;
   const P = toScreen(f.x, f.y - 50), Z = camZ(), R = Math.hypot(SW, SH);
@@ -2163,18 +2168,7 @@ function drawSs1Cut(f) {
     sctx.fillStyle = `rgba(150,220,255,${0.25 + 0.35 * Math.sin(now * 4 + i)})`; sctx.fillRect(sx, sy, 3, 3);
   }
   if (T >= C.burst) {
-    const u = clamp((T - C.burst) / 0.35, 0, 1), shoot = 1 - (1 - u) * (1 - u) * (1 - u);   // (they SHOOT out, fast)
-    sctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 11; i++) {
-      const ang = hash(i * 7.77) * Math.PI * 2 + (T - C.burst) * 0.16;   // (the whole burst of beams SLOWLY ROTATING)
-      const len = R * (0.6 + 0.5 * hash(i * 2.1)) * shoot, w = (10 + 22 * hash(i * 5.5)) * Z * (0.85 + 0.15 * Math.sin(now * 30 + i));
-      sctx.save(); sctx.translate(P.x, P.y); sctx.rotate(ang);
-      for (const [mul, col] of [[2.6, 'rgba(255,190,40,0.25)'], [1.4, 'rgba(255,214,90,0.7)'], [0.55, 'rgba(255,250,215,0.95)']]) {
-        sctx.fillStyle = col; sctx.beginPath();
-        sctx.moveTo(0, -w * mul * 0.3); sctx.lineTo(len, -w * mul * 0.5); sctx.lineTo(len + w * mul * 0.6, 0); sctx.lineTo(len, w * mul * 0.5); sctx.lineTo(0, w * mul * 0.3); sctx.fill();
-      }
-      sctx.restore();
-    }
+    sctx.globalCompositeOperation = 'lighter';   // (no golden beams shooting out of him - just the blazing core)
     // the blazing core, right on him
     const core = sctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, 120 * Z);
     core.addColorStop(0, 'rgba(255,255,230,0.9)'); core.addColorStop(0.4, 'rgba(255,214,90,0.45)'); core.addColorStop(1, 'rgba(255,190,40,0)');

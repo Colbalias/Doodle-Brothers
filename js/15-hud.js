@@ -247,7 +247,7 @@ function drawHUD() {
 
     // Off-screen marker
     if (f.action && (f.action.type === 'fsVictim' || (f.action.type === 'fallSun' && f.action.songT > FSUN.t.up))) continue;   // (Falling Sun: the fire in the sky shows where they are)
-    if (f.action && (f.action.type === 'leeVictim' || (f.action.type === 'leeUlt' && f.action.victim))) continue;   // (Colby's comeback: it's kept on the screen - the bubbles only got in its way)
+    if (f.action && (f.action.type === 'leeVictim' || f.action.type === 'madVictim' || (f.action.type === 'leeUlt' && f.action.victim))) continue;   // (Colby's comeback: it's kept on the screen - the bubbles only got in its way)
     if (sx < 0 || sx > W || sy - fh < 0 || sy > H) drawOffscreenBubble(f, sx, sy - fh / 2);
 
     if (f.dodgeCount > 0 || !f.ground) {             // always shown in the air: your Z vanishes left
@@ -560,6 +560,8 @@ function render() {
     drawHakaiBack();                                    // Colby's HAKAI: the world going dim violet
     drawFallingSunBack();                               // Flame King's Falling Sun: his aura, his jets, the burning sky
     drawReaperGodBack();                                // Colby's Reaper's Judgment: the world dark blue, flashing cyan
+    drawKiBladeBack();                                  // Lance's Endless Ki Blade: the beam of light into the heavens
+    drawMadPillar();                                    // Colbalias's comeback: the red pillar his army pours out of (behind everyone)
     drawGhosts();
     drawClashClones();                                  // Colbalias's clones, fighting his clashes for him
     drawHunterDragons(false);                           // Hunter's golden dragon: the coils behind him
@@ -571,6 +573,7 @@ function render() {
       drawAmaBurns();                                                // AMATERASU: the black flame on whoever it caught
       drawShipSeaFront();                                          // (the pirate ship's sea, over anyone swimming in it)
       drawFkFire();                                                // (Flame King's fire, over the fighters)
+      drawMadFront();                                              // (Colbalias's comeback: the lightning, the flashes, the cuts)
       for (const f of order) drawSmear(f);              // attack smears on top of the bodies
       for (const f of order) if (f.action && f.action.anchor && f.action.type === 'attack') { const A = f.action.anchor; drawAnchorAt(A.x, A.y, A.th, A.alpha, A.scale || 1); }
       for (const f of order) if (f.action && f.action.type === 'taunt' && f.look && f.look.pirateHat && !f.action.bones) drawHeelTauntProps(f, f.action, true);   // (his cigar, in front of his face)   // Captain Heel's anchor (in his hands)

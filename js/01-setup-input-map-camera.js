@@ -749,6 +749,16 @@ const ringedOut = f => onGrass(f) && (f.minion || (f.grassT || 0) >= TOURNEY.gra
 const RING = { w: 760, cageH: 400, raise: 64 };                // raise: how far the mat sits up off the arena floor
 const ringL = () => 50 + (1180 - RING.w) / 2, ringR = () => ringL() + RING.w;   // (centred on the normal stage)
 const ringTop = () => STAGE.y - RING.raise;
+// the FLOOR height at x: the ring's mat over the ring box, the arena floor everywhere else (scripted scenes land on this)
+const floorAt = x => stageDef.ring && x > ringL() - 6 && x < ringR() + 6 ? ringTop() : STAGE.y;
+// RING SAFETY NET: the ring is a SOLID box - nobody (scripted scene or not) is ever left standing inside it
+function ringNet() {
+  if (!stageDef.ring) return;
+  const top = ringTop(), L = ringL(), R = ringR();
+  for (const f of fighters) if (f.respawnTimer <= 0 && !f.out && f.x > L && f.x < R && f.y > top + 0.5 && f.y < STAGE.y + 40) {
+    f.y = top; if (f.vy > 0) f.vy = 0;
+  }
+}
 // (the floor that runs past the KO lines: the walk-off hills, and the wrestling arena)
 const wideFloor = () => !!(stageDef && (stageDef.walkoff || stageDef.arena));
 // CAPTAIN HEEL'S CAGE MATCH teleports the whole match to the ring (and back, when the cage comes down)
@@ -859,7 +869,7 @@ function updateCamera(dt) {
   // CLASH teleports: pull out to the whole arena (floor to sky) so you can see them zip all over it - and WIDE enough to keep
   // EVERYONE else in view too (multiplayer: a fight going on up on the skyscraper's roof doesn't drop out of shot)
   if (alive.some(f => f.action && f.action.type === 'clash' && f.action.t > 0.06)) {
-    let x0 = stageL(), x1 = stageR(), y0 = STAGE.y - 620, y1 = STAGE.y + 40;
+    let x0 = stageDef.chamber ? CHAMBER.l : stageL(), x1 = stageDef.chamber ? CHAMBER.r : stageR(), y0 = STAGE.y - 620, y1 = STAGE.y + 40;   // (TIME CHAMBER: the whole room, pulled out)
     for (const f of alive) {
       const fx = clamp(f.x, BLAST.left + 120, BLAST.right - 120), fy = clamp(f.y, BLAST.top + 150, BLAST.bottom - 150);
       x0 = Math.min(x0, fx - 80); x1 = Math.max(x1, fx + 80); y0 = Math.min(y0, fy - 170); y1 = Math.max(y1, fy + 40);
@@ -874,7 +884,7 @@ function updateCamera(dt) {
   if (shipF) {                                       // Aiden's pirate ship: pull out to show the whole ship
     const a = shipF.action; tx = a.x + a.dir * (a.t < SHIP.holdEnd ? 0 : SHIP.L * 0.45); ty = a.gy - 210; tz = 0.72; speed = 3;
   }
-  const uiF = alive.find(f => f.action && (f.action.type === 'fxSac' || (f.action.type === 'leeUlt' && (!f.action.comeback || f.action.cg)) || f.action.type === 'hGrindCut' || f.action.type === 'cOnePunch' || f.action.type === 'mzUlt' || f.action.type === 'hakai' || f.action.type === 'reaperGod' || f.action.type === 'kiBlade' || f.action.type === 'fallSun' || f.action.type === 'omKameCb') && f.action.cam);   // (+ Colten's One Punch)   // (+ Hunter's Legendary 3)
+  const uiF = alive.find(f => f.action && (f.action.type === 'fxSac' || (f.action.type === 'leeUlt' && (!f.action.comeback || f.action.cg)) || f.action.type === 'hGrindCut' || f.action.type === 'cOnePunch' || f.action.type === 'mzUlt' || f.action.type === 'hakai' || f.action.type === 'reaperGod' || f.action.type === 'kiBlade' || f.action.type === 'fallSun' || f.action.type === 'omKameCb' || f.action.type === 'madCb') && f.action.cam);   // (+ Colten's One Punch)   // (+ Hunter's Legendary 3)
   if (uiF) { const c = uiF.action.cam; tx = c.x; ty = c.y; tz = c.z; speed = c.speed; }   // Lance's Ultra Instinct: the cutscene's own camera
   if (typeof ult !== 'undefined' && ult) {          // ultimate: push in close on the action
     const u = ult.user, v = ult.target;
@@ -893,6 +903,7 @@ function updateCamera(dt) {
       const xs = [u.x, v.x, ...ult.extras.map(e => e.t.x), ...ult.extras.map(e => e.baseX - e.dir * LEGION.back)];
       tx = (Math.min(...xs) + Math.max(...xs)) / 2; ty = v.y - 80; tz = Math.min(1.1, 1150 / Math.max(1, Math.max(...xs) - Math.min(...xs) + 300)); speed = 4;
     }
+    else if (ult.def.legion && ult.swarm && ult.phase !== 'final') { tx = ult.baseX - ult.dir * 40; ty = ult.baseY - 190; tz = 0.98; speed = 4; }   // the clone rush: back, and HELD, so the whole swarm round them is in view
     else { tx = v.x; ty = v.y - 55; tz = 1.2; speed = 5; }
   }
   const k = 1 - Math.exp(-dt * speed);

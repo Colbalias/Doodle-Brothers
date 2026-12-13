@@ -929,6 +929,7 @@ function stepColtenOnePunch(f, a, dt) {
 function drawColtenOnePunchBack() {
   for (const f of fighters) {
     const a = f.action; if (!a || a.type !== 'cOnePunch') continue;
+    if (a.ph === 'reach') { drawFigure({ ...figureOf(f), noScythe: true, pose: a.pose }); continue; }   // (the opening dash: nothing's locked in yet - just him, no cutscene)
     if (a.ph === 'eyes') { drawFigure({ ...figureOf(f), noScythe: true, pose: a.pose }); continue; }
     const vb = viewBounds(), fade = a.ph === 'fly' ? 1 - clamp(a.t / ONE_PUNCH.after, 0, 1) : 1;
     ctx.fillStyle = sketch ? `rgba(200,40,30,${0.16 * fade})` : `rgba(30,0,0,${0.78 * fade})`; ctx.fillRect(vb.l - 60, vb.t - 60, vb.r - vb.l + 120, vb.b - vb.t + 120);
@@ -1427,22 +1428,28 @@ function rgTrail(f, a, key, color, life) {
 // =====================================================================
 //  LANCE'S SIDE ULTIMATE (SIDE + ult): ENDLESS KI BLADE
 //  A DASH CATCH: he lights a sword (a real handle, a blade of ki) and cuts across them as he dashes. (Dodge it, or PERFECT BLOCK it to repel him.) If it
-//  lands, the song starts (sounds/battle/lance-ki-blade.mp3 = the song's 0:51 - 1:16, with 8.74 s (88 half-beats, 11 whole bars)
-//  cut out of the middle of the flurry at 10.47 s, so it's 16.2 s long). On its clock, in REAL seconds:
-//    0 - 5.01     he stands right beside them, blade lit                          (0:51 - 0:56)
-//    5.01         ON THE DROP: run through the chest, and driven to the edge - the NEAREST one (or, near the middle, the way
-//                 he's facing)
-//    6.80         cut off the blade: thrown a little way off the stage
-//    7.2 - 15.4   a slash on EVERY HALF-BEAT (10 a second). Each one sends a KI SLASH off the blade that reaches them on the
+//  lands, the song starts (sounds/battle/lance-ki-blade.mp3 = the song's 0:51 - 1:16, with 128 half-beats (16 whole bars) cut
+//  out of the flurry from 7.59 s, so it's 12.25 s long). On its clock, in REAL seconds:
+//    0 - 1.05     THE SLIDE: he shoves them along the floor on the blade - FAST - all the way to the FAR side of the stage
+//    1.05 - 2.7   skids to a stop there, holding them up on the blade
+//    2.7 - 3.05   swings them over his head - now they're between him and the edge they're going off
+//    3.15 - 4.35  Trunks: "THEN THAT'S WHAT I'LL BE" - he powers up with it
+//    4.40 - 5.0   the SCREAM: a wide BEAM OF LIGHT bursts up out of him into the heavens (his Super Saiyan rage - looks
+//                 only: nothing about him changes), gone as the scream dies out on the drop
+//    5.01         ON THE DROP: run through the chest, and driven right across the stage to the edge - the NEAREST one to
+//                 where he caught them (or, near the middle, the way he's facing)
+//    6.80         cut off the blade: thrown off the stage
+//    7.2 - 11.4   a slash on EVERY HALF-BEAT (10 a second). Each one sends a KI SLASH off the blade that reaches them on the
 //                 NEXT half-beat - and flies on, catching ANYONE else it touches. Every 8th beat is an accent: a bigger one
-//    15.94        one last giant ki slash: it launches everyone caught
+//    11.97        one last giant ki slash: it launches everyone caught
 //  The match does NOT stop for it. Where everything is comes from the song's clock alone, so it's the same on every computer.
 // =====================================================================
-const KI_BLADE = { src: 'sounds/battle/lance-ki-blade.mp3', vol: 0.6, len: 16.18, fade: 0.3,
+const KI_BLADE = { src: 'sounds/battle/lance-ki-blade.mp3', vol: 0.6, len: 12.21, fade: 0.3,
   dash: { wind: 0.16, v: 2300, time: 0.26, r: 60, miss: 0.6 },
-  scream: 3.2, stab: 5.01, step: 0.09935,                                       // (scream: Trunks SCREAMS in the song (3.2 - 4.3) - Lance powers up with it: a transformation stance, no transformation)
-  cutAt: 18, first: 22, last: 105, final: 110,      // (step: HALF a beat - cutAt / first / last / final are counted in those, from the stab)
-  splice: 55, spliced: 88,                                                     // (where the song was cut, and how many half-beats came out)
+  scream: 3.15, stab: 5.01, step: 0.09935,                                      // (scream: Trunks' "THAT'S WHAT I'LL BE" + SCREAM in the song (3.15 - 4.35) - Lance powers up with it: a transformation stance, no transformation)
+  beam: { at: 4.40, end: 4.95, out: 0.15, rise: 0.12, w: 250 },              // (the beam of light into the heavens: bursts up WITH the scream (4.40), gone as it dies out on the drop)
+  slide: { pull: 0.15, go: 0.08, arrive: 1.05, swing: 2.7, flip: 3.05, far: 150 },   // (the slide to the far side - fast - far: how far in from that edge; pinned there, then the swing over his head)
+  cutAt: 18, first: 22, last: 65, final: 70,        // (step: HALF a beat - cutAt / first / last / final are counted in those, from the stab)
   gap: 70, off: 230, up: 70, middle: 90,                                       // (off / up: how far off the stage they're held; middle: "near the middle")
   reach: 1300, waveR: 54, bigR: 84, finalR: 135, catchMax: 0.4,
   dmg: { catch: 3, stab: 5, cut: 4, wave: 0.2, big: 1.2, other: 0.3 },      // (wave / big / other: doubled when the flurry was cut to half as many - the same total)
@@ -1451,7 +1458,7 @@ const KI_BLADE = { src: 'sounds/battle/lance-ki-blade.mp3', vol: 0.6, len: 16.18
   endOther: { dmg: 6, base: 560, growth: 0.5, angle: 45, ultHit: true } };
 const kbEnd = (h, start) => start >= KI_BLADE.koAt ? { ...h, koAt: 0.001 } : { ...h, noCrit: true };   // (start: their % before any of this ultimate's damage)
 const kbBeat = k => KI_BLADE.stab + KI_BLADE.step * k;
-const kbBig = k => (k > KI_BLADE.splice ? k + KI_BLADE.spliced : k) % 16 === 2;   // (the song's accents - counted on the uncut song)
+const kbBig = k => k % 16 === 2;   // (the song's accents - the 128 half-beats cut out are a whole number of them, so the uncut song's count still lines up)
 const KB_P = {   // him (sw: where the blade points, in radians - 0 = straight ahead, up is negative)
   wind:  { ...pose({ lean: -0.15, bob: -10, armA: [-1.1, -0.5], armB: [0.7, -1.2], legA: [0.7, 0.8], legB: [-0.8, 0.4] }), kb: 2.6 },
   dash:  { ...pose({ lean: 0.85, bob: -12, armA: [1.5, 0.1], armB: [-1.2, -0.3], legA: [1.2, 0.5], legB: [-1.2, 0.2] }), kb: -0.15 },
@@ -1717,13 +1724,15 @@ function kbPlaces(f, v) {
   const lo = pit ? STAGE.x + 60 : BLAST.left + 440, hi = pit ? STAGE.x + STAGE.w - 60 : BLAST.right - 440;
   const out = D > 0 ? Math.min(R + K.off, hi) : Math.max(L - K.off, lo);
   const edge = D > 0 ? Math.min(R - 26, out - K.off - 20) : Math.max(L + 26, out + K.off + 20);   // (where HE ends up)
-  return { gy, D, vx, edge, out };
+  return { gy, D, vx, edge, out, sL: L, sR: R };
 }
 function kbCatch(f, a, v) {                                        // THE CATCH
   const K = KI_BLADE, pw = powerOf(f) * (f.ultPower || 1) * (CHAR_DMG[f.char] || 1);
   stopKameCharge(v); stopShotCharge(v);
   Object.assign(a, kbPlaces(f, v));
   Object.assign(a, { ph: 'scene', t: 0, songT: 0, victim: v, startDmg: v.damage, fx0: f.x, fy0: f.y, vx0: v.x, vy0: v.y, beat: K.first - 1, lastHit: -9, hits: 0 });
+  a.far = a.D > 0 ? a.sL + K.slide.far : a.sR - K.slide.far;     // (THE SLIDE: where they're shoved to - the far side from the edge they go off)
+  a.vx = a.far + 2 * a.D * K.gap;                                // (...and swung over him: where they are at the drop)
   Object.assign(v, { vx: 0, vy: 0, shielding: false, flight: null, running: false, crouching: false });
   v.action = { type: 'kiBladeVictim', t: 0, by: f, pose: KB_V.caught };
   f.vx = f.vy = 0;
@@ -1800,13 +1809,44 @@ function stepKiBlade(f, a, dt) {
   if (!v && !a.ended) { a.cam = null; stopKbSong(f, 0.5); f.action = { type: 'land', t: 0, dur: 0.3 }; return; }   // (they're gone)
   f.ground = true; f.onPlatform = null; a.lit = 1;
   const cutT = kbBeat(K.cutAt), side = -D * K.gap;
-  if (T < K.stab) {                                               // SIDE BY SIDE: waiting for the drop
-    const k = easeOut(clamp(T / K.catchMax, 0, 1));
-    v.x = lerp(a.vx0, a.vx, k); v.y = lerp(a.vy0, a.gy, k);
-    f.x = lerp(a.fx0, a.vx + side, k); f.y = lerp(a.fy0, a.gy, k); f.face = k < 0.5 ? F : D; v.face = -D;
+  if (T < K.stab) {                                               // THE SLIDE, the swing, the scream: waiting for the drop
+    const S = K.slide, G = K.gap, sx = a.far + D * G;               // (sx: where he stands once they're swung over him)
+    let base = KB_P.stand;
+    if (T < S.arrive) {                                            // SHOVED along the floor on the blade, to the far side
+      const p = easeOut(clamp(T / S.pull, 0, 1)), m = rgSmooth(clamp((T - S.go) / (S.arrive - S.go), 0, 1));
+      v.x = lerp(a.vx0, a.far, m); v.y = lerp(a.vy0, a.gy, p);
+      f.x = lerp(a.fx0, v.x + D * G, p); f.y = lerp(a.fy0, a.gy, p); f.face = -D; v.face = D;
+      const sp = Math.sin(m * Math.PI);
+      base = { ...lerpPose(KB_P.stand, KB_P.dash, 0.35 + 0.5 * sp), kb: lerp(KB_P.stand.kb, KB_P.dash.kb, 0.7), raw: true };
+      v.action.pose = { ...lerpPose(KB_V.caught, KB_V.hitA, 0.4 + 0.5 * sp), raw: true };
+      if (sp > 0.15) {
+        rgTrail(f, a, 'pc', col, 0.1);
+        if ((a.dustT = (a.dustT || 0) - dt) <= 0) { a.dustT = 0.04; dust(v.x, a.gy, 3, 1.3); dust(f.x, a.gy, 2, 1); }
+        if (Math.random() < dt * 40 * sp) particles.push({ x: v.x + D * 10, y: a.gy - 3, vx: D * (200 + Math.random() * 300), vy: -120 - Math.random() * 220, life: 0.35, max: 0.35, size: 2 + Math.random() * 2, color: Math.random() < 0.5 ? col : '#ffffff', type: 'bit', grav: 900 });
+        shake = Math.max(shake, 3 + 4 * sp);
+      }
+    } else if (T < S.swing) {                                      // PINNED at the far side on the blade - skidding to a stop, then held up
+      const k = clamp((T - S.arrive) / 0.25, 0, 1), wob = Math.sin(T * 38) * (1 - k * 0.6);
+      v.x = a.far + D * 3 * wob; v.y = a.gy - 26 * easeOut(k); f.x = v.x + D * G; f.y = a.gy; f.face = -D; v.face = D;
+      base = { ...lerpPose(KB_P.dash, KB_P.stand, easeOut(k)), kb: lerp(KB_P.dash.kb, KB_P.stand.kb, 0.5), raw: true };
+      v.action.pose = { ...lerpPose(KB_V.hitA, KB_V.hang, easeOut(k)), raw: true };
+      if (ev('skid')) { dust(v.x, a.gy, 10, 1.8); dust(f.x, a.gy, 6, 1.4); shake = Math.max(shake, 14); sfx.hit(0.4); }
+      if (Math.random() < dt * 14) particles.push({ x: v.x + (Math.random() - 0.5) * 20, y: v.y - 50, vx: (Math.random() - 0.5) * 120, vy: -80 - Math.random() * 120, life: 0.3, max: 0.3, size: 2 + Math.random() * 2, color: Math.random() < 0.5 ? col : '#ffffff', type: 'bit', grav: 0 });
+    } else if (T < S.flip) {                                       // SWUNG over his head - to the other side of him
+      const u = easeInOut(clamp((T - S.swing) / (S.flip - S.swing), 0, 1));
+      f.x = sx; f.y = a.gy; f.face = u < 0.5 ? -D : D;
+      v.x = sx + D * G * lerp(-1, 1, u); v.y = a.gy - Math.sin(u * Math.PI) * 150; v.face = u < 0.5 ? D : -D;
+      base = { ...KB_P.giant, raw: true }; v.action.pose = { ...KB_V.hang, raw: true };
+      if (ev('swing')) { sfx.whoosh(true); playKbSfx('big', 0.7, 1.1); }
+    } else {
+      const u = easeOut(clamp((T - S.flip) / 0.1, 0, 1));
+      f.x = sx; f.y = a.gy; f.face = D; v.x = a.vx; v.y = lerp(a.gy - 20, a.gy, u); v.face = -D;
+      v.action.pose = KB_V.caught;
+      if (ev('slam')) { dust(v.x, a.gy, 8, 1.6); shake = Math.max(shake, 12); sfx.hit(0.5); }
+    }
+    v.ground = v.y >= a.gy - 1; v.onPlatform = null;
     const d = clamp((T - (K.stab - 0.7)) / 0.45, 0, 1);            // (...and the blade drawn back, just before it)
     const pu = clamp((T - K.scream) / 0.3, 0, 1);                  // THE SCREAM: he powers up with it (like a transformation - but he doesn't)
-    let base = KB_P.stand;
     if (pu > 0) {
       const sh = Math.sin(T * 60) * (1 - d);
       base = { ...lerpPose(KB_P.stand, { ...KB_P.power, lean: KB_P.power.lean + sh * 0.05 }, easeOut(pu)), kb: lerp(KB_P.stand.kb, KB_P.power.kb, easeOut(pu)), raw: true };
@@ -1817,11 +1857,10 @@ function stepKiBlade(f, a, dt) {
         if ((a.puWave = (a.puWave ?? 0) - dt) <= 0) { a.puWave = 0.22; auraWaves.push({ x: f.x, y: cy, t: 0, dur: 0.5, max: 170, color: col }); }
         if (Math.random() < dt * 40) particles.push({ x: f.x + (Math.random() - 0.5) * 260, y: a.gy - 2, vx: 0, vy: -260 - Math.random() * 420, life: 0.6, max: 0.6, size: 2 + Math.random() * 4, color: Math.random() < 0.5 ? '#806b5a' : '#b4b4bb', type: 'bit', grav: 0 });   // (rocks lifting off the floor)
         if (Math.random() < dt * 50) { const g = Math.random() * Math.PI * 2, r = 40 + Math.random() * 30; particles.push({ x: f.x + Math.cos(g) * r, y: cy + Math.sin(g) * r * 1.4, vx: 0, vy: -500 - Math.random() * 300, life: 0.35, max: 0.35, size: 2 + Math.random() * 2, color: Math.random() < 0.5 ? col : '#ffffff', type: 'bit', grav: 0 }); }
-        if (ev('scream')) { auraWaves.push({ x: f.x, y: cy, t: 0, dur: 0.45, max: 260, color: '#ffffff' }); burst(f.x, cy, [col, '#ffffff'], 30, 0, Math.PI * 2, 700, { grav: 0 }); camPunch = Math.max(camPunch, 0.5); }
+        if (T >= K.beam.at && ev('scream')) { auraWaves.push({ x: f.x, y: cy, t: 0, dur: 0.45, max: 260, color: '#ffffff' }); burst(f.x, cy, [col, '#ffffff'], 30, 0, Math.PI * 2, 700, { grav: 0 }); camPunch = Math.max(camPunch, 0.5); }
       }
     }
     a.pose = d > 0 ? { ...lerpPose(base, KB_P.draw, easeOut(d)), kb: lerp(base.kb, KB_P.draw.kb, easeOut(d)), raw: true } : base;
-    v.action.pose = KB_V.caught;
   } else if (T < cutT) {                                          // THE STAB - driven all the way to the edge on the blade
     f.face = D; v.face = -D;
     const jab = easeOut(clamp((T - K.stab) / 0.08, 0, 1)), go = rgSmooth(clamp((T - K.stab - 0.25) / (cutT - K.stab - 0.35), 0, 1));
@@ -1906,9 +1945,46 @@ function stepKiBlade(f, a, dt) {
   }
   // the camera: in close for the stand-off - but only when it's just the two of them (nobody else is playing on)
   const duel = v && !fighters.some(o => o !== f && o !== v && !o.minion && !o.out && !allies(f, o));
-  a.cam = !duel ? null : T < K.stab ? { x: (f.x + v.x) / 2, y: a.gy - 80, z: 1.3 + 0.2 * (T / K.stab), speed: 3 }
+  const beamUp = T >= K.beam.at - 0.3 && T < K.beam.end + K.beam.out;    // (pulled back for the beam: it goes right up off the top)
+  a.cam = !duel ? null : T < K.slide.arrive ? { x: (f.x + v.x) / 2, y: a.gy - 80, z: 1.15, speed: 11 }
+        : T < K.stab ? { x: (f.x + v.x) / 2, y: a.gy - (beamUp ? 150 : 80), z: beamUp ? 1.1 : 1.3 + 0.2 * (T / K.stab), speed: 4 }
         : T < cutT ? { x: (f.x + v.x) / 2, y: a.gy - 90, z: 1.35, speed: 7 } : { x: (a.edge + a.out) / 2, y: a.gy - 100, z: 1.2, speed: 5 };
   if (T >= K.len) { if (a.victim) kbFinish(f, a, a.victim, pw); stopKbSong(f, K.fade); f.action = { type: 'land', t: 0, dur: 0.35 }; }
+}
+// (drawn BEHIND the fighters) THE BEAM: a wide column of light bursting up out of him into the heavens, on the scream -
+// through the scream - then gone. (Looks only: his rage. Nothing about him changes.)
+function drawKiBladeBack() {
+  const K = KI_BLADE, B = K.beam;
+  for (const f of fighters) {
+    const a = f.action; if (!a || a.type !== 'kiBlade' || a.ph !== 'scene' || f.respawnTimer > 0) continue;
+    const T = a.songT; if (T < B.at || T > B.end + B.out) continue;
+    const up = easeOut(clamp((T - B.at) / B.rise, 0, 1)), out = clamp((B.end + B.out - T) / B.out, 0, 1), al = Math.min(1, out * 1.2);
+    const now = performance.now() / 1000, col = kiColorNow(f), x = f.x, y0 = f.y + 6;
+    const top = lerp(y0, Math.min(BLAST.top, y0 - 1500) - 1500, up);
+    const w = B.w * (0.55 + 0.45 * up) * (0.4 + 0.6 * out) * (1 + 0.06 * Math.sin(now * 45));
+    ctx.save();
+    if (sketch) { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.globalAlpha = al; ctx.strokeRect(x - w / 2, top, w, y0 - top); ctx.restore(); continue; }
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [mul, a1] of [[1.9, 0.18], [1.25, 0.4], [0.85, 0.75]]) {   // (the glow round it, the beam, its body)
+      const ww = w * mul, g = ctx.createLinearGradient(x - ww / 2, 0, x + ww / 2, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, col); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = al * a1; ctx.fillStyle = g; ctx.fillRect(x - ww / 2, top, ww, y0 - top);
+    }
+    const cw = w * 0.42, g2 = ctx.createLinearGradient(x - cw / 2, 0, x + cw / 2, 0);   // (the white-hot core)
+    g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, 'rgba(255,255,255,1)'); g2.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = al; ctx.fillStyle = g2; ctx.fillRect(x - cw / 2, top, cw, y0 - top);
+    ctx.globalAlpha = al * 0.8; ctx.fillStyle = '#ffffff';                    // (light streaming UP it)
+    for (let i = 0; i < 14; i++) {
+      const sx = x + (hash(i * 3.3) - 0.5) * w * 0.8, len = 60 + 120 * hash(i * 1.7), sp = 1400 + 900 * hash(i * 5.1);
+      const sy = y0 - ((now * sp + hash(i * 9.9) * 2000) % 1400);
+      if (sy - len > top) ctx.fillRect(sx - 1.5, sy - len, 3, len);
+    }
+    const fl = ctx.createRadialGradient(x, y0 - 4, 0, x, y0 - 4, w * 1.4);   // (where it leaves the ground)
+    fl.addColorStop(0, 'rgba(255,255,255,0.9)'); fl.addColorStop(0.35, col); fl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = al * 0.7; ctx.fillStyle = fl; ctx.save(); ctx.translate(x, y0 - 4); ctx.scale(1, 0.35); ctx.translate(-x, -(y0 - 4));
+    ctx.fillRect(x - w * 1.4, y0 - 4 - w * 1.4, w * 2.8, w * 2.8); ctx.restore();
+    ctx.restore();
+  }
 }
 // (drawn over the fighters) the blade, the arcs it leaves, and the ki slashes
 function kbCrescent(x, y, ang, r, col, al, sk) {                  // one crescent, its belly leading the way
@@ -2934,6 +3010,7 @@ const RG_FIST = { col: '#f0ece6', edge: '#2a1a14', glow: [95, 227, 255], lines: 
 //                    Megazord stands there, and fades away.
 const MZ = { band: 420, aim: 90, depth: 70,   // (depth: how far the sweep's circle comes toward us / goes behind - its squash)
                // (band: the cut's reach above / below its line - WIDE; aim: how close to a line counts as ON it, for picking where to cut)
+             track: 1400, linger: 0.25,   // (track: how fast the cut's height follows them, px/s; linger: how long it stays live on someone who Z vanished as it got there)
              cockpit: 2.3, kanji: 0.6, rise: 0.9, charge: 1.1, free: 0.45, swing: 0.5, after: 2.2, boomAt: 0.12,   // (boomAt: THE EXPLOSION, just after the swing)
              hit: { dmg: 18, base: 260, growth: 4.6, angle: 42, ultFinal: true, xray: 'RIBS' },
              size: 4.3, back: 330, drop: 70,                      // the Megazord: how big, how far behind the stage it stands, how far below the floor its waist is
@@ -3018,15 +3095,23 @@ function drawMzBlasts() {
 }
 // WHERE IT CUTS: the height that lines up the MOST opponents (each one counts if they're within MZ.aim of the line). A tie
 // goes to the line nearest the middle of the stage; nobody about = the middle of the stage. Kept on screen.
-function mzAimY(f) {
+// lead = seconds ahead: it aims where they're GOING to be (someone in the air carries on rising / falls - and lands on the stage)
+const mzLeadY = (t, lead) => {
+  if (!lead || t.ground) return t.y;
+  let y = t.y + (t.vy || 0) * lead + 0.5 * GRAVITY * lead * lead;
+  if (t.y <= STAGE.y + 2 && t.x > stageL() && t.x < stageR()) y = Math.min(y, STAGE.y);   // (over the stage: they land on it)
+  return y;
+};
+function mzAimY(f, lead = 0) {
   const mid = STAGE.y - 70, foes = fighters.filter(t => t !== f && !allies(f, t) && t.respawnTimer <= 0 && !t.out && !t.dead && !t.minion);
+  const Y = t => mzLeadY(t, lead) - 40;
   let best = mid, bestN = 0;
   for (const c of foes) {
-    const y = c.y - 40, n = foes.filter(t => Math.abs(t.y - 40 - y) <= MZ.aim).length;
+    const y = Y(c), n = foes.filter(t => Math.abs(Y(t) - y) <= MZ.aim).length;
     if (n > bestN || (n === bestN && Math.abs(y - mid) < Math.abs(best - mid))) { best = y; bestN = n; }
   }
   if (bestN > 1) {                                                // (centre it on the group it's lining up)
-    const grp = foes.filter(t => Math.abs(t.y - 40 - best) <= MZ.aim); best = grp.reduce((s, t) => s + t.y - 40, 0) / grp.length;
+    const grp = foes.filter(t => Math.abs(Y(t) - best) <= MZ.aim); best = grp.reduce((s, t) => s + Y(t), 0) / grp.length;
   }
   return clamp(best, BLAST.top + 220, STAGE.y + 120);
 }
@@ -3056,21 +3141,29 @@ function stepMegazord(f, a, dt) {
     shake = Math.max(shake, a.ph === 'rise' ? 14 : 4 + 6 * clamp((a.t - T.r) / MZ.charge, 0, 1));
     if (a.ph === 'rise' && Math.random() < dt * 40) dust(a.cx + (Math.random() - 0.5) * 900, STAGE.y, 3, 2.5);
     a.freeze = a.t < T.s - MZ.free;                              // (the last moment before the swing: everyone's free - PERFECT BLOCK it)
-    if (a.t >= T.s - 0.35 && a.cutY === undefined) a.cutY = mzAimY(f);   // (the wind-up brings the blade down to where it'll cut - picked now)
+    if (a.t >= T.s - 0.35) {                                      // (the wind-up brings the blade down to where it'll cut - and it FOLLOWS them: aimed where they'll be when it swings)
+      const want = mzAimY(f, T.s - a.t + 0.15);
+      a.cutY = a.cutY === undefined ? want : a.cutY + clamp(want - a.cutY, -MZ.track * dt, MZ.track * dt);
+    }
     if (!a.freeze && once('tell')) { painTexts.push({ x: a.cx, y: STAGE.y - 330, t: 0.7, max: 0.7, text: 'SAMURAI SLASH!', big: true }); sfx.beam(0.8); sfx.parry(); }   // (+ the GLINT on the blade: the cue to PERFECT BLOCK)
     return;
   }
   if (a.t < T.s + MZ.swing) {                                    // THE SLASH: one HORIZONTAL cut, right through the middle of the stage
     a.ph = 'swing'; a.freeze = false;
     const k = (a.t - T.s) / MZ.swing;
-    if (once('cut')) { a.cutT = time; a.cutY = a.cutY ?? mzAimY(f); a.boomX = stageL() - 400; a.checked = new Set(); sfx.huge ? sfx.huge() : sfx.slam(); sfx.beam(1); shake = Math.max(shake, 20); }
+    if (once('cut')) { a.cutT = time; a.cutY = a.cutY ?? mzAimY(f, 0.15); a.boomX = stageL() - 400; a.checked = new Set(); a.dodgeAt = new Map(); sfx.huge ? sfx.huge() : sfx.slam(); sfx.beam(1); shake = Math.max(shake, 20); }
+    { const want = mzAimY(f, 0.08); a.cutY += clamp(want - a.cutY, -MZ.track * dt, MZ.track * dt); }   // (still following them through the swing - nobody drops out from under it)
     a.tipX = a.cx + mzR() * Math.cos(mzPhi(a));                     // (where the blade's tip is across the stage right now)
     const pw = powerOf(f) * (f.ultPower || 1);
     for (const t of fighters) {                                  // WIDE: everyone on (or over, or just under) the stage - cut the moment the blade reaches them
       if (t === f || allies(f, t) || t.respawnTimer > 0 || t.out || t.dead || t.halo > 0 || a.checked.has(t)) continue;
       if (t.x > a.tipX || Math.abs(t.y - 40 - a.cutY) > MZ.band) continue;
+      if (isIntangible(t)) {                                     // a Z vanish as it reaches them: the cut LINGERS a moment - only a long one gets through it
+        if (!a.dodgeAt.has(t)) { a.dodgeAt.set(t, a.t); t.dodgedFlash = 0.35; }
+        if (a.t - a.dodgeAt.get(t) > MZ.linger) a.checked.add(t);
+        continue;
+      }
       a.checked.add(t);
-      if (isIntangible(t)) { t.dodgedFlash = 0.35; continue; }
       if (t.shielding && t.shieldAge <= PARRY_WINDOW + 0.12 && parryRoll(t)) { a.parried.add(t); perfectBlockFx(t, t.x, t.y - 55); painTexts.push({ x: t.x, y: t.y - 150, t: 0.7, max: 0.7, text: 'PERFECT BLOCK!', big: true }); continue; }   // (PERFECT BLOCKED as it reached them: it splashes off)
       if (t.minion) { killMinion(t, true); continue; }
       t.action = null;
@@ -3352,22 +3445,21 @@ function drawMegazordCockpit(f) {
   c.restore();
 }
 // ---------------- COLBY: GRAB ULTIMATE - HAKAI (Beerus erases Zamasu, Dragon Ball Super) ----------------
-// ULT while he has hold of someone. The whole match stops to watch - timed to the clip (sounds/battle/colby-hakai.mp4,
-// 0:09 - 0:32), seconds in:
-//   0 - 3     the standoff: he holds them there, staring them down
-//   3 - 6     he raises an OPEN PALM in front of their face
-//   6 - 10    close up on his eyes - narrowed, glowing violet
-//   10 - 13   a ball of HAKAI forms in his palm - and he puts it INTO them: they're swallowed in violet light
-//   13 - 17   they come apart - from the feet up, into drifting violet motes: erased at the cellular level...
-//   17 - 20   ...the motes drift away past his hand...
-//   20 - 23   ...and he stands there, calm, hands behind his back.
+// ULT while he has hold of someone. The whole match stops to watch - cut down to JUST the soundbite: "HAKAI" and the
+// blast (sounds/battle/colby-hakai.mp4, 0:18.2 - 0:21.8), seconds in:
+//   0 - 0.45    he grabs them - and the OPEN PALM comes up in front of their face
+//   0.45 - 1.2  close up on his eyes, glowing violet: "HAKAI."
+//   1.2 - 1.5   the ball of HAKAI in his palm - INTO them on the boom (0:19.7): swallowed in violet light
+//   1.6 - 2.6   they come apart - from the feet up, into drifting violet motes...
+//   2.6 - 3.6   ...the motes drift away, and he stands there, calm, hands behind his back.
 // It takes the STOCK of anyone already at HAKAI.kill% or more. Anyone below it RESISTS: the erasing stops at their feet,
 // they flicker back - and the Hakai BLOWS them away instead (decent knockback), and the scene ends there.
-const HAKAI = { kill: 215, len: 23, hold: 3, palm: 6, eyes: 10, orb: 13, erase: 17, drift: 20,
-                gather: 1.5, push: 0.6,                                // (orb: gathers for 1.5s, then is pushed into them over 0.6s)
-                resistAt: 13.9, launchAt: 14.4, endEarly: 15.4,       // (below the kill %: they shake it off, and are launched)
+const HAKAI = { kill: 215, len: 3.6, hold: 0.15, palm: 0.45, eyes: 1.2, orb: 1.5, erase: 2.6, drift: 3.0,
+                gather: 0.2, push: 0.1,                                // (orb: gathers for 0.2s, then is pushed into them on the boom)
+                eyesIn: 0.08, eyesFade: 0.2, dis: 1.0,                 // (the eye glow comes on / how long the erasing takes)
+                resistAt: 1.9, launchAt: 2.2, endEarly: 2.7,          // (below the kill %: they shake it off, and are launched)
                 hit: { dmg: 18, base: 380, growth: 3.6, angle: 40, ultFinal: true, xray: 'SKULL' },   // (below the kill %: DECENT knockback - not a KO move)
-                src: 'sounds/battle/colby-hakai.mp4', from: 9, vol: 1.0,
+                src: 'sounds/battle/colby-hakai.mp4', from: 18.2, vol: 1.0,
                 purple: '#b45cff', violet: '#7a2cff', glow: '#f2d8ff' };
 const HAKAI_POSE = {
   hold:  pose({ lean: 0.08, bob: -4, armA: [1.45, -0.15], armB: [0.2, -0.5], legA: [0.45, 0.3], legB: [-0.45, 0.3] }),   // holding them up by the collar
@@ -3415,13 +3507,13 @@ function stepHakai(f, a, dt) {
   const head = onePunchBody(f, HAKAI_POSE.palm).head, hand = titleHand({ x: f.x, y: f.y, s: 1, face: F }, HAKAI_POSE.palm, f.look || {}, 'a');
   a.hand = { x: hand.x + F * 6, y: hand.y };
   // THE SHOTS (the camera) and his pose
-  if (T < H.hold) { a.pose = HAKAI_POSE.hold; a.cam = { x: (f.x + a.vx) / 2, y: f.y - 70, z: 1.7, speed: 6 }; }
-  else if (T < H.palm) { a.pose = HAKAI_POSE.palm; a.cam = { x: (f.x + a.vx) / 2 + F * 15, y: f.y - 90, z: 2.3, speed: 4 }; if (ev('palm')) sfx.whoosh(false); }
-  else if (T < H.eyes) { a.pose = HAKAI_POSE.palm; a.cam = { x: head.x, y: head.y + 4, z: 3.2, speed: 8 }; a.eyes = clamp((T - H.palm - 0.4) / 0.6, 0, 1); if (a.eyes > 0 && ev('eyes')) { sfx.parry(); shake = Math.max(shake, 4); } }
-  else if (T < H.orb) { a.pose = HAKAI_POSE.palm; a.cam = { x: (f.x + a.vx) / 2, y: f.y - 75, z: 2.0, speed: 6 }; }
-  else if (T < H.erase) { a.pose = HAKAI_POSE.palm; a.cam = { x: a.vx, y: a.vy - 60, z: 2.3, speed: 4 }; }
-  else if (T < H.drift) { a.pose = HAKAI_POSE.palm; a.cam = { x: a.hand.x, y: a.hand.y - 10, z: 2.1, speed: 3 }; }
-  else { a.pose = HAKAI_POSE.calm; a.cam = { x: f.x + F * 40, y: f.y - 80, z: 1.1, speed: 2.5 }; }
+  if (T < H.hold) { a.pose = HAKAI_POSE.hold; a.cam = { x: (f.x + a.vx) / 2, y: f.y - 70, z: 1.7, speed: 14 }; }
+  else if (T < H.palm) { a.pose = HAKAI_POSE.palm; a.cam = { x: (f.x + a.vx) / 2 + F * 15, y: f.y - 90, z: 2.3, speed: 14 }; if (ev('palm')) sfx.whoosh(false); }
+  else if (T < H.eyes) { a.pose = HAKAI_POSE.palm; a.cam = { x: head.x, y: head.y + 4, z: 3.2, speed: 20 }; a.eyes = clamp((T - H.palm - H.eyesIn) / H.eyesFade, 0, 1); if (a.eyes > 0 && ev('eyes')) { sfx.parry(); shake = Math.max(shake, 4); } }
+  else if (T < H.orb) { a.pose = HAKAI_POSE.palm; a.cam = { x: (f.x + a.vx) / 2, y: f.y - 75, z: 2.0, speed: 18 }; }
+  else if (T < H.erase) { a.pose = HAKAI_POSE.palm; a.cam = { x: a.vx, y: a.vy - 60, z: 2.3, speed: 10 }; }
+  else if (T < H.drift) { a.pose = HAKAI_POSE.palm; a.cam = { x: a.hand.x, y: a.hand.y - 10, z: 2.1, speed: 8 }; }
+  else { a.pose = HAKAI_POSE.calm; a.cam = { x: f.x + F * 40, y: f.y - 80, z: 1.1, speed: 6 }; }
   if (vAlive && v.action && v.action.type === 'hakaiVictim') v.action.pose = T < H.palm ? HAKAI_POSE.vHeld : HAKAI_POSE.vFear;
   // THE HAKAI BALL: gathers in his palm... and goes INTO them
   if (T >= H.eyes && T < H.orb) {
@@ -3439,8 +3531,8 @@ function stepHakai(f, a, dt) {
   // THE ERASING: from the feet up, into violet motes (a.dis = how much of them is gone, 0..1)
   if (T >= H.orb) {
     const stopAt = a.kill ? 1 : 0.18;
-    a.dis = Math.min(stopAt, clamp((T - H.orb) / 3.2, 0, 1));
-    if (vAlive && !a.launched && Math.random() < dt * (a.kill ? 70 : 30)) {
+    a.dis = Math.min(stopAt, clamp((T - H.orb) / H.dis, 0, 1));
+    if (vAlive && !a.launched && Math.random() < dt * (a.kill ? 200 : 80)) {
       const hh = hurtH(v), yl = a.vy - hh * a.dis;
       for (let q = 0; q < 2; q++) a.motes.push({ x: a.vx + (Math.random() - 0.5) * 34, y: yl + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 30 + F * 10, vy: -20 - Math.random() * 50, t: 0, life: 2.5 + Math.random() * 2, r: 1.5 + Math.random() * 2.5 });
     }
@@ -3460,7 +3552,7 @@ function stepHakai(f, a, dt) {
     }
     if (T >= H.endEarly) return hakaiEnd(f, a, 0.8);
   }
-  if (T >= H.len) return hakaiEnd(f, a, 0);
+  if (T >= H.len) return hakaiEnd(f, a, 0.4);
 }
 function hakaiEnd(f, a, fade) {
   const v = a.victim;
@@ -3519,7 +3611,7 @@ function drawHakai() {
 function drawHakaiBack() {
   for (const f of fighters) {
     const a = f.action; if (!a || a.type !== 'hakai') continue;
-    const T = a.songT, k = T < HAKAI.eyes ? 0 : T < HAKAI.eyes + 0.6 ? (T - HAKAI.eyes) / 0.6 : T < HAKAI.drift ? 1 : Math.max(0, 1 - (T - HAKAI.drift) / 1.5);
+    const T = a.songT, k = T < HAKAI.eyes ? 0 : T < HAKAI.eyes + 0.15 ? (T - HAKAI.eyes) / 0.15 : T < HAKAI.drift ? 1 : Math.max(0, 1 - (T - HAKAI.drift) / 0.5);
     if (k <= 0) continue;
     const vb = viewBounds(); ctx.fillStyle = sketch ? `rgba(150,90,200,${0.12 * k})` : `rgba(20,6,40,${0.55 * k})`; ctx.fillRect(vb.l - 60, vb.t - 60, vb.r - vb.l + 120, vb.b - vb.t + 120);
   }
@@ -3827,7 +3919,7 @@ CHARACTERS.COLBALIAS.altUlt = {
   final: { dmg: 6, base: 760, growth: 7.5, angle: 0 },
 };
 
-// ---------------- COLBALIAS'S COMEBACK: TENGAI SHINSEI (two giant meteors) ----------------
+// ---------------- (OLD) COLBALIAS'S COMEBACK: TENGAI SHINSEI (two giant meteors) - no longer used ----------------
 // Knocked out on his LAST stock with a FULL meter (once a match): he's back in the MIDDLE of the stage, untouchable, and
 // speaks (sounds/battle/colbalias-comeback.wav, 5.25s) - the fight goes on round him. As he speaks their paths light up in the
 // sky; when he's done, TWO GIANT METEORS come in at a slant, one from each side, and meet in the middle of the stage.
@@ -3839,12 +3931,22 @@ const MADCB = { src: 'sounds/battle/colbalias-comeback.wav', vol: 1.0, warn: 3.7
 const madMeteors = [];
 const MAD_P = {
   stand: pose({ lean: 0.02, bob: 0, armA: [0.25, 0.35], armB: [-0.2, 0.35], legA: [0.22, 0.02], legB: [-0.22, 0.02] }),
-  raise: pose({ lean: -0.06, bob: -2, armA: [Math.PI - 0.12, 0.05], armB: [0.3, 0.45], legA: [0.3, 0.05], legB: [-0.3, 0.05] }) };
+  raise: pose({ lean: -0.06, bob: -2, armA: [Math.PI - 0.12, 0.05], armB: [0.3, 0.45], legA: [0.3, 0.05], legB: [-0.3, 0.05] }),
+  kneel: pose({ lean: 0.35, bob: -24, armA: [1.15, -1.55], armB: [0.95, -1.35], legA: [1.1, 1.8], legB: [-0.4, 1.9] }),     // (hands together: summoning)
+  point: pose({ lean: 0.08, bob: -3, armA: [1.55, 0.02], armB: [-0.25, 0.4], legA: [0.42, 0.08], legB: [-0.38, 0.06] }) };   // (sending them in)
+// the hand signs he summons them with: [armA, armB] - hands together at his chest, flicking from one sign to the next
+const MAD_SIGNS = [[[1.15, -1.55], [0.95, -1.35]], [[0.6, -2.2], [0.5, -2.0]], [[1.4, -1.0], [1.2, -1.4]], [[0.9, -2.0], [1.3, -0.9]], [[1.6, -0.6], [0.7, -1.9]], [[0.75, -1.8], [0.95, -1.7]]];
+function madSignPose(T, body) {
+  const step = 0.28, n = Math.floor(T / step), u = clamp((T - n * step) / 0.09, 0, 1), e = u * u * (3 - 2 * u);
+  const A = MAD_SIGNS[n % MAD_SIGNS.length], B = MAD_SIGNS[(n + 1) % MAD_SIGNS.length], P = MAD_SIGNS[(n + MAD_SIGNS.length - 1) % MAD_SIGNS.length];
+  const ar = (i, j) => lerp(P[i][j], A[i][j], e);
+  return pose({ ...body, armA: [ar(0, 0), ar(0, 1)], armB: [ar(1, 0), ar(1, 1)] });
+}
 function playMadSong(f) {
   stopMadSong(f);
   if (!soundOn) return null;
-  let el; try { el = new Audio(MADCB.src); } catch (e) { return null; }
-  el.preload = 'auto'; el.volume = clamp(MADCB.vol * settings.master * settings.music * 1.6, 0, 1);
+  let el; try { el = new Audio(MAD_ARMY.src); } catch (e) { return null; }
+  el.preload = 'auto'; el.volume = clamp(MAD_ARMY.vol * settings.master * settings.music * 1.8, 0, 1);
   el.play().catch(() => {});
   const h = { el, at: performance.now() }; f.madSong = h;
   el.addEventListener('ended', () => { if (f.madSong === h) f.madSong = null; }, { once: true });   // (the battle music comes back when it's done)
@@ -3852,35 +3954,589 @@ function playMadSong(f) {
 }
 function stopMadSong(f) { const h = f && f.madSong; if (!h) return; f.madSong = null; try { h.el && h.el.pause(); } catch (e) {} }
 const madMid = () => stageDef.ring ? (ringL() + ringR()) / 2 : (stageL() + stageR()) / 2;
+// ---------------- COLBALIAS'S COMEBACK: THE ENDLESS ARMY (the Combat Gods remake, 2:55 - 3:59.4) ----------------
+// Knocked out on his LAST stock with ONE full bar (once a match): a SCRIPTED scene, the same every time, to
+// sounds/battle/colbalias-army.mp3 (64.4s). The world turns to a flat HELLFIRE DIMENSION - just him, whoever knocked him
+// out (LOCKED into it) and his army. Seconds into the song (song time, like Colby's Last Stand):
+//   0 - 3       he's kneeling, hands together      3  a PILLAR of red light - his clones pour out of it
+//   6 - 9.4     them, walking up to it       9.4  the army CHARGES       11.5 - 14.5 them, powering up
+//   14.5 - 64   THE FIGHT: the clones never stop coming, from both sides, and they take every one apart - ON THE BEAT:
+//               every blow lands on a hit in the song (MA_ON: found off the audio), the next clone already swinging
+//               before the last one's landed. Now and then one gets through (it hurts).
+//   47.5 - 49   surrounded in the air by five of them... lightning... 49.04 a DOME of cyan light blows them away
+//   57.3        dragged down under three of them...  58.06 ...and they burst out of the pile
+//   62 - 64.1   a streak of cyan light: one clone after another down a line, a blow on every beat - the last one at 64.09
+//   64.4        the army bursts, the dimension's gone, and the match goes on
+// Colbalias is untouchable through all of it, and so are they. The army's clones are PUPPETS (not fighters).
+const MAD_ARMY = { src: 'sounds/battle/colbalias-army.mp3', vol: 1.0, end: 64.4, dmgK: 3.4, crowd: 16, ring: 6, pillarW: 64, cyan: '#5fe3ff' };
+// every hit in the song from 14.4s on: [time, how hard (0-1)] - found off the audio
+const MA_ON = [[14.45, 0.18], [14.59, 0.33], [14.73, 0.22], [14.87, 0.17], [15.02, 0.26], [15.16, 0.29], [15.45, 0.20], [15.59, 0.22], [15.73, 0.27], [16.01, 0.17], [16.16, 0.22], [16.28, 0.33], [16.59, 0.14], [16.73, 0.19], [16.87, 0.21], [17.01, 0.15], [17.16, 0.20], [17.30, 0.24], [17.44, 0.31], [17.72, 0.25], [17.87, 0.24], [18.01, 0.25], [18.30, 0.24], [18.56, 0.39], [19.01, 0.16], [19.30, 0.19], [19.44, 0.16], [19.70, 0.23], [20.28, 0.15], [20.55, 0.32], [20.86, 0.30], [20.98, 0.18], [21.20, 0.40], [21.38, 0.35], [21.67, 0.41], [21.81, 0.41], [21.99, 0.18], [22.37, 0.66], [22.53, 0.18], [23.36, 0.60], [23.54, 0.41], [23.66, 0.26], [24.03, 0.40], [24.33, 0.19], [24.53, 0.34], [24.70, 0.24], [25.08, 0.23], [25.25, 0.58], [25.39, 0.30], [25.51, 0.21], [25.70, 0.19], [25.87, 0.28], [26.07, 0.30], [26.19, 0.23], [26.33, 0.53], [26.45, 0.44], [26.78, 1.00], [27.02, 0.35], [27.15, 0.33], [27.51, 0.27], [27.82, 0.31], [27.99, 0.56], [28.12, 0.18], [28.65, 0.33], [28.83, 0.36], [28.95, 0.15], [29.11, 0.30], [29.44, 0.38], [29.61, 0.44], [29.80, 0.23], [29.92, 0.21], [30.19, 0.29], [30.40, 0.27], [31.05, 0.46], [31.29, 0.21], [31.61, 0.88], [31.84, 0.71], [32.18, 0.56], [32.38, 0.17], [32.78, 0.24], [32.92, 0.18], [33.31, 0.30], [33.45, 0.34], [33.62, 0.47], [33.86, 0.35], [33.99, 0.54], [34.24, 0.57], [34.42, 0.49], [34.65, 0.44], [34.92, 0.46], [35.33, 0.51], [35.53, 0.29], [35.74, 0.26], [36.09, 0.24], [36.46, 0.56], [36.59, 0.33], [36.81, 0.25], [36.95, 0.42], [37.32, 0.81], [37.45, 0.50], [37.58, 0.26], [37.82, 0.62], [38.02, 0.27], [38.20, 0.37], [38.33, 0.14], [38.45, 0.65], [38.69, 0.71], [38.94, 0.19], [39.60, 0.40], [39.73, 0.27], [39.88, 0.26], [40.04, 0.32], [40.32, 0.63], [40.53, 0.63], [40.83, 0.23], [41.05, 0.15], [41.23, 0.28], [41.35, 0.22], [41.54, 0.20], [41.68, 0.46], [41.93, 0.24], [42.15, 0.24], [42.36, 0.46], [42.64, 0.24], [42.97, 0.27], [43.09, 0.47], [43.27, 0.48], [43.57, 0.57], [43.98, 0.45], [44.13, 0.43], [44.27, 0.21], [44.53, 0.59], [44.82, 0.60], [44.98, 0.37], [45.31, 0.51], [45.47, 0.22], [45.61, 0.47], [45.78, 0.16], [46.11, 0.47], [46.26, 0.15], [46.50, 0.28], [46.74, 0.18], [46.90, 0.17], [47.03, 0.33], [47.24, 0.25], [47.61, 0.21], [47.75, 0.46], [47.89, 0.15], [48.18, 0.33], [48.32, 0.37], [48.46, 0.21], [48.75, 0.22], [48.89, 0.19], [49.04, 0.32], [49.36, 0.33], [49.53, 0.31], [49.67, 0.17], [49.86, 0.43], [50.16, 0.24], [50.44, 0.61], [50.75, 0.40], [50.99, 0.18], [51.12, 0.20], [51.52, 0.25], [51.86, 0.48], [52.08, 0.18], [52.27, 0.65], [52.46, 0.40], [52.66, 0.41], [53.06, 0.31], [53.37, 0.36], [53.49, 0.23], [53.63, 0.27], [53.85, 0.15], [54.05, 0.29], [54.17, 0.18], [54.40, 0.34], [54.52, 0.32], [54.73, 0.45], [54.88, 0.24], [55.11, 0.41], [55.30, 0.39], [55.66, 0.48], [56.03, 0.36], [56.24, 0.59], [56.46, 0.19], [56.70, 0.50], [56.94, 0.50], [57.16, 0.29], [57.31, 0.39], [57.55, 0.25], [57.77, 0.39], [58.06, 0.36], [58.27, 0.30], [58.41, 0.30], [58.59, 0.35], [58.88, 0.21], [59.07, 0.34], [59.34, 0.23], [59.56, 0.35], [59.73, 0.37], [60.13, 0.32], [60.28, 0.22], [60.58, 0.31], [60.95, 0.67], [61.27, 0.53], [61.52, 0.61], [61.65, 0.19], [61.81, 0.59], [62.06, 0.36], [62.40, 0.53], [62.69, 0.63], [63.27, 0.61], [63.50, 0.23], [63.70, 0.69], [64.09, 0.45], [64.22, 0.16]];
+// THE FIGHT, built off MA_ON - a blow on every beat: [time, side (+1 = from the army's side, -1 = the far side), their pose
+//   before it, the blow, what happens to the clone ('fly' / 'up' / 'flip' over them / 'slam' into the floor / 'burst'),
+//   the % it costs THEM (when it isn't 0, the clone lands one first - and they answer it 0.2s later), 'big']
+const MA_EX = (() => {
+  const h = x => { const v = Math.sin(x) * 43758.5453; return v - Math.floor(v); };
+  const out = [], skip = [[46.6, 49.2], [56.6, 58.2], [61.95, 64.4]];
+  const SM = [['jab', 'guard', 'fly'], ['cross', 'crouch', 'fly'], ['knee', 'push', 'slam'], ['kick', 'guard', 'fly'], ['jab', 'crouch', 'up'], ['stomp', 'push', 'slam'], ['cross', 'guard', 'fly'], ['kick', 'fly', 'fly']];
+  const BG = [['fin', 'coil', 'burst'], ['upkick', 'crouch', 'up'], ['kick', 'fly', 'flip'], ['fin', 'guard', 'fly'], ['upkick', 'fly', 'up'], ['kick', 'push', 'burst']];
+  const CH = ['jab', 'cross', 'knee', 'jab', 'cross'];
+  // what kind of exchange: 'n' they take it apart / 'hurt' the clone lands one first / 'blk' they block it, then answer /
+  // 'trade' both land at once / 'chain' a COMBO on one clone, beat after beat / 'dbl' one from each side, kicked away together
+  let last = -9, i = 0, run = 0, ps = 1, chainLeft = 0, chainIdx = -1, seq = [], grabIdx = -1, side0 = 1;
+  for (const [t, s] of MA_ON) {
+    if (t < 20.5 || skip.some(([a, b]) => t >= a && t < b) || t - last < 0.17) continue;   // (nothing till both runs are done)
+    const big = s >= 0.5, r = h(i * 3.17 + 2), r2 = h(i * 5.71 + 3);
+    if (seq.length) {                                              // (the rest of a grab: slam it, or swing it, then throw it)
+      if (seq[0][0] === 'gslam' && t - out[grabIdx][0] < 0.6) continue;   // (time for the lift and the full swing round)
+      const [ty, mv] = seq.shift(); let sd = side0;
+      if (ty !== 'gslam') { sd = h(i * 9.13 + 4) < 0.5 ? 1 : -1; }
+      out.push([t, sd, 'lift', mv, ty === 'gslam' || mv === 'smash' ? 'slam' : 'fly', 0, 'big', ty, grabIdx]);
+      last = t + 0.05; i++; continue;
+    }
+    if (chainLeft > 0) {                                           // (the next blow of the combo - same clone)
+      const prev = out[chainIdx], fin = chainLeft === 1, m = fin ? (big ? BG[i % BG.length] : ['kick', 'guard', 'fly']) : [CH[i % CH.length], 'guard', 'stag'];
+      out.push([t, prev[1], m[1], m[0], fin ? m[2] : 'stag', 0, big ? 'big' : '', 'chain', chainIdx]);
+      chainIdx = out.length - 1; chainLeft--; last = t; i++; continue;
+    }
+    let side = h(i * 7.31 + 1) < 0.5 ? 1 : -1; run = side === ps ? run + 1 : 0; if (run >= 2) { side = -side; run = 0; } ps = side;
+    let type = 'n';
+    if (big && r2 < 0.2) type = 'dbl';
+    else if (!big && r < 0.17) type = 'hurt';
+    else if (!big && r < 0.3) type = 'blk';
+    else if (!big && r < 0.37) type = 'trade';
+    else if (!big && r2 > 0.72) type = 'chain';
+    else if (!big && r2 < 0.15 && t < 58.4 && !skip.some(([a]) => a > t && a < t + 2.6)) type = r2 < 0.08 ? 'grab' : 'weapon';   // (a GRAB - never running into a set piece)
+    if (type === 'dbl') { for (const sd of [1, -1]) out.push([t, sd, 'crouch', 'split', 'fly', 0, 'big', 'dbl', -1]); }
+    else if (type === 'grab' || type === 'weapon') {
+      out.push([t, side, 'guard', 'grab', 'held', 0, '', 'grab', -1]); grabIdx = out.length - 1; side0 = side;
+      seq = type === 'grab' ? [['gslam', 'slamdown']] : [['swing', 'swing'], ['swing', 'smash'], ['toss', 'fin']];   // (a slam - or two swings of it, then thrown)
+    }
+    else if (type === 'chain') { out.push([t, side, 'guard', CH[i % CH.length], 'stag', 0, '', 'chain', -1]); chainIdx = out.length - 1; chainLeft = r2 > 0.86 ? 3 : 2; }
+    else { const m = big ? BG[i % BG.length] : SM[i % SM.length]; out.push([t, side, m[1], m[0], m[2], type === 'hurt' || type === 'trade' ? 3 : 0, big ? 'big' : '', type, -1]); }
+    last = t + (type === 'hurt' || type === 'blk' ? 0.2 : 0); i++;
+  }
+  return out;
+})();
+MAD_ARMY.dmgK = 60 / (MA_EX.reduce((n, e) => n + e[5], 0) + 6);   // (whatever the mix: 60% all told)
+const MA_LINE = [62.06, 62.4, 62.69, 63.27, 63.5, 63.7, 64.09];   // (the streak down the line: a clone on every beat)
+// the camera: [from, what it's on ('c' him / 'v' them / 'army' the front of it / 'mid'), zoom]
+const MA_CAM = [[0, 'c', 2.2], [3.0, 'c', 1.2], [4.4, 'army0', 1.0], [6.0, 'v', 2.2], [9.4, 'army', 1.3], [11.5, 'v', 2.4], [14.5, 'army', 1.1], [16.6, 'v', 1.3], [18.4, 'front', 0.6], [19.6, 'v', 1.4], [46.5, 'v', 1.8],
+  [49.1, 'v', 1.2], [50.0, 'v', 1.4], [61.9, 'v', 1.15]];
+const madPups = [];
+const maClampV = (a, x) => a.D < 0 ? clamp(x, Math.max(BLAST.left + 340, a.x + 220), BLAST.right - 340) : clamp(x, BLAST.left + 340, Math.min(BLAST.right - 340, a.x - 220));   // (never on top of him - nor near a blast line)
+// how each clone comes in - no two in a row alike: [the approach, how high they leap, how close they stop, the blow they throw, spin on the way in]
+const MA_STY = [
+  { n: 'dash',  hop: 0,   d: 50, pre: 'run',    hit: 'cross',  spin: 0 },
+  { n: 'leap',  hop: 120, d: 58, pre: 'fly',    hit: 'kick',   spin: 0 },
+  { n: 'slide', hop: 0,   d: 44, pre: 'crouch', hit: 'upkick', spin: 0, low: 1 },
+  { n: 'spin',  hop: 40,  d: 60, pre: 'kick',   hit: 'kick',   spin: 2 },
+  { n: 'dive',  hop: 170, d: 46, pre: 'fly',    hit: 'jab',    spin: 0, dive: 1 },
+  { n: 'flip',  hop: 150, d: 52, pre: 'tumble', hit: 'stomp',  spin: -1 },
+  { n: 'knee',  hop: 60,  d: 42, pre: 'run',    hit: 'knee',   spin: 0 },
+  { n: 'rush',  hop: 0,   d: 54, pre: 'push',   hit: 'fin',    spin: 0 }];
+const MA_GAP = { army: 4840, them: 2800 };   // (how far out he summons them / how far out THEY start - from the middle of the stage, where they meet)
+// a clone set piece's lead-up: running in along the floor (t0 -> t1) to gx, then leaping (t1 -> t2) to (fx, fy)
+function maApproach(p, T, t0, t1, t2, gy, gx, fx, fy, pose) {
+  if (T < t1) { const u = clamp((T - t0) / (t1 - t0), 0, 1); p.x = lerp(p.sx0, gx, u); p.y = gy; p.face = Math.sign(gx - p.sx0) || p.face; p.action.pose = maRun(p, p.stride || 16); }
+  else if (T < t2) { const u = clamp((T - t1) / (t2 - t1), 0, 1), e = 1 - (1 - u) * (1 - u); p.x = lerp(gx, fx, u); p.y = lerp(gy, fy, e) - 50 * Math.sin(u * Math.PI); p.action.pose = CG_POSE.fly; }
+  else { p.x = fx; p.y = fy; p.action.pose = pose; }
+}
+// the clones nearest them in the ring (or fresh ones, running in from off in the dimension)
+function maTake(a, n, sides) {
+  const pool = madPups.filter(p => p.ring && (p.st === 'wait' || p.st === 'run')).sort((p, q) => Math.abs(p.x - a.vx) - Math.abs(q.x - a.vx)), out = [];
+  for (let k = 0; k < n; k++) {
+    const want = sides[k] * a.D; let i = pool.findIndex(p => Math.sign(p.x - a.vx) === want), p;
+    if (i < 0) i = pool.length ? 0 : -1;
+    if (i >= 0) p = pool.splice(i, 1)[0]; else p = madPup(a.f, a, clamp(a.vx + want * 700, BLAST.left + 60, BLAST.right - 60), -want);
+    p.ring = 0; p.st = 'set'; p.sx0 = p.x; out.push(p);
+  }
+  return out;
+}   // (how far THEY come to meet the army)
+const MA_STEP = { smash: 30, grab: 10, slamdown: 30, swing: 34, split: 0, jab: 40, cross: 60, knee: 50, kick: 95, upkick: 60, stomp: 35, fin: 140 };   // (how far each blow carries them)
+const LIE_DY = LEG_UP + LEG_LOW - 4;
+// (who's locked into it: whoever knocked him out, if they're still in it - else the nearest of them)
+function madFoe(f) {
+  let k = f.madBy; if (k && k.minion && k.owner) k = k.owner;
+  const ok = o => o && o !== f && fighters.includes(o) && !o.minion && !o.out && !o.dead && o.respawnTimer <= 0 && !allies(f, o);
+  if (ok(k)) return k;
+  return fighters.slice(0, REAL_FIGHTERS).filter(ok).sort((p, q) => Math.abs(p.x - f.x) - Math.abs(q.x - f.x))[0] || null;
+}
+const maRun = (p, k = 16) => { const w = Math.sin(p.anim * k); return CG_P(0.6, -6, [1.1 * w, 0.6], [-1.1 * w, 0.5], [-0.9 * w, -0.6], [0.9 * w, -0.6]); };
+const maWalk = p => { const w = Math.sin(p.anim * 9); return CG_P(0.08, -3, [0.45 * w, 0.25], [-0.45 * w, 0.25], [-0.3 * w, -0.3], [0.3 * w, -0.3]); };
+function madPup(f, a, x, face) {                                   // one of the army
+  const p = makeFighter({ name: 'CLONE', color: '#5a0a0a', energy: '#ff1a1a', x, controller: 'minion', char: 'COLBALIAS' });
+  p.minion = true; p.owner = f; p.pup = true;
+  p.look = { ...f.look, bossAura: null, smoke: false, demonMeter: false };
+  Object.assign(p, { x, y: a.gy, face, vx: 0, vy: 0, halo: 0, invuln: 0, respawnTimer: 0, ground: true, anim: hash(madPups.length + a.made) * 6, seed: hash(a.made * 1.7) * 6 });
+  p.action = { type: 'madPup', pose: CG_POSE.stand };
+  p.st = 'wait'; p.tx = x; p.spd = 0; a.made++;
+  madPups.push(p); return p;
+}
+function madPupFx(p, blood) {
+  if (blood) { burst(p.x, p.y - 50, ['#1a0000', '#7a0b0b', '#ff1a1a', '#ffffff'], 24, 0, Math.PI, 600, { grav: 500 }); if (gore) burst(p.x, p.y - 50, BLOOD, 12, -Math.PI / 2, 1.4, 520, { grav: 900, stain: true }); }
+  else burst(p.x, p.y - 10, ['#3a0000', '#6e6e78'], 8, -Math.PI / 2, 1, 160, { grav: -80 });
+}
+function madFate(a, p, fate, dir) {                                // (dir: away from them)
+  p.side = dir;
+  if (fate === 'burst') { madPupFx(p, true); p.st = 'gone'; return; }
+  if (fate === 'slam') { p.st = 'lie'; p.lieT = 0; dust(p.x, a.gy, 14, 2.5); shake = Math.max(shake, 10); return; }
+  p.st = 'air'; p.spinA = 0; p.spinV = dir * (fate === 'flip' ? -9 : 7); p.y -= 2;
+  p.bounced = false;
+  if (fate === 'fly') { p.vx = dir * 1250; p.vy = -650; }
+  else if (fate === 'up') { p.vx = dir * 300; p.vy = -1500; }
+  else { p.vx = -dir * 700; p.vy = -1100; p.side = -dir; }       // ('flip': thrown right over them)
+}
+function madPupsStep(a, dt, T) {
+  const gy = a.gy;
+  for (let i = madPups.length - 1; i >= 0; i--) {
+    const p = madPups[i]; p.anim += dt;
+    if (p.st === 'walk' || p.st === 'run') {
+      const d = p.tx - p.x, sp = p.spd * dt;
+      if (Math.abs(d) <= sp) { p.x = p.tx; p.st = 'wait'; } else { p.x += Math.sign(d) * sp; p.face = Math.sign(d) || p.face; }
+      p.action.pose = p.st === 'run' ? maRun(p, p.stride || 16) : p.st === 'walk' ? maWalk(p) : p.action.pose; p.y = gy;
+    }
+    if (p.st === 'wait' && p.ring && T >= 20.4) { const want = maSlot(a, p.ring, p.slot || 0); if (Math.abs(want - p.x) > 28) { p.st = 'run'; p.spd = 460; p.tx = want; } }   // (keeping round them as the fight moves)
+    if (p.st === 'wait') { const b = Math.sin(p.anim * 7 + p.seed); p.action.pose = CG_P(0.2, -8 + 2 * b, [0.7, 0.5], [-0.6, 0.4], [1.0 + 0.2 * b, -1.5], [0.6, -1.7]); p.y = gy; p.face = Math.sign(a.vx - p.x) || p.face; }
+    else if (p.st === 'in') {                                      // coming in at them
+      const u = clamp((T - p.t0) / Math.max(0.05, p.t1 - p.t0), 0, 1);
+      const S = p.sty || MA_STY[0], e = S.dive ? u * u : u;
+      p.tx = a.vx + (p.inDir || 0) * S.d; p.x = lerp(p.x0, p.tx, e); p.face = Math.sign(a.vx - p.x) || p.face;
+      p.y = gy - (S.dive ? S.hop * Math.sin(Math.min(1, u * 1.6) * Math.PI / 2) * (1 - u) * 2 : (p.hop || 0) * Math.sin(u * Math.PI)) + (S.low && u > 0.4 ? 14 : 0);
+      let q = u < 0.85 ? (S.pre === 'run' ? maRun(p, p.stride || 16) : CG_POSE[S.pre] || maRun(p)) : CG_POSE[S.hit] || CG_POSE.cross;
+      if (S.spin && u < 0.85) q = { ...q, spin: S.spin * Math.PI * 2 * u * (p.face || 1) };
+      p.action.pose = q;
+      if (u > 0.3 && Math.random() < dt * 25) ghosts.push({ fig: figureOf(p), life: 0.14, max: 0.14, color: '#ff1a1a' });
+    } else if (p.st === 'strike') { p.action.pose = CG_POSE[(p.sty || MA_STY[0]).hit] || CG_POSE.cross; p.y = gy; }
+    else if (p.st === 'reel') {                                    // (rocked by a combo - the next blow's coming)
+      p.reelT += dt; p.y = gy; p.action.pose = CG_POSE.stag; p.face = Math.sign(a.vx - p.x) || p.face;
+      if (p.reelT > 1.2) madFate(a, p, 'fly', -p.face);
+    }
+    else if (p.st === 'hold') {                                    // (set pieces: placed by the script)
+      p.action.pose = p.holdPose || CG_POSE.fly;
+    } else if (p.st === 'air') {
+      p.vy += 2600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.spinA += p.spinV * dt;
+      p.action.pose = { ...CG_POSE.tumble, spin: p.spinA };
+      if (Math.random() < dt * 30) ghosts.push({ fig: figureOf(p), life: 0.18, max: 0.18, color: '#ff1a1a' });   // (a trail behind them)
+      if (p.y >= gy && p.vy > 0) {
+        p.y = gy; dust(p.x, gy, 10, 2);
+        if (!p.bounced && Math.abs(p.vx) > 400) { p.bounced = true; p.vy = -p.vy * 0.35; p.vx *= 0.5; }   // (they BOUNCE)
+        else { p.st = 'lie'; p.lieT = 0; }
+      }
+    }
+    if (p.st === 'lie') { p.lieT += dt; p.action.pose = { ...CG_POSE.lie, spin: (p.side || 1) * Math.PI / 2 }; p.y = gy + LIE_DY; if (p.lieT > 3) { madPupFx(p, false); p.st = 'gone'; } }
+    if (p.st === 'gone') { madPups.splice(i, 1); continue; }
+    tickPose(p, dt);
+  }
+}
+const maWaiting = (a, s) => madPups.filter(p => (p.st === 'wait' || p.st === 'run') && p.ring === s);
+function maFillRing(a, T) {                                        // keep the ring round them topped up - more keep coming out of the pillar
+  for (const s of [1, -1]) {
+    const W = maWaiting(a, s).length + madPups.filter(p => p.st === 'run' && p.ring === s).length;
+    if (W >= MAD_ARMY.ring || (a.fillAt && T < a.fillAt[s])) continue;
+    a.fillAt = a.fillAt || {}; a.fillAt[s] = T + 0.12;
+    const wx = s * a.D, x0 = clamp(a.vx + wx * 820, BLAST.left + 60, BLAST.right - 60);   // (running in out of the dimension, both sides, nonstop)
+    const p = madPup(a.f, a, x0, -wx); p.ring = s; p.slot = W; p.st = 'run'; p.spd = 620; p.tx = maSlot(a, s, W);
+  }
+}
+const maSlot = (a, s, n) => clamp(a.vx + s * a.D * (140 + n * 40 + hash(a.made) * 12), BLAST.left + 120, BLAST.right - 120);   // (CLOSE - the next one's always right there)
 function startMadComeback(f) {
-  f.madCbUsed = true; f.ult = 0; f.ultPower = 1;
-  const cx = madMid();
-  Object.assign(f, { respawnTimer: 0, shielding: false, vx: 0, vy: 0, x: cx, y: STAGE.y, ground: true, onPlatform: null });
-  f.invuln = Math.max(f.invuln || 0, MADCB.end + 0.4);
-  f.action = { type: 'madCb', t: 0, x: cx, y: STAGE.y, pose: MAD_P.stand, sent: false };
-  ultBanner = { t: 1.6, title: 'COMEBACK', name: 'TENGAI SHINSEI', color: '#ff5a1a', who: f };
-  for (let k = 0; k < 3; k++) auraWaves.push({ x: cx, y: STAGE.y - 60, t: -k * 0.08, dur: 0.6, max: 160 + k * 80, color: k % 2 ? '#ffffff' : '#7a0b0b' });
-  burst(cx, STAGE.y - 60, ['#1a0000', '#7a0b0b', '#ff1a1a', '#ffffff'], 46, 0, Math.PI, 760, { grav: 0 }); ring(cx, STAGE.y - 40);
+  f.madCbUsed = true; f.ultPower = 1; f.madBy = f.lastHitBy;          // (its bar was spent on the KO - see the KO code)
+  const v = madFoe(f), L = stageL(), R = stageR(), mid = (L + R) / 2, gy = STAGE.y;
+  const D = f.x < mid ? -1 : 1;                                        // (he's back on the side he went out on - the army's side)
+  const M = mid, cb = M + D * MA_GAP.army, px = cb + D * 90, vx0 = M - D * MA_GAP.them;   // (the dimension goes on forever: VERY far apart - they meet in the middle of the stage)
+  Object.assign(f, { respawnTimer: 0, shielding: false, vx: 0, vy: 0, x: cb, y: gy, ground: true, onPlatform: null, face: -D });
+  f.invuln = Math.max(f.invuln || 0, 0.6);
+  madPups.length = 0;
+  f.action = { type: 'madCb', t: 0, songT: 0, x: cb, y: gy, gy, D, px, vx: vx0, v, f, ev: new Set(), ex: MA_EX.map(() => ({})), made: 0, pose: MAD_P.kneel,
+               cam: { x: cb, y: gy - 60, z: 1.9, speed: 4 }, slashes: [], home: M, M };
+  if (v) { v.shielding = false; v.vx = v.vy = 0; v.action = { type: 'madVictim', t: 0, by: f, pose: CG_POSE.stand }; v.x = vx0; v.y = gy; v.ground = true; v.face = D; }
+  ultBanner = { t: 1.6, title: 'COMEBACK', name: 'THE ENDLESS ARMY', color: '#ff1a1a', who: f };
+  for (let k = 0; k < 3; k++) auraWaves.push({ x: cb, y: gy - 60, t: -k * 0.08, dur: 0.6, max: 160 + k * 80, color: k % 2 ? '#ffffff' : '#7a0b0b' });
+  burst(cb, gy - 60, ['#1a0000', '#7a0b0b', '#ff1a1a', '#ffffff'], 46, 0, Math.PI, 760, { grav: 0 }); ring(cb, gy - 40);
   shake = Math.max(shake, 16); sfx.huge ? sfx.huge() : sfx.slam();
   playMadSong(f);
 }
-function stepMadCb(f, a, dt) {                                      // (a.t: ticked by stepAction)
-  f.vx = f.vy = 0; f.x = a.x; f.y = a.y; f.shielding = false; f.running = false;
-  f.invuln = Math.max(f.invuln || 0, 0.4);
-  const o = nearestFoe(f); if (o) f.face = Math.sign(o.x - f.x) || f.face;
-  a.pose = a.t < 1.0 ? MAD_P.stand : MAD_P.raise;
-  if (!a.sent && a.t >= MADCB.warn) {                              // the meteors: their paths light up in the sky...
-    a.sent = true;
-    const mid = madMid(), L = stageDef.ring ? ringL() : stageL(), R = stageDef.ring ? ringR() : stageR(), hit = new Set();
-    for (const side of [-1, 1]) {
-      const edge = side < 0 ? L : R;
-      madMeteors.push({ owner: f, side, dir: -side, t: 0, flyAt: MADCB.voice - MADCB.warn, hit, power: f.ultPower || 1, boom: false,
-                        x0: edge + side * MADCB.out, y0: STAGE.y - MADCB.startUp, x1: mid + side * 4, y1: STAGE.y + MADCB.endDown,
-                        x: edge + side * MADCB.out, y: STAGE.y - MADCB.startUp, rot: Math.random() * 6, seed: Math.random() * 100 });
+function endMadComeback(f, a) {
+  for (const p of madPups) madPupFx(p, true);
+  madPups.length = 0;
+  const v = a && a.v;
+  if (v && v.action && v.action.type === 'madVictim') { v.action = null; v.invuln = Math.max(v.invuln || 0, 0.8); v.x = clamp(v.x, stageL() + 60, stageR() - 60); v.y = STAGE.y; v.vx = v.vy = 0; }   // (back on the stage when the dimension's gone)
+  if (a) for (let k = 0; k < 3; k++) auraWaves.push({ x: f.x, y: a.gy - 60, t: -k * 0.08, dur: 0.6, max: 200 + k * 120, color: k % 2 ? '#ffffff' : '#ff1a1a' });
+  f.action = null; f.invuln = Math.max(f.invuln || 0, 0.6); f.x = clamp(f.x, stageL() + 60, stageR() - 60); f.y = STAGE.y; f.vx = f.vy = 0;
+  burst(f.x, f.y - 50, ['#1a0000', '#7a0b0b', '#ff1a1a', '#ffffff'], 30, 0, Math.PI, 600, { grav: 0 });   // (back on the stage)
+}
+function stepMadCb(f, a, dt) {
+  a.songT += dt / uiRealRate();                                    // (song time - kept in step with the song itself, offline)
+  if (f.madSong && f.madSong.el && !f.madSong.el.paused && !netActive()) { const ct = f.madSong.el.currentTime; if (ct > 0.05 && Math.abs(ct - a.songT) < 0.6) a.songT = ct; }
+  const T = a.songT, A = MAD_ARMY, gy = a.gy, D = a.D, v = a.v, ev = k => (a.ev.has(k) ? false : (a.ev.add(k), true));
+  f.vx = f.vy = 0; f.x = a.x; f.y = gy; f.ground = true; f.shielding = false; f.running = false;
+  f.invuln = Math.max(f.invuln || 0, 0.4); f.bleed = null; f.fkStk = null;
+  if (!v || !fighters.includes(v) || v.respawnTimer > 0 || v.out) { endMadComeback(f, a); return; }
+  if (!v.action || v.action.type !== 'madVictim') v.action = { type: 'madVictim', t: 0, by: f, pose: CG_POSE.guard };
+  if (T >= A.end) { endMadComeback(f, a); return; }
+  // ---- HIM: kneeling, then up - sending them in
+  f.face = Math.sign(v.x - f.x) || -D;
+  const sgn = Math.floor(T / 0.28);
+  if (T < 3.0) a.pose = madSignPose(T, { lean: 0.35, bob: -24, legA: [1.1, 1.8], legB: [-0.4, 1.9] });        // kneeling, weaving the signs
+  else if (T < 3.4) a.pose = MAD_P.raise;                                                                       // (the pillar comes down)
+  else if (T < 6.0) a.pose = madSignPose(T, { lean: 0.06, bob: -4, legA: [0.42, 0.1], legB: [-0.38, 0.08] });  // up, still signing as they pour out
+  else { const q = { ...MAD_P.point }; q.bob += Math.sin(T * 3) * 1.5; a.pose = q; }
+  if (T < 6.0 && (T < 3.0 || T >= 3.4) && a.lastSign !== sgn) {      // (a flicker of red at his hands on every sign)
+    a.lastSign = sgn; const hx = f.x + f.face * 16, hy = f.y - (T < 3.0 ? 40 : 62);
+    for (let k = 0; k < 5; k++) particles.push({ x: hx, y: hy, vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 120, life: 0.3, max: 0.3, size: 2.5, color: k % 2 ? '#ff1a1a' : '#ffffff', type: 'bit', grav: 0 });
+    auraWaves.push({ x: hx, y: hy, t: 0, dur: 0.18, max: 26, color: '#ff3a2a' });
+  }
+  // ---- THE PILLAR, and the army walking out of it
+  if (T >= 3.0 && ev('pillar')) {
+    a.pillarAt = T;
+    for (let k = 0; k < 3; k++) auraWaves.push({ x: a.px, y: gy - 30, t: -k * 0.07, dur: 0.6, max: 180 + k * 90, color: k % 2 ? '#ffffff' : '#7a0b0b' });
+    burst(a.px, gy - 20, ['#1a0000', '#7a0b0b', '#ff1a1a', '#ffffff'], 40, -Math.PI / 2, Math.PI, 700, { grav: 300 });
+    shake = Math.max(shake, 22); sfx.slam();
+    for (let k = 0; k < 4; k++) { const p = madPup(f, a, a.px - D * k * 6, -D); p.st = 'walk'; p.spd = 120; p.tx = a.px - D * (150 + k * 40); }
+  }
+  if (T >= 3.4 && T < 6.0 && madPups.length < A.crowd && T >= (a.nextOut || 0)) {
+    a.nextOut = T + 0.16; const k = madPups.length;
+    const p = madPup(f, a, a.px, -D); p.st = 'walk'; p.spd = 170; p.tx = a.px - D * (110 + (k % 8) * 34 + Math.floor(k / 8) * 17);
+  }
+  if (T >= 9.4 && ev('charge1')) { const M = a.M, d = Math.max(0, Math.min(...madPups.map(p => Math.abs(p.x - M))) - 260); for (const p of madPups) { p.st = 'run'; p.spd = d / (10.2 * uiRealRate()); p.tx = p.x - D * d; p.stride = 13 + hash(p.seed * 3.3) * 7; } }   // (the LONG run in - both runs in the song, 9.4 to 19.6)
+  if (T >= 19.6 && ev('charge2')) {                                // the army fans out on THEIR side - nobody runs past them
+    madPups.slice().sort((p, q) => Math.abs(p.x - a.vx) - Math.abs(q.x - a.vx)).forEach((p, i) => { p.ring = 1; p.slot = i; p.st = 'run'; p.spd = 760; p.tx = maSlot(a, 1, i) + (a.M - a.vx); });   // (their places round where THEY'LL stop)
+  }
+  if (T >= 20.4 && ev('farSide')) for (let k = 0; k < A.ring; k++) {   // ...and the far side BURSTS up out of the floor, already there round them
+    const x = maSlot(a, -1, k), p = madPup(f, a, x, D); p.ring = -1; p.slot = k; p.st = 'wait'; p.y = gy;
+    burst(x, gy - 30, ['#1a0000', '#7a0b0b', '#ff1a1a'], 10, -Math.PI / 2, 0.8, 420, { grav: 600 });
+    auraWaves.push({ x, y: gy - 30, t: -k * 0.02, dur: 0.25, max: 60, color: '#ff1a1a' });
+  }
+  if (T >= 20.4 && T < 59.0) maFillRing(a, T);   // (after 59 no more come - it's the last of them)
+  if (T >= 20.5 && ev('meet')) a.home = a.vx;
+  // ---- THE FIGHT: blow by blow
+  for (let i = 0; i < MA_EX.length; i++) {
+    const e = MA_EX[i], st = a.ex[i], [t, s, pre, mv, fate, hurt, kind, type, from] = e, wx = s * D, hit = type === 'hurt' || type === 'blk' ? t + 0.2 : t;
+    if (T < t - 0.4 || st.done) continue;
+    if (!st.p && from >= 0 && a.ex[from].p && a.ex[from].p.st === 'reel') st.p = a.ex[from].p;   // (the combo: the same one, still reeling)
+    if (!st.p && type === 'gslam') { if (a.held) st.p = a.held; else if (T >= t) { st.done = true; continue; } else continue; }   // (the one they're holding - once they've caught it)
+    if (!st.p) {                                                   // the next one in: out of the ring on that side (or from further off)
+      let p = maWaiting(a, s).sort((p1, p2) => Math.abs(p1.x - a.vx) - Math.abs(p2.x - a.vx))[0];
+      if (!p) p = madPup(f, a, clamp(a.vx + wx * 640, BLAST.left + 60, BLAST.right - 60), -wx);
+      const sty = MA_STY[(i * 3 + (i >> 3)) % MA_STY.length];
+      p.ring = 0; p.st = 'in'; p.inDir = wx; p.sty = sty; p.x0 = p.x; p.t0 = T; p.t1 = t - 0.03; p.tx = a.vx + wx * sty.d; p.hop = sty.hop;
+      st.p = p;
+    }
+    const p = st.p;
+    if ((type === 'hurt' || type === 'blk' || type === 'trade') && T >= t && !st.hurt) {   // the clone throws one first...
+      st.hurt = true; p.st = 'strike';
+      if (type === 'blk') {                                        // ...into their guard
+        burst(v.x + wx * 18, v.y - 60, ['#ffffff', A.cyan], 10, wx > 0 ? Math.PI : 0, 1.2, 380, { grav: 0 });
+        auraWaves.push({ x: v.x + wx * 18, y: v.y - 60, t: 0, dur: 0.15, max: 40, color: A.cyan }); sfx.parry(); shake = Math.max(shake, 5);
+        a.vx = maClampV(a, a.vx - wx * 16);
+      } else {                                                     // ...and it LANDS
+      v.damage += hurt * A.dmgK; v.hitFlash = 0.15; sfx.hit(0.9); shake = Math.max(shake, 8);
+      burst(v.x, v.y - 60, ['#ffffff', '#ff1a1a'], 12, wx > 0 ? Math.PI : 0, 1, 420, { grav: 0 });
+      if (gore) burst(v.x, v.y - 60, BLOOD, 8, -Math.PI / 2, 1.2, 300, { grav: 900, stain: true });
+      if (type !== 'trade') a.vx = maClampV(a, a.vx - wx * 22);   // (knocked back a step)
+      }
+    }
+    if (T >= hit && fate === 'held') {                             // CAUGHT - and up over their head it goes
+      st.done = true; p.st = 'held'; a.held = p; a.heldAt = T; a.heldNext = MA_EX.find(x => x[8] === i) || null; a.heldSeq = MA_EX.filter(x => x[8] === i);
+      sfx.whoosh(false); shake = Math.max(shake, 6);
+      burst(p.x, v.y - 60, ['#ffffff', '#ffd23f'], 8, -Math.PI / 2, 1, 360, { grav: 0 });
+      continue;
+    }
+    if (T >= hit && (type === 'swing' || type === 'toss') && a.held && a.held.st === 'held') {   // ...the one they're holding, USED on the next one
+      const W = a.held;
+      if (type === 'toss') { madFate(a, W, 'fly', wx); W.vx *= 1.5; W.vy *= 0.6; a.held = null; }   // (and finally hurled right into it)
+      st.club = true; const cx = (W.x + p.x) / 2, cy = (W.y + p.y) / 2 - 30;
+      for (let q = 0; q < 2; q++) auraWaves.push({ x: cx, y: cy, t: -q * 0.05, dur: 0.32, max: 150 + q * 90, color: q ? '#ff1a1a' : '#ffffff' });
+      burst(cx, cy, ['#ffffff', '#ff1a1a', '#ffd23f'], 30, wx > 0 ? 0 : Math.PI, 1.0, 950, { grav: 0 });
+      shake = Math.max(shake, 26); camPunch = 1; hitstop = Math.max(hitstop, 0.06); sfx.clash(true);
+    }
+    if (T >= hit && type === 'gslam') {                            // DRIVEN into the floor
+      cracks.push({ x: p.x, y: gy, life: 3, max: 3, seed: T * 13.7 % 1000, size: 2.2 }); dust(p.x, gy, 34, 3.6); sfx.slam(); shake = Math.max(shake, 26); camPunch = 1;
+      burst(p.x, gy - 10, ['#1a0000', '#7a0b0b', '#ff9a3a', '#ffffff'], 30, -Math.PI / 2, 1.3, 800, { grav: 900 });
+      auraWaves.push({ x: p.x, y: gy - 10, t: 0, dur: 0.3, max: 160, color: '#ff9a3a' }); a.held = null;
+    }
+    if (T >= hit && fate === 'stag') {                             // a blow of the COMBO: it rocks them, and the next one's coming
+      st.done = true; p.st = 'reel'; p.reelT = 0; p.x += wx * 44; p.face = -wx;
+      a.vx = maClampV(a, a.vx + wx * 22);
+      const hx = (v.x + p.x) / 2, hy = v.y - 55;
+      sfx.hit(0.8); shake = Math.max(shake, 7); camPunch = Math.max(camPunch, 0.3);
+      burst(hx, hy, ['#ffffff', '#ffd23f'], 10, wx > 0 ? 0 : Math.PI, 0.7, 520, { grav: 0 });
+      particles.push({ x: hx, y: hy, vx: 0, vy: 0, life: 0.08, max: 0.08, r: 16, type: 'impact' });
+      continue;
+    }
+    if (T >= hit) {                                                // ...and they take it apart
+      st.done = true; madFate(a, p, fate, wx);
+      if (st.club && p.st === 'air') { p.vx *= 1.5; p.vy *= 1.2; }   // (hit with a WHOLE CLONE: they go a long way)
+      const hx = (v.x + p.x) / 2, hy = v.y - 55, big = kind === 'big';
+      a.vx = maClampV(a, lerp(a.vx + wx * (MA_STEP[mv] || 40), a.home, 0.22));   // (every blow carries them into it - the fight MOVES - drifting back to the middle between)
+      if (big) { hitstop = Math.max(hitstop, 0.05); }   // (a freeze on the BIG ones - the script keeps time with the song through it)
+      camPunch = big ? 1 : 0.4; shake = Math.max(shake, big ? 22 : 9);
+      sfx.hit(1); if (big) sfx.clash(true);
+      burst(hx, hy, ['#ffffff', '#ffd23f', '#ff9a3a'], big ? 26 : 14, wx > 0 ? 0 : Math.PI, big ? 1.1 : 0.8, big ? 900 : 620, { grav: 0 });
+      particles.push({ x: hx, y: hy, vx: 0, vy: 0, life: 0.12, max: 0.12, r: big ? 34 : 22, type: 'impact' });
+      auraWaves.push({ x: hx, y: hy, t: 0, dur: big ? 0.3 : 0.2, max: big ? 170 : 90, color: '#ffffff' });
+      dust(v.x, gy, big ? 10 : 5, big ? 2.5 : 1.5);
+      if (big && (a.bigN = (a.bigN || 0) + 1) % 5 === 0) { impactFrame = 0.07; impactAt = { x: hx, y: hy, ang: wx > 0 ? 0 : Math.PI, all: false, focus: true }; }   // (every third big one: an IMPACT FRAME)
+      if (kind === 'fire') { burst(hx, v.y - 55, FIRE, 34, wx > 0 ? 0 : Math.PI, 0.9, 760, { grav: -200 }); shake = Math.max(shake, 16); }
+      if (kind === 'cut') { a.slashes.push({ t: T, x: hx, y: v.y - 55, dir: wx }); sfx.whoosh(true); }
+      if (fate === 'slam' && pre === 'push') dust(p.x, gy, 20, 3);
     }
   }
-  if (a.t >= MADCB.end) { f.action = null; f.invuln = Math.max(f.invuln || 0, 0.6); }
+  // ---- THEM: never still - walking up to it, sprinting in, and every blow carrying them across the stage
+  if (a.base === undefined) a.base = a.vx;
+  if (T < 20.5) {                                                  // (before the fight: the walk, then the sprint to meet them)
+    const u1 = clamp((T - 6.0) / 3.5, 0, 1), u2 = clamp((T - 15.0) / 5.4, 0, 1);
+    a.vx = a.base + D * (100 * u1 + (MA_GAP.them - 100) * u2);      // (a flat-out SPRINT - 500 px a second)
+  }
+  if (a.vd === undefined) a.vd = a.vx;
+  const moving = Math.abs(a.vx - a.vd);
+  a.vd = lerp(a.vd, a.vx, 1 - Math.exp(-dt * 14));
+  const wk = Math.sin(T * 9), rn = Math.sin(T * 16);
+  let vp = CG_POSE.stand, vface = D, hop = 0, off = 0, spin = 0, vx;
+  if (T >= 6.0 && T < 9.4) vp = CG_P(0.08, -3, [0.45 * wk, 0.25], [-0.45 * wk, 0.25], [-0.3 * wk, -0.3], [0.3 * wk, -0.3]);   // walking up to it
+  else if (T >= 9.4 && T < 11.5) vp = CG_POSE.guard;
+  else if (T >= 11.5 && T < 14.5) { vp = CG_POSE.charge; if (Math.random() < dt * 30) particles.push({ x: a.vd + (Math.random() - 0.5) * 50, y: gy - Math.random() * 40, vx: 0, vy: -380, life: 0.35, max: 0.35, size: 2.5, color: Math.random() < 0.5 ? '#ffffff' : (v.energy || A.cyan), type: 'bit', grav: 0 }); }
+  else if (T >= 14.5 && T < 15.0) vp = CG_P(0.25, -10 + 3 * rn, [0.8, 0.6], [-0.7, 0.4], [1.1, -1.6], [0.7, -1.8]);
+  else if (T >= 15.0 && T < 20.5) { vp = CG_P(0.6, -6, [1.1 * rn, 0.6], [-1.1 * rn, 0.5], [-0.9 * rn, -0.6], [0.9 * rn, -0.6]); if (Math.random() < dt * 14) dust(a.vd, gy, 2, 1); }   // SPRINTING in to meet them
+  let cur = null;
+  for (const e of MA_EX) if (T >= e[0] - 0.12 && T < e[0] + (e[7] === 'hurt' || e[7] === 'blk' ? 0.35 : 0.16)) cur = e;
+  if (cur) {
+    const [t, s, pre, mv, , , , type] = cur, hurt = type === 'hurt', hit = type === 'hurt' || type === 'blk' ? t + 0.2 : t, wx = s * D, pu = clamp((T - (t - 0.12)) / 0.12, 0, 1), k = clamp((T - hit) / 0.16, 0, 1);
+    vface = wx;
+    vp = T < t ? (CG_POSE[pre] || CG_POSE.guard) : hurt && T < hit ? CG_POSE.stag : type === 'blk' && T < hit ? CG_POSE.guard : (CG_POSE[mv] || CG_POSE.jab);
+    if (type === 'trade' && T >= t && T < t + 0.1) v.hitFlash = Math.max(v.hitFlash || 0, 0.08);   // (it's mutual)
+    if (type === 'blk' && T >= t && T < hit) off = -wx * 12 * Math.sin(clamp((T - t) / 0.2, 0, 1) * Math.PI);
+    if (mv === 'split' && T >= t - 0.08 && T < t + 0.16) hop = Math.max(hop, 34 * Math.sin(clamp((T - t + 0.08) / 0.24, 0, 1) * Math.PI));
+    if (pre === 'fly') { const u = clamp((T - (t - 0.12)) / 0.3, 0, 1); hop = 120 * Math.sin(u * Math.PI); off = wx * 50 * u; if (mv === 'upkick' || mv === 'kick') spin = -wx * Math.PI * 2 * clamp(u * 1.4, 0, 1); }   // (up and OVER - a somersault into it)
+    else if (pre === 'crouch' && T < t) off = -wx * 40 * Math.sin(pu * Math.PI);   // (slipping it)
+    else if (pre === 'push' && T < t) off = wx * 24 * pu;
+    if (hurt && T >= t && T < hit) off = -wx * 30 * Math.sin(clamp((T - t) / 0.2, 0, 1) * Math.PI);   // (rocked back by it)
+    if (T >= hit) off += wx * 26 * (1 - k);                         // (the snap of the blow)
+    if (mv === 'stomp' && T >= hit - 0.1 && T < hit) hop = Math.max(hop, 50 * Math.sin(clamp((T - hit + 0.1) / 0.1, 0, 1) * Math.PI));
+  } else if (a.held && a.held.st === 'held') { vp = CG_POSE.lift; vface = v.face || D; }
+  else if (T >= 20.5) { vp = CG_P(0.25, -10 + 3 * rn, [0.8, 0.6], [-0.7, 0.4], [1.1, -1.6], [0.7, -1.8]); vface = v.face || D; off = Math.sin(T * 5) * 8; }
+  vx = a.vd + off;
+  if (spin) vp = { ...vp, spin };
+  if ((moving > 25 || hop > 30) && T >= 17 && Math.random() < dt * 45) ghosts.push({ fig: figureOf(v), life: 0.2, max: 0.2, color: v.energy || '#ffffff' });   // (after-images when they move fast)
+  // set pieces
+  if (T >= 46.6 && ev('surPick')) { a.sur = maTake(a, 5, [0, 1, 2, 3, 4].map(k => (Math.cos(Math.PI + k / 4 * Math.PI) < 0 ? -1 : 1) * D)); a.sur.forEach((p, k) => { p.ang = Math.PI + (k / 4) * Math.PI; p.d0 = k * 0.07; }); }
+  if (a.sur && T >= 46.6 && T < 47.5) {                            // FIVE of them break off and come for them - running in, then up into the air
+    const sd = Math.sign(a.sur[Math.floor((T - 46.6) / 0.25) % 5].x - vx) || D;
+    vp = CG_POSE.guard; vface = sd;
+    for (const p of a.sur) { const cx = vx + Math.cos(p.ang) * 150, cy = gy - 70 + Math.sin(p.ang) * 105; maApproach(p, T, 46.6, 47.05 + p.d0 * 0.5, 47.5, gy, vx + Math.sign(Math.cos(p.ang) || p.x - vx) * 170, cx, cy, CG_POSE.fly); }
+  }
+  if (T >= 47.5 && T < 49.0) {                                     // SURROUNDED - five of them in the air, all round them
+    vp = CG_POSE.charge;
+    const u = clamp((T - 47.5) / 1.5, 0, 1);
+    for (const p of a.sur || []) if (p.st === 'set') { const R = 150 * (1 - 0.3 * u); p.x = vx + Math.cos(p.ang) * R; p.y = gy - 70 + Math.sin(p.ang) * R * 0.7; p.face = Math.sign(vx - p.x) || 1; p.action.pose = CG_POSE.fly; }
+    if (T >= 48.4 && Math.random() < dt * 30) particles.push({ x: vx + (Math.random() - 0.5) * 60, y: gy - Math.random() * 120, vx: 0, vy: -300, life: 0.3, max: 0.3, size: 2.5, color: Math.random() < 0.5 ? '#ffffff' : A.cyan, type: 'bit', grav: 0 });
+  }
+  if (T >= 49.04 && ev('dome')) {                                   // ...the DOME of cyan light
+    for (const p of a.sur || []) if (p.st === 'set') { madFate(a, p, 'fly', Math.sign(p.x - vx) || 1); p.vy = -700; }
+    for (let k = 0; k < 4; k++) auraWaves.push({ x: vx, y: gy - 60, t: -k * 0.06, dur: 0.7, max: 260 + k * 140, color: k % 2 ? '#ffffff' : A.cyan });
+    burst(vx, gy - 60, ['#ffffff', A.cyan], 60, 0, Math.PI, 1000, { grav: 0 }); shake = Math.max(shake, 30); sfx.huge ? sfx.huge() : sfx.slam();
+  }
+  if (T >= 54.0 && T < 54.6) { vp = CG_POSE.charge; if (Math.random() < dt * 40) particles.push({ x: vx + (Math.random() - 0.5) * 50, y: gy - Math.random() * 40, vx: 0, vy: -400, life: 0.35, max: 0.35, size: 2.5, color: A.cyan, type: 'bit', grav: 0 }); }
+  if (T >= 56.6 && ev('pilePick')) { a.pile = maTake(a, 3, [-1, 1, 1]); a.pileAt = vx; }
+  if (a.pile && T >= 56.6 && T < 58.06) {                           // THREE of them charge in together and dive on them...
+    const S = [[-1, 'jab', 0], [1, 'cross', 0], [D, 'stomp', -50]];
+    a.pile.forEach((p, k) => { const [sd, ps, dy] = S[k], w = k < 2 ? sd * D : sd; maApproach(p, T, 56.6, 56.95 + k * 0.05, 57.3, gy, a.pileAt + w * 160, vx + (k < 2 ? w * 34 : 0), gy + dy, CG_POSE[ps]); if (T >= 57.3) p.face = Math.sign(vx - p.x) || -w; });
+    if (T < 57.3) { vp = CG_POSE.guard; vface = Math.sign(a.pile[Math.floor((T - 56.6) / 0.23) % 3].x - vx) || D; }
+  }
+  if (T >= 57.3 && T < 58.06) {                                     // dragged down under three of them...
+    vp = CG_POSE.kneel;
+    if (ev('pile')) {
+      v.damage += 6 * A.dmgK; v.hitFlash = 0.15; sfx.hit(0.9); shake = Math.max(shake, 10);
+    }
+  }
+  if (T >= 58.06 && ev('break')) {                                  // ...and burst out of the pile
+    for (const p of a.pile || []) if (p.st === 'set') { madPupFx(p, true); p.st = 'gone'; }
+    burst(vx, gy - 50, ['#1a0000', '#7a0b0b', '#ff1a1a', '#ffffff'], 60, 0, Math.PI, 900, { grav: 400 }); if (gore) burst(vx, gy - 50, BLOOD, 30, -Math.PI / 2, 2, 700, { grav: 900, stain: true });
+    for (let k = 0; k < 3; k++) auraWaves.push({ x: vx, y: gy - 50, t: -k * 0.06, dur: 0.5, max: 180 + k * 100, color: k % 2 ? '#ffffff' : '#ff1a1a' });
+    shake = Math.max(shake, 28); sfx.slam();
+  }
+  if (T >= 60.6 && ev('regroup')) {                               // THE LAST OF THEM fall back into a line (the nearest few still come at them first)
+    const N = MA_LINE.length, left = MA_EX.filter(e => e[0] >= 60.6).length;
+    const pool = madPups.filter(p => p.ring && (p.st === 'wait' || p.st === 'run')).sort((p, q) => Math.abs(p.x - a.vx) - Math.abs(q.x - a.vx));
+    const keep = Math.min(left, Math.max(0, pool.length - N)), mine = pool.slice(keep, keep + N);
+    for (const p of pool.slice(keep + N)) { madPupFx(p, false); p.st = 'gone'; }
+    while (mine.length < N) mine.push(madPup(f, a, clamp(a.vx - D * 1000, BLAST.left + 60, BLAST.right - 60), D));
+    for (const p of mine) { p.ring = 0; p.st = 'run'; p.spd = 760; }
+    a.lineUp = mine.sort((p, q) => Math.abs(p.x - a.vx) - Math.abs(q.x - a.vx));
+  }
+  if (a.lineUp && !a.line) for (let k = 0; k < a.lineUp.length; k++) {   // (taking their places down the line)
+    const p = a.lineUp[k], x = maClampV(a, a.vx - D * (170 + k * 95));
+    if (p.st === 'wait' && Math.abs(x - p.x) > 16) p.st = 'run';
+    if (p.st === 'run') { p.tx = x; p.spd = 760; } else p.face = D;
+  }
+  if (T >= 61.9 && ev('line')) {                                   // the whole LINE of them...
+    const room = -D;
+    for (const p of a.lineUp) { p.st = 'hold'; p.holdPose = CG_POSE.guard; p.y = gy; p.face = -room; }
+    a.line = { from: a.vx, dir: room, pups: a.lineUp, xs: a.lineUp.map(p => p.x) };
+  }
+  if (a.line && T >= 61.9) {                                       // ...and a streak of cyan light down it: a clone on every beat
+    const L = a.line; let k = MA_LINE.findIndex(t => T < t); if (k < 0) k = MA_LINE.length;
+    const prevX = k ? L.xs[k - 1] - L.dir * 40 : L.from, nextX = k < MA_LINE.length ? L.xs[k] - L.dir * 48 : prevX;
+    const u = k < MA_LINE.length ? clamp((T - (MA_LINE[k] - 0.08)) / 0.08, 0, 1) : 1;
+    vx = lerp(prevX, nextX, easeOut(u)); vface = L.dir; a.vx = a.vd = vx;
+    vp = u > 0 && u < 1 ? CG_POSE.run : CG_POSE[['jab', 'cross', 'kick', 'knee', 'upkick', 'cross', 'fin'][Math.max(0, k - 1) % 7]];
+    if (u > 0 && u < 1 && Math.random() < dt * 80) ghosts.push({ fig: figureOf(v), life: 0.25, max: 0.25, color: A.cyan });
+    for (let q = 0; q < MA_LINE.length; q++) {
+      const p = L.pups[q];
+      if (p.lineDone || T < MA_LINE[q]) continue;
+      p.lineDone = true;
+      const last = q === MA_LINE.length - 1;
+      madFate(a, p, last ? 'burst' : 'up', L.dir);
+      burst(p.x, gy - 55, ['#ffffff', A.cyan], last ? 40 : 16, -Math.PI / 2, 1.2, last ? 1000 : 650, { grav: 0 });
+      auraWaves.push({ x: p.x, y: gy - 55, t: 0, dur: 0.3, max: last ? 260 : 130, color: last ? A.cyan : '#ffffff' });
+      sfx.hit(1); camPunch = 1; shake = Math.max(shake, last ? 30 : 14);
+      if (last) { sfx.clash(true); hitstop = Math.max(hitstop, 0.08); impactFrame = 0.08; impactAt = { x: p.x, y: gy - 55, ang: L.dir > 0 ? 0 : Math.PI, all: false, focus: true }; }
+    }
+  }
+  a.sword = T >= 64.5;
+  v.x = vx; v.y = gy - hop; v.vx = v.vy = 0; v.ground = hop <= 0; v.onPlatform = null; v.face = vface; v.shielding = false;
+  v.action.pose = vp;
+  if (a.held && a.held.st === 'held') {                            // THE CLONE THEY'RE HOLDING - in their hands, wherever their hands go
+    const p = a.held, N = a.heldNext, ez = u => u * u * (3 - 2 * u);
+    let fc = v.face || D, arm = Math.PI, lean = -0.1, bob = -8, sp = 0, hp = 0;
+    const g = clamp((T - a.heldAt) / 0.15, 0, 1); arm = lerp(1.6, Math.PI, ez(g));   // (hauled up over their head)
+    if (N && N[7] === 'gslam' && T <= N[0]) {                      // the SPIN SLAM: up, a jump, a full flip with it - and DOWN into the floor
+      const k = clamp((T - a.heldAt) / Math.max(0.3, N[0] - a.heldAt), 0, 1);
+      if (k < 0.2) { const u = ez(k / 0.2); arm = lerp(1.6, Math.PI, u); bob = lerp(-8, -20, u); lean = 0.25 * u; }
+      else {
+        const u = (k - 0.2) / 0.8; hp = 170 * Math.sin(Math.PI * u); bob = -6;
+        if (k < 0.82) { sp = fc * Math.PI * 2 * ez((k - 0.2) / 0.62); arm = Math.PI; lean = -0.1; }
+        else { const w = (k - 0.82) / 0.18; arm = lerp(Math.PI, 0.55, w * w); lean = lerp(-0.1, 0.95, w); bob = lerp(-6, -22, w); }
+      }
+      if (k > 0.2 && Math.random() < dt * 70) ghosts.push({ fig: figureOf(p), life: 0.16, max: 0.16, color: '#ff1a1a' });
+    } else {
+      const E = (a.heldSeq || []).find(x => T < x[0] + 0.22);
+      if (E && T >= E[0] - 0.26 && E[7] !== 'gslam') {             // THE CLUB: wound right back... and WHIPPED through the next one
+        fc = E[1] * D; const pre = T < E[0], k = pre ? clamp((T - (E[0] - 0.26)) / 0.26, 0, 1) : clamp((T - E[0]) / 0.22, 0, 1);
+        if (E[3] === 'swing') { arm = pre ? lerp(Math.PI, -2.2, ez(Math.min(1, k * 1.8))) : -2.2; if (pre && k > 0.55) arm = lerp(-2.2, 1.5, ((k - 0.55) / 0.45) ** 2); if (!pre) arm = lerp(1.5, 0.6, k); lean = pre ? lerp(-0.3, 0.6, k * k) : lerp(0.6, 0.3, k); bob = -14; }
+        else if (E[3] === 'smash') { arm = pre ? lerp(Math.PI, -2.7, ez(Math.min(1, k * 2))) : 0.5; if (pre && k > 0.5) arm = lerp(-2.7, 0.5, ((k - 0.5) / 0.5) ** 2); lean = pre ? lerp(-0.35, 0.9, k * k) : 0.9; bob = pre ? -10 : -24; hp = pre ? 50 * Math.sin(Math.PI * k) : 0; }
+        else { arm = 1.6; sp = pre ? fc * Math.PI * 2 * ez(k) : 0; lean = 0.1; bob = -12; hp = pre ? 30 * Math.sin(Math.PI * k) : 0; }   // (the 360 - and LET GO)
+        if (Math.random() < dt * 70) ghosts.push({ fig: figureOf(p), life: 0.14, max: 0.14, color: '#ffffff' });
+      }
+    }
+    const pz = { ...CG_P(lean, bob, [0.85, 0.5], [-0.8, 0.35], [arm, 0.05], [arm - 0.18, 0.08]), spin: sp, raw: true };
+    v.face = fc; v.y = gy - hp; v.ground = hp <= 0; v.action.pose = pz;
+    const tp = figureTips({ x: v.x, y: v.y, face: fc, look: v.look, disp: pz });
+    if (tp) {
+      const hx = (tp.hA.x + tp.hB.x) / 2, hy = (tp.hA.y + tp.hB.y) / 2, px0 = v.x, py0 = v.y - 42;
+      let dx = hx - px0, dy = hy - py0; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+      p.x = hx + dx * 36; p.y = hy + dy * 36 + 38;                 // (held by the legs: its hips just past their hands, head pointing out)
+      p.face = fc; p.action.pose = { ...CG_POSE.tumble, spin: Math.atan2(dx, -dy), raw: true };
+    }
+    if (T - a.heldAt > 3) { madFate(a, p, 'fly', fc); a.held = null; }   // (never held for long)
+  }
+  madPupsStep(a, dt, T);
+  // ---- the camera
+  let c = MA_CAM[0]; for (const k of MA_CAM) if (T >= k[0]) c = k;
+  let tx = (f.x + v.x) / 2;
+  if (c[1] === 'c') tx = f.x; else if (c[1] === 'v') tx = v.x;
+  else if (c[1] === 'army0') tx = f.x - a.D * 300;   // (him and the army pouring out in front of him)
+  else if (c[1] === 'front') { const r = madPups.filter(p => p.st === 'run'); if (r.length) tx = (v.x + r.reduce((m, p) => Math.abs(p.x - v.x) < Math.abs(m - v.x) ? p.x : m, r[0].x)) / 2; }
+  else if (c[1] === 'army') { const r = madPups.filter(p => p.st === 'run'); if (r.length) tx = r.reduce((m, p) => Math.abs(p.x - v.x) < Math.abs(m - v.x) ? p.x : m, r[0].x); }
+  if (a.camKey !== c) { a.camKey = c; if (Math.abs(tx - cam.x) > 900) a.camCut = 3; }   // (a long way to go: CUT there, don't pan)
+  const cutNow = a.camCut > 0; if (cutNow) a.camCut--;
+  a.cam = { x: tx, y: gy - (c[2] >= 1.8 ? 70 : 110), z: c[2], speed: cutNow ? 2000 : c[1] === 'army' ? 6 : 4 };
 }
+// BEHIND everyone: the pillar, the dark, and the army
+function drawMadPillar() {
+  for (const f of fighters) {
+    const a = f.action;
+    if (!a || a.type !== 'madCb' || a.songT === undefined) continue;
+    const T = a.songT, A = MAD_ARMY, gy = a.gy;
+    drawMadHell(a, T, gy);
+    if (a.pillarAt !== undefined) {
+      const W = A.pillarW, grow = clamp((T - a.pillarAt) / 0.25, 0, 1), fade = clamp((A.end - T) / 0.8, 0, 1);
+      const top = gy - 2400, bot = lerp(top, gy, grow), pulse = 0.85 + 0.15 * Math.sin(T * 9);
+      ctx.save(); ctx.globalAlpha = 0.18 * fade * pulse; ctx.fillStyle = '#ff2a1a'; ctx.fillRect(a.px - W * 1.3, top, W * 2.6, bot - top);
+      ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = '#7a0b0b'; ctx.fillRect(a.px - W / 2, top, W, bot - top);
+      ctx.globalAlpha = 0.6 * fade * pulse; ctx.fillStyle = '#ff3a2a'; ctx.fillRect(a.px - W * 0.1, top, W * 0.2, bot - top);
+      ctx.restore();
+    }
+    const dark = (T >= 47.5 && T < 49.0) || (T >= 57.4 && T < 58.0) ? 0.6 : 0;
+    if (dark) { const vb = viewBounds(); ctx.fillStyle = `rgba(0,0,0,${dark})`; ctx.fillRect(vb.l - 60, vb.t - 60, vb.r - vb.l + 120, vb.b - vb.t + 120); }
+    for (const p of madPups) drawFighter(p);
+  }
+}
+// THE HELLFIRE DIMENSION: the world's gone - a burning sky, a wall of fire on the horizon, and a flat black floor forever
+function drawMadHell(a, T, gy) {
+  const k = clamp(T / 0.6, 0, 1) * clamp((MAD_ARMY.end - T) / 0.3, 0, 1);
+  if (k <= 0) return;
+  const vb = viewBounds(), l = vb.l - 80, r = vb.r + 80, t = vb.t - 80, b = vb.b + 80, hz = gy - 150;
+  ctx.save(); ctx.globalAlpha = k;
+  let g = ctx.createLinearGradient(0, t, 0, gy);
+  g.addColorStop(0, '#0a0000'); g.addColorStop(0.55, '#3a0503'); g.addColorStop(1, '#a3180a');
+  ctx.fillStyle = g; ctx.fillRect(l, t, r - l, gy - t);
+  // the wall of fire on the horizon (it rolls)
+  for (let L = 0; L < 3; L++) {
+    const col = ['#5a0804', '#c22a0c', '#ff7a1a'][L], amp = [150, 100, 55][L], sp = [1.3, 2.1, 3.2][L], step = 26;
+    ctx.fillStyle = col; ctx.globalAlpha = k * [0.9, 0.75, 0.6][L]; ctx.beginPath(); ctx.moveTo(l, gy);
+    for (let x = Math.floor(l / step) * step; x <= r + step; x += step) {
+      const n = Math.floor(x / step), f = 0.5 + 0.5 * Math.sin(T * sp * 3 + n * 1.7 + L) * Math.sin(T * sp * 1.3 + n * 0.6);
+      ctx.lineTo(x, gy - 20 - amp * (0.35 + 0.65 * f * (0.6 + 0.4 * hash(n * 3.1 + L))));
+    }
+    ctx.lineTo(r + step, gy); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = k;
+  // the floor: flat, black, glowing at the seams
+  g = ctx.createLinearGradient(0, gy, 0, b); g.addColorStop(0, '#2a0302'); g.addColorStop(0.15, '#120101'); g.addColorStop(1, '#050000');
+  ctx.fillStyle = g; ctx.fillRect(l, gy, r - l, b - gy);
+  ctx.strokeStyle = '#ff3a1a'; ctx.lineWidth = 3; ctx.globalAlpha = k * (0.8 + 0.2 * Math.sin(T * 7));
+  ctx.beginPath(); ctx.moveTo(l, gy); ctx.lineTo(r, gy); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.globalAlpha = k * 0.35; ctx.beginPath();
+  const cx = (vb.l + vb.r) / 2;
+  for (let n = -14; n <= 14; n++) { const x = cx + n * 140 - ((cx % 140) + 140) % 140; ctx.moveTo(x, gy); ctx.lineTo(cx + (x - cx) * 3.2, b); }
+  for (let n = 1; n <= 4; n++) { const y = gy + (b - gy) * (n * n) / 18; ctx.moveTo(l, y); ctx.lineTo(r, y); }
+  ctx.stroke();
+  // embers, rising
+  for (let i = 0; i < 70; i++) {
+    const h1 = hash(i * 1.37 + 0.5), h2 = hash(i * 2.91 + 1.1), life = 2.5 + h2 * 2, u = ((T + h1 * 9) / life) % 1;
+    const x = l + h1 * (r - l) + Math.sin(T * 2 + i) * 20, y = gy + 20 - u * (gy - t + 40);
+    ctx.globalAlpha = k * (1 - u) * 0.9; ctx.fillStyle = i % 3 ? '#ff8a2a' : '#ffd23f'; ctx.fillRect(x, y, 3 + h2 * 3, 3 + h2 * 3);
+  }
+  ctx.restore();
+}
+// IN FRONT: the lightning, the flashes, the cuts and the sword
+function drawMadFront() {
+  for (const f of fighters) {
+    const a = f.action;
+    if (!a || a.type !== 'madCb' || a.songT === undefined || !a.v) continue;
+    const T = a.songT, A = MAD_ARMY, v = a.v, vb = viewBounds(), full = c => { ctx.fillStyle = c; ctx.fillRect(vb.l - 60, vb.t - 60, vb.r - vb.l + 120, vb.b - vb.t + 120); };
+    ctx.save();
+    if (T >= 48.4 && T < 49.05) {                                  // the lightning, coming down on them
+      ctx.strokeStyle = A.cyan; ctx.lineWidth = 4; ctx.shadowColor = A.cyan; ctx.shadowBlur = 16; ctx.lineCap = 'round';
+      for (let b = 0; b < 3; b++) {
+        const sd = Math.floor(T * 20) + b * 7; let x = v.x + (hash(sd) - 0.5) * 160, y = vb.t;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let k = 1; k <= 8; k++) { y = lerp(vb.t, v.y - 40, k / 8); x = lerp(x, v.x, 0.25) + (hash(sd + k * 3.3) - 0.5) * 50; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+    }
+    if (T >= 49.0 && T < 49.35) { ctx.globalAlpha = 0.55 * (1 - (T - 49.0) / 0.35); full(A.cyan); ctx.globalAlpha = 1; }
+    if (T >= 62.0 && T < 62.35) { ctx.globalAlpha = 0.45 * (1 - (T - 62.0) / 0.35); full(A.cyan); ctx.globalAlpha = 1; }
+    if (T >= 66.0 && T < 66.4) { ctx.globalAlpha = 0.95 * (1 - (T - 66.0) / 0.4); full('#ffffff'); ctx.globalAlpha = 1; }
+    if (T >= 66.4 && T < 67.6) { ctx.globalAlpha = 0.55; full('#8a0000'); ctx.globalAlpha = 1; }
+    for (const s of a.slashes) {                                   // the cuts: white crescents
+      const k = (T - s.t) / 0.2; if (k < 0 || k > 1) continue;
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7 * (1 - k) + 1; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 70 + 20 * k, s.dir > 0 ? -1.3 : Math.PI - 1.3 + 0.0, s.dir > 0 ? 1.1 : Math.PI + 1.1); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (a.sword) {                                                 // THE SWORD in their hand
+      const last = a.slashes.length ? a.slashes[a.slashes.length - 1] : null, swing = last && T - last.t < 0.15;
+      const fc = v.face || 1, hx = v.x + fc * 22, hy = v.y - 64, ang = swing ? (fc > 0 ? -0.25 : Math.PI + 0.25) : (fc > 0 ? 2.3 : Math.PI - 2.3);
+      ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(hx - Math.cos(ang) * 14, hy - Math.sin(ang) * 14); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.strokeStyle = '#e8eef5'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(ang) * 84, hy + Math.sin(ang) * 84); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function madMeteorHits(M) {                                        // anyone (not his side) inside the rock
   const o = M.owner;
   for (const t of fighters) {

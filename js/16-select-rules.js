@@ -819,6 +819,7 @@ function nextNetRule() {                  // (ONLINE ROOM, the host: ULT BALL LO
 // likely with more than 2 players, who can also have one out while someone's holding one).
 const UB = { r: 30, hp: 20, good: 10, weak: 6, weakMul: 0.6, pity: 0.35, speed: 190, maxV: 520,
              flee: { near: 240, push: 1100 }, dart: { near: 150, v: 420, cd: 1.1 },
+             clone: 0.5, bossClone: 0.2, boss: 0.7,   // (a COLBALIAS CLONE's hit on it counts for this much of a hit - the arcade boss's clones: less; the arcade boss's OWN hits: this much)
              steal: 5, stealGap: 1.8, stealHit: 4.5, life: 45,   // (steal: hits in a row to KNOCK THE BALL LOOSE (4 -> 5) - any hit of stealHit% counts as a whole one)
              freq: { low: { next: [30, 42], dbl: 0.02 }, med: { next: [15, 21], dbl: 0.035 }, high: { next: [5, 9], dbl: 0.06 } }, dblMulti: 2.5 };   // (dbl: the chance each spawn brings a SECOND one - x dblMulti with 3+ players)
 // ULTIMATES IN ULT BALL MODE are rarer - so some are BUFFED there (ANIME mode keeps them as they were):
@@ -858,6 +859,8 @@ function ubHit(B, f, dmg, dir) {
   const o = ubOwner(f);
   if (!B || B.age < 0.5 || !o || o.ultBall || o.respawnTimer > 0) return false;
   let c = Math.min(dmg, UB.good) * (dmg < UB.weak ? UB.weakMul : 1);
+  if (f.minion) c *= o.arcadeBoss ? UB.bossClone : UB.clone;          // (his clones chip it - they don't break it for him)
+  else if (o.arcadeBoss) c *= UB.boss;                                 // (the boss hits HARD - not that hard on the ball, or you'd never get one)
   c *= 1 + UB.pity * ubBehind(o, fighters.filter(t => t !== o && !t.minion && !allies(o, t)));   // (the PITY bonus: behind on stocks)
   B.hp -= c;
   // THE HIT - make it OBVIOUS: a white flash, a squash, a shockwave ring, an impact star, shards, a crack, a tiny freeze
@@ -1049,7 +1052,8 @@ const ubOutline = () => { const k = 0.5 + 0.5 * Math.sin(time * 9); return 'rgb(
 // one before; by an edge it keeps one to get home), and doesn't swing till it's there. It drops down through floors to one
 // underneath, doesn't give up halfway up, and after a few goes without HITTING it - or too long in one spot - it leaves it a
 // while and fights.
-// COLBALIAS's CLONES go for it when it's near; the ARCADE FINAL BOSS and his clones are FERAL about it - but never off the stage.
+// COLBALIAS's CLONES go for it only when it's right by them - ONE clone at a time - and their hits count for less; the ARCADE
+// FINAL BOSS is a bit keener on it than anyone else (but he weighs it up like everyone) - and never off the stage.
 const UB_AI = { jumpCD: [0.35, 0.7], misses: 4, rest: 2.5, reachUp: 110, airGap: 0.16, still: 1.6 };
 const airJumpsLeft = f => Math.max(0, f.airJumps + ((f.look && f.look.extraJump) || 0));
 const jumpApex = v => (v * JUMP_SCALE) * (v * JUMP_SCALE) / (2 * GRAVITY);
@@ -1095,9 +1099,9 @@ function aiUltBall(f, ai, o, level) {
       if (Math.min(B.x - stageL(), stageR() - B.x) < 130) score -= 0.3;
       if (ai.ubRest > 0) score -= 1.5;                                     // (missed it a few times: leave it a while)
       score += (Math.random() - 0.5) * (level === 'EASY' ? 1.6 : level === 'NORMAL' ? 1 : level === 'HARD' ? 0.6 : 0.3);
-      if (f.minion) ai.ubOn = can && d < (feral ? 750 : 420) && !(ai.ubRest > 0);
-      else if (feral) ai.ubOn = can && !(near < 200 && oa && oa.type === 'attack' && oa.phase !== 'end' && Math.random() < 0.35);
-      else if (score > 0.3) ai.ubOn = true;
+      if (f.minion) ai.ubOn = can && d < (feral ? 260 : 320) && !(ai.ubRest > 0) && Math.random() < (feral ? 0.5 : 0.7)
+        && !fighters.some(c => c !== f && c.minion && c.owner === me && c.ai && c.ai.ubOn);   // (only ONE clone after it at a time)
+      else if (score > (feral ? 0.15 : 0.3)) ai.ubOn = true;              // (the ARCADE BOSS: a bit keener than anyone else - but he weighs it up too)
       else if (rival && dR < d * 0.75 && dR < 340) ai.ubDeny = rival;      // THEY'RE about to get it: go at them
     }
   }
@@ -1167,7 +1171,7 @@ function startMatch() {
     Object.assign(f, { ultBuf: 0, atkBuf: 0, spcBuf: 0, jumpBuf: 0, grabBuf: 0, dodgeBuf: 0, dirBuf: 0, tauntBuf: 0, flyBuf: 0,
                        atkTapT: 9, spcTapT: 9, jumpTapT: 9, ultPower: 1, ultNerfT: 0, cFlick: null, lastInp: null, stompCD: 0,
                        comboTimer: 0, comboKey: null, opening: 0, squat: 0, flip: 0, slide: 0,
-                       riseTop: 0, circle: null, drawZ: 0, repPaidAt: -9, odmPaid: false, sRounds: undefined, sniperN: 0, wfFlung: false, wfFree: 0, wfX: undefined, asPending: false, odm: null, odmHook: null, odmLedge: null, shipSong: null, tfUsedStock: false, bossSwapUsed: false });
+                       riseTop: 0, circle: null, drawZ: 0, repPaidAt: -9, odmPaid: false, sRounds: undefined, sniperN: 0, wfFlung: false, wfFree: 0, wfX: undefined, asPending: false, odm: null, odmHook: null, odmLedge: null, odmQueued: false, shipSong: null, tfUsedStock: false, bossSwapUsed: false });
     delete f.ai; delete f.odmGas;
   }
   applyStage(gameOptions.stage >= 0 ? gameOptions.stage : (voteStage ?? 0)); voteStage = null;   // (VOTE: the stage that won the vote)
@@ -1206,7 +1210,7 @@ function startMatch() {
   if (sandbox && netActive()) sandbox = false;
   SHOW_FIGHT_TEXT = sandbox;
   if (sandbox) { showControls = true; for (const f of fighters) f.stocks = Infinity; }
-  madMeteors.length = 0; projectiles.length = 0; particles.length = 0; ghosts.length = 0; stains.length = 0; cracks.length = 0; pitCracks.length = 0; painTexts.length = 0; scythes.length = 0; auraWaves.length = 0; ropeFx.length = 0;
+  madMeteors.length = 0; madPups.length = 0; projectiles.length = 0; particles.length = 0; ghosts.length = 0; stains.length = 0; cracks.length = 0; pitCracks.length = 0; painTexts.length = 0; scythes.length = 0; auraWaves.length = 0; ropeFx.length = 0;
   ult = null; demo = null; timeScale = 1; hitstop = 0; impactFrame = 0; critText = null; clashText = null; xray = null; slowmo = 0;
   lastXray = -1e9; camPunch = 0; ultBanner = null; for (const k of Object.keys(weaponLost)) delete weaponLost[k];   // (nothing left over from the last match - online, every computer must start the fight identically)
   paused = false; scene = 'fight';

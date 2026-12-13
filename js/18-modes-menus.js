@@ -1106,6 +1106,9 @@ const homeItemRect = k => { const n = homeItems().length, step = n > 9 ? 37 : n 
 function goHome() { scene = 'home'; home.phase = 'menu'; menuSfx('back'); }
 function homeUpdate(dt) {
   const devs = menuDevices(dt);
+  if (typeof introIdleTick === 'function')                        // (left alone on the title for 3 minutes: the INTRO plays again)
+    introIdleTick(dt, devs.some(d => Object.values(d.tap).some(Boolean)) || mouse.click || mouse.moved || Object.keys(pressed).length > 0);
+  if (scene !== 'home') return;
   if (home.phase === 'title') {                                   // PRESS ANY BUTTON
     if (menuTime > 0.3 && (devs.some(d => d.tap.ok || d.tap.start || d.tap.back || d.tap.alt || d.tap.esc) || mouse.click || Object.keys(pressed).length)) {
       unlockAudio();                                              // (a controller press counts too, where that's allowed)
@@ -1341,9 +1344,7 @@ function drawTitleCast(theme) {
 function drawDoodleFighters() { drawTitleCast('sketch'); }
 function drawHomeSketch() {
   withMenuDrawing(() => {
-    drawNotebook();
-    drawDoodleFighters();
-    drawDoodleTitle(W / 2 + 30, 214, 132);
+    titleStill(() => { drawNotebook(); drawDoodleFighters(); drawDoodleTitle(W / 2 + 30, 214, 132); });
     if (home.phase === 'title') {
       if (Math.floor(menuTime * 2) % 2 === 0) { sctx.font = `40px ${DOODLE_FONT}`; sctx.fillStyle = INK; sctx.fillText('PRESS ANY BUTTON', W / 2 + 30, 450); }
     } else {
@@ -1490,6 +1491,9 @@ function drawHome() {
 function drawOptions() { const th = menuTheme(); if (th === 'sketch') drawOptionsSketch(); else drawOptionsThemed(th); }
 
 // ---- COMBAT GODS ----
+// THE TITLE SCREEN IS STILL: its scenery, cast and logo are all drawn at this one moment (the prompt + menu cursor still move)
+const TITLE_STILL = 1.9;
+function titleStill(fn) { const t = menuTime; menuTime = TITLE_STILL; try { fn(); } finally { menuTime = t; } }
 function drawCGBackground() {
   sctx.fillStyle = '#0b0708'; sctx.fillRect(-OX, -OY, SW, SH);
   const g = sctx.createRadialGradient(W / 2, 230, 40, W / 2, 230, 720);
@@ -1518,10 +1522,11 @@ function cgSlash(x, y, w, h, color, k = 0) {                       // a ragged b
 }
 function drawHomeCG() {
   withMenuDrawing(() => {
-    drawCGBackground();
-    // the fighters, glowing, two on each side
-    drawTitleCast('cg');                                            // (the whole cast, mid-signature move - see TITLE_CAST)
-    drawCGTitle();                                                  // (the logo - see drawCGTitle)
+    titleStill(() => {
+      drawCGBackground();
+      drawTitleCast('cg');                                          // (the whole cast, mid-signature move - see TITLE_CAST)
+      drawCGTitle();                                                // (the logo - its shadow full of fights, see titleWithFootage)
+    });
     if (home.phase === 'title') {
       if (Math.floor(menuTime * 2) % 2 === 0) { sctx.font = `40px ${CG_FONT}`; sctx.fillStyle = '#ffffff'; sctx.fillText('PRESS ANY BUTTON', W / 2, 460); }
     } else homeItems().forEach((it, k) => {
@@ -1542,6 +1547,7 @@ function drawHomeCG() {
 // white marker letters, each with its own (stable) tilt / size / bounce plus a little "boil" jitter, a fat black
 // outline and a dark-red drop shadow
 function titleLetters(c, str, cx, y, size, family, o = {}) {
+  c.save();
   const ch = [...str], tilt = o.tilt || 0, sc = ch.map((_, i) => 1 + (hash(i * 3.7 + (o.seed || 0)) - 0.5) * (o.vary || 0));
   c.font = `${size}px ${family}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
   const w = ch.map((k, i) => c.measureText(k).width * sc[i] * (o.squeeze || 0.92));
@@ -1553,17 +1559,52 @@ function titleLetters(c, str, cx, y, size, family, o = {}) {
     const dy = (hash(p.i * 5.3 + (o.seed || 0) + 1) - 0.5) * (o.bounce || 0) * size;
     c.save(); c.translate(p.x + j, y + dy + j * 0.6); c.rotate(r); c.scale(p.s, p.s); fn(p.k); c.restore();
   });
-  const ol = size * (o.outline || 0.14), sh = size * 0.07;
+  const ol = size * (o.outline || 0.14), sh = size * (o.drop || 0.07), sw = ol * (o.dropW || 1);
   c.noOutline = true;                                               // (the logo draws its own outline)
-  c.fillStyle = c.strokeStyle = o.shadow; c.lineWidth = ol; each(k => { c.strokeText(k, sh, sh); c.fillText(k, sh, sh); });
-  c.strokeStyle = '#000'; c.lineWidth = ol; each(k => c.strokeText(k, 0, 0));
-  c.fillStyle = '#fff'; each(k => c.fillText(k, 0, 0));
+  if (o.phase !== 'face') {                                         // the drop shadow (or, with phase 'rim', a black rim round it)
+    c.fillStyle = c.strokeStyle = o.phase === 'rim' ? '#000' : o.shadow; c.lineWidth = sw + (o.phase === 'rim' ? size * 0.035 : 0);
+    each(k => { c.strokeText(k, sh, sh); c.fillText(k, sh, sh); });
+  }
+  if (o.phase !== 'shadow' && o.phase !== 'rim') {
+    c.strokeStyle = '#000'; c.lineWidth = ol; each(k => c.strokeText(k, 0, 0));
+    c.fillStyle = '#fff'; each(k => c.fillText(k, 0, 0));
+  }
   c.noOutline = false;
+  c.restore();
+}
+// THE TITLE'S SHADOW IS THE GAME: a silent loop of real CPU fights plays inside the logo's (big) drop shadow
+const titleFoot = (() => {
+  const v = document.createElement('video');
+  v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+  v.src = 'sounds/battle/title-footage.mp4';
+  return { v, seen: 0, cv: document.createElement('canvas') };
+})();
+setInterval(() => { if (!titleFoot.v.paused && performance.now() - titleFoot.seen > 400) titleFoot.v.pause(); }, 500);   // (off the title: it stops)
+const TITLE_DROP = { d: 0.1, w: 1.35 };   // (how far the footage shadow sits out from the letters, and how fat)
+const TITLE_FOOT_RECT = { x: W / 2 - 440, y: 34, w: 900, h: 282 };   // (where the footage sits, behind both words)
+// draw the logo's words with the footage filling their shadows. words: [[str, cx, y, size, family, o], ...]
+function titleWithFootage(words) {
+  const TF = titleFoot, v = TF.v; TF.seen = performance.now();
+  if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  const ok = v.readyState >= 2 && v.videoWidth > 0;
+  const big = o => ({ ...o, drop: TITLE_DROP.d, dropW: TITLE_DROP.w });
+  if (!ok) { for (const [s, x, y, z, f, o] of words) titleLetters(sctx, s, x, y, z, f, big(o)); return; }   // (still loading: a plain shadow)
+  for (const [s, x, y, z, f, o] of words) titleLetters(sctx, s, x, y, z, f, { ...big(o), phase: 'rim' });   // a black rim round the shadow
+  const cv = TF.cv; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
+  for (const [s, x, y, z, f, o] of words) titleLetters(c, s, x, y, z, f, { ...big(o), phase: 'shadow', shadow: '#fff' });   // the shadow's shape...
+  c.globalCompositeOperation = 'source-in';                         // ...filled with the fights
+  const R = TITLE_FOOT_RECT, k = Math.max(R.w / v.videoWidth, R.h / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k;
+  c.drawImage(v, R.x + (R.w - vw) / 2, R.y + (R.h - vh) / 2, vw, vh);
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(60,0,0,0.42)'; c.fillRect(0, 0, W, H);   // (a touch of the title's red, so the letters still pop)
+  c.globalCompositeOperation = 'source-over';
+  sctx.drawImage(cv, 0, 0, W, H);
+  for (const [s, x, y, z, f, o] of words) titleLetters(sctx, s, x, y, z, f, { ...big(o), phase: 'face' });
 }
 function drawCGTitle() {
   const PM = '"Permanent Marker", cursive';
-  titleLetters(sctx, 'Doodle', W / 2 - 230, 120, 70, PM, { tilt: -0.1, rot: 0.18, vary: 0.25, bounce: 0.12, boil: 0.5, shadow: '#5a0a0a', seed: 3, outline: 0.18 });
-  titleLetters(sctx, 'BROTHERS', W / 2 + 10, 262, 158, PM, { tilt: -0.04, rot: 0.14, vary: 0.22, bounce: 0.1, boil: 0.6, shadow: '#5a0a0a', seed: 7, squeeze: 0.86 });
+  titleWithFootage([['Doodle', W / 2 - 230, 120, 70, PM, { tilt: -0.1, rot: 0.18, vary: 0.25, bounce: 0.12, boil: 0.5, shadow: '#5a0a0a', seed: 3, outline: 0.18 }],
+                    ['BROTHERS', W / 2 + 10, 262, 158, PM, { tilt: -0.04, rot: 0.14, vary: 0.22, bounce: 0.1, boil: 0.6, shadow: '#5a0a0a', seed: 7, squeeze: 0.86 }]]);
 }
 
 // ---- PIXEL (drawn tiny, then blown up with hard edges) ----
@@ -1596,6 +1637,7 @@ function blitPX() {
 }
 function drawHomePX() {
   withMenuDrawing(() => {
+    titleStill(() => {                                              // (still: the scenery, logo and cast - see TITLE_STILL)
     drawPXBackground();
     // title: each letter cycling through arcade colours, bobbing a pixel or two
     const word = 'DOODLE BROS', cols = ['#ff3a5a', '#ff8a3c', '#ffd23f', '#5fe07a', '#3ac8ff', '#a87aff'];
@@ -1612,6 +1654,7 @@ function drawHomePX() {
     const keep = ctx; ctx = pxc;
     pxc.save(); pxc.scale(PXW / W, PXH / H); drawTitleCast('pixel'); pxc.restore();   // (the whole cast, shrunk onto the pixel canvas)
     ctx = keep;
+    });
     if (home.phase === 'title') { if (Math.floor(menuTime * 2.5) % 2 === 0) pxText('PRESS START', PXW / 2, 120, 8, '#ffffff'); }
     else homeItems().forEach((it, k) => {
       const r = homeItemRect(k), on = home.sel === k, y = Math.round((r.y + 34) / 4);

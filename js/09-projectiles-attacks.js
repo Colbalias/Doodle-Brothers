@@ -736,8 +736,12 @@ function startAttack(f, inp, btn) {
     if (s && Math.hypot(s.x - f.x, s.y - (f.y - 20)) < SCYTHE_THROW.pickup) { pickupScythe(f, s); return; }
   }
   // SEVON: neutral K while his ODM hook is stuck in someone = REEL IN (then again = the LEVI SPIN)
-  if (btn === 'spc' && f.look && f.look.odm && f.odmLedge && !inp.up) { f.spcBuf = 0; f.action = { type: 'odmLedge', t: 0 }; sfx.whoosh(true); return; }   // dangling: K = reel up onto the ledge
+  if (btn === 'spc' && f.look && f.look.odm && f.odmLedge && !inp.up) { f.spcBuf = 0; f.odmQueued = false; f.action = { type: 'odmLedge', t: 0 }; sfx.whoosh(true); return; }   // dangling: K = reel up onto the ledge
   if (btn === 'spc' && f.look && f.look.odm && f.odm && !inp.dir && !inp.up && !inp.down && odmAdvance(f)) { f.spcBuf = 0; return; }
+  // (K again while the hook's still FLYING: no second (empty) hook - it waits, and reels in the moment the hook bites.
+  //  Never a wasted move, and never counted towards TOO PREDICTABLE)
+  if (btn === 'spc' && f.look && f.look.odm && f.odmHook && !inp.dir && !inp.up && !inp.down) { f.spcBuf = 0; f.odmQueued = time + 1e-6; return; }
+  if (btn === 'spc') f.odmQueued = false;            // (any other K - with a direction, say: the queued reel's dropped)
   if (f.ground && !f.minion && !inp.dir && fighters.slice(0, REAL_FIGHTERS).filter(o => !o.out).length === 2) {   // 1v1: face them
     const o = fighters.slice(0, REAL_FIGHTERS).find(q => q !== f && !q.out && q.respawnTimer <= 0);
     if (o && Math.abs(o.x - f.x) > 4) f.face = Math.sign(o.x - f.x);
@@ -794,14 +798,16 @@ function startAttack(f, inp, btn) {
     const grp = /^[pk]\d$/.test(key) ? 'chain' : key.replace(/\d+$/, '');
     const cont = /[2-9]$/.test(key) || (f.comboTimer > 0 && key === f.comboKey);   // (carrying on the string - even into a different-named follow-up, like Lance's jab 2 into his kick: not a new use)
     if (!cont) {
-      if (grp === f.repGroup) f.repCount = (f.repCount || 0) + 1; else { f.repGroup = grp; f.repCount = 1; }
-      f.repAt = time;
+      const n = grp === f.repGroup ? (f.repCount || 0) + 1 : 1;
+      if (n >= MOVE_REPEAT.from && !canAirDodge(f)) {            // out of dots: it just doesn't come out
+        // (...and that press DOESN'T count as a use: mashing it used to keep the spam timer going, so the dots never
+        //  refilled and the move was locked out for good - Sevon's ODM hook especially)
+        f.atkBuf = 0; f.spcBuf = 0;
+        if (!(f.repWarnT > 0)) { painTexts.push({ x: f.x, y: f.y - 130, t: 0.5, max: 0.5, text: 'TOO PREDICTABLE', big: false }); f.repWarnT = 0.5; }
+        return;
+      }
+      f.repGroup = grp; f.repCount = n; f.repAt = time;
       if (f.repCount >= MOVE_REPEAT.from) {
-        if (!canAirDodge(f)) {                                   // out of dots: it just doesn't come out
-          f.atkBuf = 0; f.spcBuf = 0;
-          if (!(f.repWarnT > 0)) { painTexts.push({ x: f.x, y: f.y - 130, t: 0.5, max: 0.5, text: 'TOO PREDICTABLE', big: false }); f.repWarnT = 0.5; }
-          return;
-        }
         f.dodgeCount = Math.min(airDodgeMax(f) + FATIGUE_MAX, f.dodgeCount + 1); f.dodgeRecover = DODGE_RECOVER; f.repPaidAt = time;   // (spends a Z vanish dot)
         painTexts.push({ x: f.x, y: f.y - 130, t: 0.4, max: 0.4, text: '-1 Z', big: false });
       }

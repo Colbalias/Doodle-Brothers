@@ -402,23 +402,49 @@ function aiHailiePhase(f, ai, o, level) {
   else if (!walkIn) return;
   ai.tapBlock = true; ai.block = false; ai.dir = 0; ai.up = ai.down = false; ai.tapAtk = ai.tapSpc = ai.tapGrab = false; ai.phTap2 = 3; ai.phCD = H_PHASE_AI.cd;   // double-tap block
 }
-// COMEBACK HOLD (CPU): on their final stock(s), a CPU whose COMEBACK hasn't been used yet keeps its FULL meter for it -
-// no transforming / meter ultimates (the comeback only fires if they're knocked out WITH a full meter - see the KO code)
+// ---- THE CPU KNOWS ITS OWN COMEBACK. Every character's comeback has its own rules (these mirror the KO code in
+// 10-actions-physics): which stocks it's live on, how much meter it takes, whether it's been used. A CPU plays round it:
+//   HOLD  - while its comeback is live it doesn't spend that meter (no transforming / meter ultimates): on a stock with no
+//           later chance it holds all the time; where there IS a later chance (Colby / Hailie / Flame King - any stock)
+//           it holds once it's in KO range (AI_CB.holdAt%). (Transformed, they don't GAIN meter either - so going
+//           Super at high % throws the comeback away twice over.)
+//   ARMED - comeback ready (meter there, right stock) and in KO range: nothing to lose - it fights all-out (see aiInput)
+//   LANCE - can CHARGE his ki for it: on a comeback stock and short of a full meter, he charges whenever he's got room
+//   HUNTER - his is RAGE (fills by itself at Legendary - faster hurt or near Lance): no meter to hold, just ARMED
+const AI_CB = {
+  holdAt: 70, armedAt: 100,
+  COLBY:     { used: f => f.lotusUsed, any: true },             // PRIMARY LOTUS - ANY stock, full meter
+  HAILIE:    { used: f => f.hcbUsed, any: true },               // portal + full Rasengan - ANY stock
+  FLAMEKING: { used: f => f.fsUsed, any: true },                // FALLING SUN - ANY stock
+  COLTEN:    { used: f => f.sunCbUsed },                         // THE SUN - last stock
+  SEVON:     { used: f => f.mzUsed },                            // MEGAZORD - last stock
+  OLDMAN:    { used: f => f.omCbUsed },                          // MAX POWER KAMEHAMEHA - last stock
+  COLBALIAS: { used: f => f.madCbUsed, need: ULT_MAX / 2 },      // THE ENDLESS ARMY - last stock, ONE bar is enough
+  AIDEN:     { used: f => f.heelCbUsed, two: true },             // CAGE MATCH - either of his last TWO stocks
+  LANCE:     { used: f => f.sgUsed, lance: true },               // SUPER SAIYAN GOD - his SECOND or LAST stock
+  HUNTER:    { used: () => false, rage: true },                  // LEGENDARY 3 - last stock, at Legendary with full RAGE
+};
+// is their comeback LIVE right now (would it fire if they were knocked out this second, meter aside)? and is there
+// still a later stock it could come on?
+function aiCbLive(f) {
+  const R = AI_CB[f.char];
+  if (!R || f.minion || ultBallMode() || R.used(f)) return null;
+  const inf = !isFinite(f.stocks), last = f.stocks === 1;
+  if (R.rage) return last && f.hForm === 2 ? { later: false } : null;
+  if (R.any) return { later: inf || !last };
+  if (R.two) return inf || f.stocks <= 2 ? { later: !inf && f.stocks === 2 } : null;
+  if (R.lance) { const st0 = gameOptions.stocks > 0 ? gameOptions.stocks : Infinity; return inf || !isFinite(st0) || last || f.stocks === st0 - 1 ? { later: !inf && !last } : null; }
+  return last ? { later: false } : null;
+}
+// HOLD: don't spend the meter its comeback needs
 function aiCbHold(f) {
-  if (f.minion || ultBallMode() || !isFinite(f.stocks)) return false;
-  const last = f.stocks === 1;
-  switch (f.char) {
-    case 'COLBY': return last && !f.lotusUsed;
-    case 'FLAMEKING': return last && !f.fsUsed;
-    case 'HAILIE': return last && !f.hcbUsed;
-    case 'COLTEN': return last && !f.sunCbUsed;
-    case 'SEVON': return last && !f.mzUsed;
-    case 'OLDMAN': return last && !f.omCbUsed;
-    case 'COLBALIAS': return last && !f.madCbUsed && !f.arcadeBoss;
-    case 'AIDEN': return f.stocks <= 2 && !f.heelCbUsed;
-    case 'LANCE': { const st0 = gameOptions.stocks > 0 ? gameOptions.stocks : Infinity; return !f.sgUsed && (last || f.stocks === st0 - 1); }
-  }
-  return false;
+  const C = aiCbLive(f); if (!C || AI_CB[f.char].rage) return false;
+  return !C.later || (f.damage || 0) >= AI_CB.holdAt;
+}
+// ARMED: the comeback would fire if they went out right now - and they're in KO range
+function aiCbArmed(f) {
+  const C = aiCbLive(f); if (!C || (f.damage || 0) < AI_CB.armedAt) return false;
+  return AI_CB[f.char].rage ? hL3Ready(f) : !f.transformed && (f.ult || 0) >= (AI_CB[f.char].need || ULT_MAX);
 }
 // ---- Z VANISHING THROUGH A TRANSFORMATION (CPU). Rooted in a transformation cutscene a Z vanish blinks them 260px (see
 // tfVanish). They use it two ways:
@@ -854,7 +880,8 @@ function aiMirrorSafe(f, ai, o) {
   if (wideFloor() && gap < 150) ai.dir = 0;
 }
 function aiInput(f, level) {
-  const L = AI_LEVELS[level];
+  let L = AI_LEVELS[level];
+  if (L && L.aggro !== undefined && aiCbArmed(f)) L = { ...L, aggro: 1, defend: L.defend * 0.8 };   // (COMEBACK ARMED: nothing to lose - all-out)
   const ai = f.ai || (f.ai = { t: 0, dir: 0, up: false, down: false, block: false,
     tapJump: false, tapAtk: false, tapSpc: false, tapBlock: false, tapDown: false,
     jumpHold: 0, hold: 0, holdBtn: null });
@@ -1288,14 +1315,15 @@ function aiDecide(f, o, ai, L) {
   }
   // LANCE: safely far away and his meter isn't full = hold down K for the KI CHARGE (it lets go when the hold runs out,
   // and the shield reflex still pops him out of it if something's coming)
-  if (CHARACTERS[f.char].uiTransform && f.ground && !f.transformed && (f.ult || 0) < ULT_MAX && adx > 480 && !(oa && oa.type === 'attack') && Math.random() < 0.18) {
+  const cbCharge = aiCbLive(f) && aiCbHold(f);                   // (a comeback stock: charging toward the meter it needs - more eagerly, with less room)
+  if (CHARACTERS[f.char].uiTransform && f.ground && !f.transformed && (f.ult || 0) < ULT_MAX && adx > (cbCharge ? 340 : 480) && !(oa && oa.type === 'attack') && Math.random() < (cbCharge ? 0.3 : 0.18)) {
     ai.down = true; ai.dir = 0; ai.tapSpc = true; ai.holdBtn = 'spc'; ai.hold = 1.2 + Math.random() * 2.3; return;
   }
   if (ultBallMode() && f.ultBall && Math.random() < 0.08 && aiUltGo(f, ai, o, adx, dy, toward, oa, true)) return;   // ULT BALL: any of their ultimates that reaches them from here   // (Lance: half the time his side one, Endless Ki Blade)   // ULT BALL: use it once they're in range
   // COLBALIAS (two bars): transforms as soon as a bar's full; transformed, his ults lock on by themselves, so any range will do
   if (f.look && f.look.doubleUlt) {
     const left = (f.ult || 0) - (f.tfFloor || 0);
-    if (!f.transformed && f.ult >= ULT_MAX / 2 && !aiCbHold(f) && Math.random() < 0.5) { ai.tapUlt = true; return; }   // (saving BOTH bars for his COMEBACK on his last stock)
+    if (!f.transformed && f.ult >= (aiCbHold(f) ? ULT_MAX : ULT_MAX / 2) && Math.random() < 0.5) { ai.tapUlt = true; return; }   // (on his last stock: a bar's kept back for his COMEBACK - it only takes one)
     if (f.transformed && left > 0 && adx < 700 && (left < 12 || Math.random() < 0.05)) { if (Math.random() < 0.5) ai.down = true; ai.tapUlt = true; return; }
   }
   // TRANSFORM as soon as the meter is full

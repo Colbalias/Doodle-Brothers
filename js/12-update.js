@@ -156,6 +156,7 @@ function updateSim(dt) {
       // (anyone else in the middle of a TRANSFORMATION / comeback / song-timed move keeps going through it - it stays on its music)
       for (const f of fighters.slice()) if (ult && f !== ult.user && f !== ult.target && f.respawnTimer <= 0 && f.action && typeof f.action.songT === 'number' && !(ult.extras || []).some(e => e.t === f)) updateFighter(f, emptyInput(), dt);
       for (const f of fighters) tickPose(f, dt);
+      ringNet();
       updateCamera(dt);
       return;
     }
@@ -415,7 +416,7 @@ function updateSim(dt) {
     if (inFloor(g) || g.respawnTimer > 0 || g.y <= STAGE.y || g.x + g.w / 2 <= STAGE.x || g.x - g.w / 2 >= STAGE.x + STAGE.w) continue;
     g.y = STAGE.y; if (g.vy > 0) g.vy = 0;
   }
-  updateCamera(dt);
+  ringNet(); updateCamera(dt);
 }
 
 // =====================================================================
