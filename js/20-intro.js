@@ -28,8 +28,9 @@ function startIntro(from = 'boot') {
   if (el && soundOn) {
     const p = el.play();
     if (p && p.then) p.then(() => { if (intro && intro.el === el) intro.ok = true; }).catch(err => {
-      // (a browser that won't play sound before you've touched anything: no intro - straight to the title)
-      if (intro && intro.el === el && err && err.name === 'NotAllowedError') endIntro(true);
+      // (a browser that won't play sound before you've touched anything - the web version on a phone: the intro
+      //  WAITS on a "TAP TO PLAY THE INTRO" screen, and that first tap starts it, song and all - see introTapStart)
+      if (intro && intro.el === el && err && err.name === 'NotAllowedError') intro.needTap = true;
       else if (intro && intro.el === el) intro.ok = true;
     });
     else intro.ok = true;
@@ -43,9 +44,27 @@ function endIntro(quiet = false) {
   if (quiet) { home.phase = 'title'; return; }                     // (it never really started)
   home.phase = 'menu'; home.sel = 0; menuSfx('go');
 }
+// THE FIRST TAP / CLICK / KEY on the "TAP TO PLAY THE INTRO" screen: start the song right inside the tap itself (a
+// browser only lets sound start from a real touch), then the intro plays from the top. That tap never counts as a skip.
+function introTapStart() {
+  const I = intro; if (!I || !I.needTap) return;
+  I.needTap = false; I.t = 0; I.wait = 0; I.ok = false;
+  try { unlockAudio(); } catch (e) {}
+  const el = I.el, go = () => { if (intro === I) I.ok = true; };
+  if (!el) { go(); return; }
+  try { el.currentTime = 0; } catch (e) {}
+  let p = null; try { p = el.play(); } catch (e) {}
+  if (p && p.then) p.then(go, go); else go();                    // (still no sound? it plays anyway, on its own clock)
+}
+['pointerdown', 'touchend', 'mousedown', 'keydown'].forEach(ev => addEventListener(ev, introTapStart, true));
 function introUpdate(dt) {
   const I = intro; if (!I) return;
   const devs = menuDevices(dt);
+  if (I.needTap) {                                                 // waiting on that first tap (see introTapStart)
+    I.t = 0; mouse.click = mouse.right = mouse.moved = false;
+    for (const k in pressed) delete pressed[k];
+    return;
+  }
   const skip = I.t > 0.25 && (devs.some(d => d.tap.ok || d.tap.start || d.tap.back || d.tap.alt || d.tap.esc || d.tap.pause) || mouse.click || Object.keys(pressed).length);
   mouse.click = mouse.right = mouse.moved = false;
   if (skip) { unlockAudio(); endIntro(); return; }
@@ -1394,6 +1413,16 @@ function drawIntro() {
     try { S[2](T - S[0], (T - S[0]) / (S[1] - S[0]), T); } catch (e) { frameError(e, 'intro'); }
     ctx.restore();
     if (!I.ok) iFill('#000000');
+    if (I.needTap) {                                               // the web version: one tap and the intro starts
+      const blink = 0.55 + 0.45 * Math.sin(performance.now() / 260);
+      ctx.save(); ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#000';
+      ctx.font = `64px ${CG_FONT}`; ctx.fillStyle = IT.gold;
+      ctx.strokeText('DOODLE BROTHERS', W / 2, H / 2 - 40); ctx.fillText('DOODLE BROTHERS', W / 2, H / 2 - 40);
+      ctx.globalAlpha = blink; ctx.font = `34px ${CG_FONT}`; ctx.fillStyle = '#fff';
+      ctx.strokeText('TAP TO PLAY THE INTRO', W / 2, H / 2 + 40); ctx.fillText('TAP TO PLAY THE INTRO', W / 2, H / 2 + 40);
+      ctx.restore();
+      return;
+    }
     // "ANY BUTTON = SKIP" - a little hint in the corner for the first few seconds
     const hk = clamp(Math.min(I.t - 0.3, INTRO.skipHint + 1 - I.t), 0, 1);
     if (hk > 0) { ctx.save(); ctx.globalAlpha = hk * 0.8; ctx.font = `20px ${CG_FONT}`; ctx.textAlign = 'right'; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.strokeText('PRESS ANY BUTTON TO SKIP', W - 24, H - 22); ctx.fillStyle = '#fff'; ctx.fillText('PRESS ANY BUTTON TO SKIP', W - 24, H - 22); ctx.restore(); }
