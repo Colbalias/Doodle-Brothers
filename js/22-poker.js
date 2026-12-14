@@ -7,7 +7,7 @@
 //   - THE RUN SAVES ITSELF after every action: leave whenever you like and CONTINUE it later (right where you were,
 //     same cards) - or start a NEW RUN instead.
 // =====================================================================
-const PK = { start: 20000, key: 'db-poker-run', winsKey: 'db-poker-wins', think: 0.8, streetT: 0.55, runT: 1.0, showT: 4.0, soloT: 1.8, sims: 260, faceZ: 0.5,
+const PK = { start: 20000, key: 'db-poker-run', winsKey: 'db-poker-wins', think: 0.8, streetT: 0.55, runT: 1.0, showT: 4.0, soloT: 3.5, sims: 260, faceZ: 0.5,
   blinds: [[100, 200], [200, 400], [300, 600], [500, 1000], [800, 1600], [1000, 2000], [1500, 3000], [2000, 4000], [3000, 6000], [5000, 10000], [8000, 16000], [10000, 20000], [15000, 30000]],
   perLevel: 8 };                                                   // (the blinds go up every 8 hands)
 const PK_SEAT = [{ x: 640, y: 522 }, { x: 150, y: 330 }, { x: 395, y: 128 }, { x: 885, y: 128 }, { x: 1130, y: 330 }];
@@ -420,10 +420,10 @@ function drawPkTable() {
     const nm = s.you ? 'YOU' : charName(s.ch); chText(nm, p.x, p.y + 66, nm.length > 10 ? 13 : 16, s.you ? '#ffd23f' : '#ffffff', 'center');
     chText(pkMoney(s.chips), p.x, p.y + 88, 18, '#9ef08a', 'center');
     // their cards
-    if (s.cards.length && !s.you) {
-      const up = show && !s.folded, fx = i === 1 ? p.x + 82 : i === 4 ? p.x - 82 : p.x + (i === 2 ? 84 : -84), fy = p.y - 4;
-      if (!s.folded) for (let k = 0; k < 2; k++) pkCard(fx - 14 + k * 28, fy, up ? 50 : 40, up ? 70 : 56, s.cards[k], up, win && up);
-      if (up && s.best >= 0) chText(pkHandName(s.best), fx, fy + 52, 14, win ? '#9ef08a' : '#ffffff', 'center');
+    if (s.cards.length && !s.you) {                            // (when the hand ENDS - showdown or everyone folding - every hand is turned face up; folded ones dimmed)
+      const reveal = R.stage === 'show' && !!R.result, up = reveal || (show && !s.folded), fx = i === 1 ? p.x + 82 : i === 4 ? p.x - 82 : p.x + (i === 2 ? 84 : -84), fy = p.y - 4;
+      if (!s.folded || reveal) { ctx.globalAlpha = s.folded ? 0.5 : 1; for (let k = 0; k < 2; k++) pkCard(fx - 14 + k * 28, fy, up ? 50 : 40, up ? 70 : 56, s.cards[k], up, win && up); ctx.globalAlpha = 1; }
+      if (up) { const b = s.best >= 0 ? s.best : pkBest(s.cards.concat(R.board)); chText(s.folded ? 'FOLDED' : b >= 0 ? pkHandName(b) : '', fx, fy + 52, 14, s.folded ? '#ff8a8a' : win ? '#9ef08a' : '#ffffff', 'center'); }
     }
     // what they did
     if (s.last) { const a = Math.min(1, s.last.t * 2); ctx.globalAlpha = a; ctx.fillStyle = s.last.text === 'FOLD' ? 'rgba(90,20,20,0.9)' : 'rgba(20,20,20,0.9)'; const tw = Math.max(90, s.last.text.length * 11); ctx.beginPath(); ctx.roundRect(p.x - tw / 2, p.y - 82, tw, 28, 14); ctx.fill(); chText(s.last.text, p.x, p.y - 62, 16, '#ffd23f', 'center', false); ctx.globalAlpha = 1; }

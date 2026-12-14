@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.123",
+    "version":  "0.7.124",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -80,8 +80,8 @@
                                                           "size":  97884
                                                       },
                   "js/18-modes-menus.js":  {
-                                               "hash":  "24e72e92184afb6a6fafb1d92eb9f1d116a21dacb8b24271baee41eafa7e831a",
-                                               "size":  144276
+                                               "hash":  "94967448fb7792cc6ae0602ab65456e15055246f59186596336affc6cfb0f567",
+                                               "size":  144451
                                            },
                   "js/19-main-loop.js":  {
                                              "hash":  "597a7057683d3611b4b47e1bc558d728df979a0375ff9b52f0551ccaa0310d60",
@@ -96,8 +96,8 @@
                                          "size":  39141
                                      },
                   "js/22-poker.js":  {
-                                         "hash":  "4a23a23ae5181ecfa9cc1cb19e29eb9ef54b0982b2d8208874917df8caf180dc",
-                                         "size":  37845
+                                         "hash":  "bc63c557e849370823d0b1f2873c6f15cdb87990082893adb36defb280d38ebd",
+                                         "size":  38215
                                      },
                   "js/23-intro2.js":  {
                                           "hash":  "9d7149230c8e0ead6b042f04e29bc05a4bdf6e14f99f912e19169034b58ebb20",

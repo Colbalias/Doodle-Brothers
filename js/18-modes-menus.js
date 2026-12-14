@@ -1543,8 +1543,9 @@ function drawHomeCG() {
       slantRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 18, '#000000');
       slantRect(r.x + (on ? 10 : 0), r.y, r.w, r.h, 18, on ? '#d62a22' : 'rgba(40,30,34,0.92)');
       if (on) slantRect(r.x + 10, r.y, 10, r.h, 4, '#ffd23f');
-      sctx.save(); sctx.translate(r.x + r.w / 2 + (on ? 10 : 0), r.y + 38); sctx.transform(1, 0, -0.15, 1, 0, 0);
-      sctx.font = `34px ${CG_FONT}`; sctx.textAlign = 'center'; sctx.fillStyle = on ? '#ffffff' : '#c9bfc4'; sctx.fillText(it, 0, 0);
+      const fs = Math.min(34, Math.round(r.h * 0.92));                // (the text fits the button and sits in its middle, however many buttons there are)
+      sctx.save(); sctx.translate(r.x + r.w / 2 + (on ? 10 : 0), r.y + r.h / 2 + fs * 0.36); sctx.transform(1, 0, -0.15, 1, 0, 0);
+      sctx.font = `${fs}px ${CG_FONT}`; sctx.textAlign = 'center'; sctx.fillStyle = on ? '#ffffff' : '#c9bfc4'; sctx.fillText(it, 0, 0);
       sctx.restore();
     });
     sctx.font = `18px ${CG_FONT}`; sctx.textAlign = 'right'; sctx.fillStyle = '#6e5f64';
