@@ -141,6 +141,9 @@ function d4Corridor(T, push = 0, tilt = 0) {
   const { w, h } = ring(17); ctx.fillStyle = '#e8dcb8'; ctx.fillRect(vx - w / 2, vy - h / 2, w, h); iGlow(vx, vy, 160, '#fff0c8', 0.5);
   ctx.restore();
 }
+// a NIGHT SKY: deep blue going to violet at the horizon, with stars
+function d4NightSky(T, top = '#060a1c', bot = '#2a2a5a') { iGrad([[0, top], [1, bot]]);
+  for (let i = 0; i < 70; i++) { const x = -OX + ih(i, 661) * SW, y = -OY + ih(i, 662) * H * 0.7, tw = 0.5 + 0.5 * Math.sin(T * (1 + ih(i, 663) * 3) + i); ctx.fillStyle = `rgba(255,255,240,${0.25 + 0.6 * tw * ih(i, 664)})`; ctx.fillRect(x, y, 2, 2); } }
 // RAIN
 function d4Rain(T, n = 90, a = 0.5) { ctx.save(); ctx.strokeStyle = `rgba(200,220,240,${a})`; ctx.lineWidth = 1.5;
   for (let i = 0; i < n; i++) { const x = (ih(i, 501) * (W + 200) + T * 120) % (W + 200) - 100, y = ((ih(i, 502) * H + T * 1400) % (H + 100)) - 50; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 8, y + 30); ctx.stroke(); } ctx.restore(); }
@@ -155,7 +158,7 @@ function d4Notebook(x, y, s, a = 1) {
   ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s); ctx.transform(1, 0, -0.35, 0.6, 0, 0);
   ctx.fillStyle = '#0a0a0c'; ctx.fillRect(-150, -200, 300, 400); ctx.strokeStyle = '#3a3a40'; ctx.lineWidth = 4; ctx.strokeRect(-150, -200, 300, 400);
   ctx.restore();
-  ctx.save(); ctx.globalAlpha = a; iLogo(x - 20 * s, y - 30 * s, 0.32 * s, 0.9, 1); ctx.restore();
+  ctx.save(); ctx.globalAlpha = a; iLogo(x - 10 * s, y + 4 * s, 0.32 * s, 0.9, 1);   // (centred on the cover) ctx.restore();
 }
 // THE GOTHIC CROSS of light behind the title
 function d4Cross(T, k) {
@@ -238,9 +241,18 @@ function d4GiantFront(cx, hy, r, T, k) {
   // his FACE as before: grey head, black hair falling both sides, spiked bangs, two burning red eyes
   const [hx, hy2] = P(0, 0), R = r * 1.05, L = lookFor('COLBALIAS', 0);
   ctx.fillStyle = L.headColor || '#8a8a8a'; ctx.beginPath(); ctx.arc(hx, hy2, R, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(hx - R * 1.1, hy2 - R * 0.1);
-  for (let i = 0; i <= 6; i++) { const px = hx - R * 1.1 + i * R * 2.2 / 6; ctx.lineTo(px - R * 0.18, hy2 - R * (i % 2 ? 0.15 : 0.35)); ctx.lineTo(px, hy2 - R * 1.25); }
-  ctx.lineTo(hx + R * 1.1, hy2 - R * 0.1); ctx.arc(hx, hy2 - R * 0.1, R * 1.12, 0, Math.PI, true); ctx.fill();
+  // the HAIRLINE: a solid cap over the top of the head, then a fringe of broad locks that sweep down to a clean, even edge
+  //  (a few points dipping just onto the brow) - with longer locks framing the face at both sides
+  { const lock = [[-1.08, 0.55], [-0.98, -0.05], [-0.72, -0.32], [-0.6, -0.12], [-0.36, -0.38], [-0.2, -0.16], [0, -0.4], [0.2, -0.16], [0.36, -0.38], [0.6, -0.12], [0.72, -0.32], [0.98, -0.05], [1.08, 0.55]];
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(hx - R * 1.12, hy2 + R * 0.62);
+    for (const [x, y] of lock) ctx.lineTo(hx + x * R, hy2 + y * R);
+    ctx.lineTo(hx + R * 1.12, hy2 + R * 0.62); ctx.lineTo(hx + R * 1.16, hy2 - R * 0.1);
+    ctx.arc(hx, hy2 - R * 0.1, R * 1.16, 0, Math.PI, true); ctx.closePath(); ctx.fill();
+    // the crown's spikes, rising off the cap
+    for (let i = 0; i < 7; i++) { const an = Math.PI * (1.12 + i * 0.127), bx = hx + Math.cos(an) * R * 1.05, by = hy2 - R * 0.1 + Math.sin(an) * R * 1.05, tl = R * (0.45 + 0.2 * (i % 2));
+      ctx.beginPath(); ctx.moveTo(bx + Math.cos(an + 1.57) * R * 0.22, by + Math.sin(an + 1.57) * R * 0.22); ctx.lineTo(bx + Math.cos(an) * tl, by + Math.sin(an) * tl); ctx.lineTo(bx - Math.cos(an + 1.57) * R * 0.22, by - Math.sin(an + 1.57) * R * 0.22); ctx.fill(); }
+    ctx.strokeStyle = '#2a2a3a'; ctx.lineWidth = Math.max(1.5, R * 0.04);      // a few strands of shine through the fringe
+    for (const x of [-0.6, -0.2, 0.2, 0.6]) { ctx.beginPath(); ctx.moveTo(hx + x * R * 0.8, hy2 - R * 0.95); ctx.quadraticCurveTo(hx + x * R * 0.95, hy2 - R * 0.6, hx + x * R, hy2 - R * 0.3); ctx.stroke(); } }
   for (const f of [-1, 1]) { const ex = hx + f * R * 0.36, ey = hy2 + R * 0.22;   // eyes: under the bangs, set apart, sharp and narrow
     iGlow(ex, ey, R * 0.45, '#ff1a1a', 0.8 * k);
     ctx.fillStyle = '#0a0a10'; ctx.beginPath(); ctx.moveTo(ex - f * R * 0.24, ey - R * 0.02); ctx.quadraticCurveTo(ex, ey - R * 0.16, ex + f * R * 0.22, ey - R * 0.1); ctx.quadraticCurveTo(ex, ey + R * 0.1, ex - f * R * 0.24, ey - R * 0.02); ctx.fill();
@@ -259,6 +271,11 @@ const D4P = {
   fall: pose({ lean: -0.3, bob: 0, armA: [2.4, 0.3], armB: [-2.2, -0.2], legA: [0.5, 0.6], legB: [-0.3, 0.3] }),
 };
 
+// a roster 1v1 COMBO (intro 7's duel engine - 28-intro7.js): A opens with string a, B answers with string b, back and forth
+function d4Combo(A, B, x, y, s, T, t0, a = 0, b = 0) {
+  if (typeof c7Duel !== 'function' || !K7[A] || !K7[B]) return;
+  c7Duel({ ch: A }, { ch: B }, x, y, s, T, t0, [[0, K7[A][a % K7[A].length]], [1, K7[B][b % K7[B].length]]], { gap: 96 });
+}
 // ---------------- THE SHOTS (seconds are the SONG's) ----------------
 const I4_SCENES = [
   // 0 - 1.0  BLACK... Colby's face out of the dark, tilted, a red eye opening
@@ -372,21 +389,21 @@ const I4_SCENES = [
     if (t > 1.6) { const hk = iEase.out(iseg(t, 1.6, 2.0)); iFig('COLBALIAS', W * 0.5, H * 1.9 + (1 - hk) * 200, 4.2, 1, D4P.reach, { still: true }); }
     d4Apple(x, y, 40, 0, k * 6);
   }],
-  // 24.8 - 27.3  over the city from the roof - Colby at the edge, the world below him (sepia)
+  // 24.8 - 27.3  over the city from the roof AT NIGHT - Colby at the edge, the lit-up world below him
   [24.8, 27.3, (t, u, T) => {
-    iGrad([[0, '#fff0c8'], [1, '#c8a878']]);
-    ctx.save(); ctx.translate(0, H * 0.25); ctx.scale(1, 0.7); d4City(T, { tall: 300, n: 24, pan: u * 40, cols: ['#c8b898', '#a09070', '#6a5a40'], sky: [255, 240, 200] }); ctx.restore();
-    ctx.fillStyle = '#d8d0c0'; ctx.beginPath(); ctx.moveTo(-OX, H * 0.75); ctx.lineTo(W * 0.55, H * 0.82); ctx.lineTo(W * 0.4, H + OY); ctx.lineTo(-OX, H + OY); ctx.fill();
+    d4NightSky(T); d4Moon(W * 0.78, H * 0.16, 60);
+    ctx.save(); ctx.translate(0, H * 0.25); ctx.scale(1, 0.7); d4City(T, { tall: 300, n: 24, pan: u * 40, cols: ['#2a3456', '#1a2240', '#0a0e1a'], night: true, lit: 0.4, sky: [30, 40, 80] }); ctx.restore();
+    ctx.fillStyle = '#1a1e2c'; ctx.beginPath(); ctx.moveTo(-OX, H * 0.75); ctx.lineTo(W * 0.55, H * 0.82); ctx.lineTo(W * 0.4, H + OY); ctx.lineTo(-OX, H + OY); ctx.fill();
+    ctx.strokeStyle = '#3a4260'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-OX, H * 0.75); ctx.lineTo(W * 0.55, H * 0.82); ctx.stroke();   // the roof's lit edge
     iFig('COLBY', W * 0.32, H * 0.86, 2.6, 1, IP.stand, { noScythe: true });
-    d4Grade('#e0c890', 0.35, 'multiply'); d4Grade('#fff0c0', 0.2, 'screen'); d4Grain(T);
+    d4Grade('#3a4a8a', 0.2); d4Grain(T);
   }],
   // 27.3 - 30.2  low angle - Colby against the tower, an apple in his hand... the frame bleeds red
   [27.3, 30.2, (t, u, T) => {
-    iGrad([[0, '#fff4d8'], [1, '#a89070']]);
-    ctx.fillStyle = '#c8bca0'; ctx.beginPath(); ctx.moveTo(W * 0.1, -OY); ctx.lineTo(W + OX, -OY); ctx.lineTo(W + OX, H * 0.75); ctx.lineTo(W * 0.3, H * 0.6); ctx.fill();
-    ctx.strokeStyle = 'rgba(90,80,60,0.5)'; ctx.lineWidth = 3; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.moveTo(W * 0.1 + i * 20, -OY + i * 40); ctx.lineTo(W + OX, H * 0.1 + i * 60); ctx.stroke(); }
-    const pz = D4P.hold; iFig('COLBY', W * 0.52, H * 1.15, 3.6, 1, pz, { noScythe: true }); const h = iHand('COLBY', W * 0.52, H * 1.15, 3.6, 1, pz); d4Apple(h.x + 10, h.y - 20, 26);
-    d4Grade('#d8c098', 0.25); d4Grain(T);
+    d4NightSky(T, '#0a0e24', '#3a3060');
+    ctx.save(); ctx.translate(W / 2, H); ctx.rotate(-0.08); ctx.translate(-W / 2, -H); d4City(T, { tall: 520, n: 12, pan: u * 20, cols: ['#2a3050', '#181c34', '#0a0c18'], night: true, lit: 0.35, sky: [40, 40, 90], base: H * 1.05 }); ctx.restore();   // the CITY towering up behind him (low angle)
+    const pz = D4P.hold; iFig('COLBY', W * 0.52, H * 1.15, 3.6, 1, pz, { noScythe: true }); const h = iHand('COLBY', W * 0.52, H * 1.15, 3.6, 1, pz); iGlow(h.x + 10, h.y - 20, 60, '#ff4a3a', 0.35); d4Apple(h.x + 10, h.y - 20, 26);
+    d4Grade('#3a4070', 0.15); d4Grain(T);
     const r = iseg(t, 2.4, 2.9); if (r > 0) { d4Grade('#ff2a1a', r * 0.7, 'multiply'); iFlash('#c01010', r * 0.4); }
   }],
   // 30.2 - 31.4  the god's hand holds the apple up - Colby reflected in it
@@ -414,11 +431,18 @@ const I4_SCENES = [
     } else d4Eye(W * 0.55, H * 0.5, 200, '#c8a030', T);
     d4Grain(T);
   }],
-  // 34.9 - 37.4  THE CITY in black ink - red lights blinking on the tower tops
-  [34.9, 37.4, (t, u, T) => {
-    iGrad([[0, '#3a5aa0'], [1, '#c8d4ec']]); d4City(T, { tall: 300, ink: true, redTops: true, pan: u * 12, n: 14 });
-    if (t > 2.0) { const k = iseg(t, 2.0, 2.5); d4Grade('#5a5a40', k * 0.5); }
+  // 34.9 - 36.1  THE CITY in black ink - red lights blinking on the tower tops
+  [34.9, 36.1, (t, u, T) => {
+    d4NightSky(T, '#04060f', '#1a2448'); d4City(T, { tall: 300, cols: ['#283252', '#161c34', '#080a14'], night: true, lit: 0.38, redTops: true, pan: u * 12, n: 14, sky: [30, 36, 70] });
     d4Grain(T, 0.12);
+  }],
+  // 36.1 - 37.4  ON THE ROOFTOP - HUNTER and THE OLD MAN trade strings under the blinking red tower lights
+  [36.1, 37.4, (t, u, T) => {
+    iGrad([[0, '#1a2448'], [1, '#4a5a88']]); d4Moon(W * 0.8, H * 0.2, 70);
+    d4City(T, { tall: 260, cols: ['#2a3456', '#1a2240', '#0a0e1a'], pan: 40 + u * 30, night: true, lit: 0.3, redTops: true, n: 16, sky: [40, 50, 90] });
+    ctx.fillStyle = '#14182a'; ctx.fillRect(-OX, H * 0.93, SW, H * 0.07 + OY); ctx.fillStyle = '#3a4468'; ctx.fillRect(-OX, H * 0.93, SW, 5);   // the roof edge
+    d4Combo('HUNTER', 'OLDMAN', W * 0.5 - u * 30, H * 0.93, 2.4, T, 36.1, 0, 0);
+    d4Grade('#3a4a8a', 0.25); iFlash('#ffffff', 0.7 * (1 - iseg(t, 0, 0.12))); d4Grain(T, 0.1);
   }],
   // 37.4 - 39.0  Colby on a pillar against a giant full moon
   [37.4, 39.0, (t, u, T) => {
@@ -432,12 +456,26 @@ const I4_SCENES = [
     const hd = iCloseUp('COLBALIAS', 9, -1, IP.stand, W * 0.62, H * 0.42); iEyes(hd, -1, '#ff1a1a', 1, 1.3);
     d4Apple(W * 0.4, H * 0.62, 120, iseg(t, 0.4, 0.55)); if (t > 0.4 && t < 0.7) for (let i = 0; i < 8; i++) iGlow(W * 0.48 + ih(i, 591) * 80, H * 0.6 + ih(i, 592) * 60 - (t - 0.4) * 300, 8, '#fff4d0', 1);
   }],
-  // 40.0 - 42.4  THE TEAM - a hard row of profiles in orange light, one behind another
-  [40.0, 42.4, (t, u, T) => {
+  // 40.0 - 41.2  THE TEAM - a hard row of profiles in orange light, one behind another
+  [40.0, 41.2, (t, u, T) => {
     iGrad([[0, '#ff9a3a'], [1, '#7a2a0a']]);
     const crew = ['FLAMEKING', 'OLDMAN', 'AIDEN', 'SEVON', 'COLTEN', 'HUNTER'];
     crew.forEach((ch, i) => iCloseUp(ch, 7 - i * 0.6, -1, IP.stand, W * (0.84 - i * 0.14) - u * 30, H * (0.38 + i * 0.03)));
     d4Grade('#ff8a3a', 0.35); d4Grain(T);
+  }],
+  // 41.2 - 42.4  ...and the team goes at each other - a hard diagonal SPLIT: FLAME KING vs SEVON / AIDEN vs COLTEN
+  [41.2, 42.4, (t, u, T) => {
+    const k = iEase.out(iseg(t, 0, 0.18)), cut = (side) => { ctx.beginPath(); if (side < 0) { ctx.moveTo(-OX, -OY); ctx.lineTo(W * 0.58 + 80, -OY); ctx.lineTo(W * 0.42 - 80, H + OY); ctx.lineTo(-OX, H + OY); } else { ctx.moveTo(W * 0.58 + 80, -OY); ctx.lineTo(W + OX, -OY); ctx.lineTo(W + OX, H + OY); ctx.lineTo(W * 0.42 - 80, H + OY); } ctx.closePath(); };
+    ctx.save(); cut(-1); ctx.clip(); ctx.translate(-(1 - k) * 300, 0);
+    iGrad([[0, '#ff9a3a'], [1, '#7a2a0a']]); iStreaks(0, 30, '#ffd08a', 0.4, T, 641, 500, 4);
+    d4Combo('FLAMEKING', 'SEVON', W * 0.27, H * 0.86, 2.2, T, 41.2, 0, 0);
+    d4Grade('#ff8a3a', 0.25); ctx.restore();
+    ctx.save(); cut(1); ctx.clip(); ctx.translate((1 - k) * 300, 0);
+    iGrad([[0, '#c81a1a'], [1, '#3a0404']]); iStreaks(0, 30, '#ff8a8a', 0.4, T, 642, 500, 4);
+    d4Combo('AIDEN', 'COLTEN', W * 0.74, H * 0.86, 2.2, T, 41.2, 0, 0);
+    d4Grade('#8a1a1a', 0.2); ctx.restore();
+    ctx.strokeStyle = '#0a0202'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(W * 0.58 + 80, -OY); ctx.lineTo(W * 0.42 - 80, H + OY); ctx.stroke();   // the slash between them
+    iFlash('#ffffff', 0.7 * (1 - iseg(t, 0, 0.12))); d4Grain(T);
   }],
   // 42.4 - 44.2  a vast gothic L - LANCE, hooded in shadow, stepping out of it
   [42.4, 44.2, (t, u, T) => {
@@ -455,8 +493,8 @@ const I4_SCENES = [
     iFig('FLAMEKING', W * 0.5, H * 0.86, 3.4, 1, D4P.throne, { still: true }); iEyes(iHead('FLAMEKING', W * 0.5, H * 0.86, 3.4, 1, D4P.throne), 1, '#ffb04a', 0.8);
     d4Grade('#6a3a1a', 0.35); iVignette(0.6); d4Grain(T);
   }],
-  // 46.2 - 48.4  THE GODS gather - a wall of Colbalias clones, every one different, crammed in, leering
-  [46.2, 48.4, (t, u, T) => {
+  // 46.2 - 47.3  THE GODS gather - a wall of Colbalias clones, every one different, crammed in, leering
+  [46.2, 47.3, (t, u, T) => {
     iGrad([[0, '#c8c0a0'], [1, '#4a4030']]);
     const tints = [null, '#3a0a0a', '#1a2a1a', '#4a3a20', '#2a1a3a', '#5a5040', null, '#3a3020'], eyes = ['#ff1a1a', '#ffd23f', '#7fff7a', '#ff6ad5'];
     for (let row = 0; row < 3; row++) { const s = [2.0, 2.9, 4.2][row], y = H * [0.62, 0.86, 1.18][row], n = [8, 6, 4][row];
@@ -464,6 +502,14 @@ const I4_SCENES = [
         iFig('COLBALIAS', x, y, s, f, pz, { still: true, tint: tints[k % tints.length] || undefined });
         iEyes(iHead('COLBALIAS', x, y, s, f, pz), f, eyes[k % 4], 1, 1.3); } }
     d4Grade('#8a7a50', 0.3); d4Grain(T);
+  }],
+  // 47.3 - 48.4  HAILIE vs LANCE on the red checkered floor - speed against the kicks, the frame tilting... straight into the EYE
+  [47.3, 48.4, (t, u, T) => {
+    iFill('#1a0404'); d4Checker('#c01818', '#1a0404', H * 0.2, T, t * 3, 0.1);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.06 - u * 0.08); const z = 1 + u * 0.15; ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+    d4Combo('HAILIE', 'LANCE', W * 0.5, H * 0.9, 2.5, T, 47.3, 0, 1);
+    ctx.restore();
+    d4Feathers(T, 10, 651, '#3a0408'); iVignette(0.5); iFlash('#ffffff', 0.7 * (1 - iseg(t, 0, 0.12))); iFlash('#ffffff', iseg(t, 0.95, 1.1)); d4Grain(T);
   }],
   // 48.4 - 49.0  a RED eye, enormous
   [48.4, 49.0, (t, u, T) => { iFill('#e8e0d8'); d4Eye(W / 2, H / 2, 300 + u * 40, '#c01818', T, 1, 1.5); }],
@@ -489,7 +535,10 @@ const I4_SCENES = [
     iGrad([[0, '#2a3a6a'], [1, '#6a7aa0']]); d4Moon(W * 0.62, H * 0.22, 90);
     ctx.save(); ctx.translate(W / 2, H); ctx.rotate(0.12); ctx.translate(-W / 2, -H); d4City(T, { tall: 460, cols: ['#4a5470', '#2a3048', '#0a0e1a'], pan: t * 120, night: true, lit: 0.25, sky: [60, 80, 140] }); ctx.restore();
     const x = lerp(W * 0.15, W * 0.75, iEase.io(u)), y = H * 0.78 - Math.sin(u * Math.PI) * 120;
-    d4God(x, y, 3.2, 1, { ...IP.fly, lean: 0.1 }, T, { spread: 0.6 + 0.4 * Math.sin(T * 6) });
+    { const cy = y - 55 * 3.2, tilt = 0.95 + 0.06 * Math.sin(T * 2.2);   // GLIDING: the whole body tipped forward into the flight (eyes and all), legs trailing straight behind, one arm leading
+      ctx.save(); ctx.translate(x, cy); ctx.rotate(tilt); ctx.translate(-x, -cy);
+      d4God(x, y, 3.2, 1, { ...IP.stand, lean: 0, bob: 0, legA: [-0.12, 0.08], legB: [-0.32, 0.22], armA: [2.9 + 0.05 * Math.sin(T * 3), 0], armB: [-0.35, -0.15] }, T, { spread: 0.6 + 0.4 * Math.sin(T * 6) });
+      ctx.restore(); }
     d4Feathers(T, 18, 611);
   }],
   // 53.2 - 54.5  Colby's face in shadow - the eyes catch fire, red
@@ -504,14 +553,17 @@ const I4_SCENES = [
     iGrad([[0, '#c8d0c0'], [1, '#6a7468']]); for (let i = 0; i < 8; i++) { ctx.fillStyle = 'rgba(230,240,230,0.35)'; ctx.beginPath(); ctx.ellipse(ih(i, 621) * W, (ih(i, 622) * H - t * 600) % H + H * 0.2, 400, 140, 0, 0, Math.PI * 2); ctx.fill(); }
     iFig('COLBY', W * 0.5, H * 0.7 + u * 120, 3.4, 1, { ...IP.stand, armA: [2.6, 0.1], armB: [-2.6, -0.1], legA: [0.2, 0.3], legB: [-0.15, 0.2] }, { noScythe: true });
   }],
-  // 55.4 - 60.3  THE CORRIDOR - Lance standing far down it; Colby walking toward him; the camera tilting, pushing
+  // 55.4 - 60.3  THE ENDLESS CORRIDOR - Lance far down it, rushing in... then LANCE and COLBY fight it out between the walls
+  //  (the walls keep rushing past forever, the camera tilting as the strings trade)
   [55.4, 60.3, (t, u, T) => {
-    const tilt = t > 3.2 ? -0.12 : 0; d4Corridor(T, t * 0.35, tilt);
+    const tilt = t > 1.2 ? -0.1 * Math.sin((t - 1.2) * 1.3) : 0; d4Corridor(T, t * (t < 1.2 ? 0.35 : 0.8), tilt);
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(tilt); ctx.translate(-W / 2, -H / 2);
-    if (t < 2.4) { const s = lerp(0.35, 1.3, iEase.io(iseg(t, 0, 2.4))); iFig('LANCE', W * 0.5, H * 0.42 + 90 * s, s, -1, IP.stand, { still: true }); }
-    else if (t < 3.2) { iFig('LANCE', W * 0.5, H * 0.42 + 40, 0.5, -1, IP.stand, { still: true }); iFig('COLBY', W * 0.54, H * 1.15, 3.4, 1, IP.stand, { noScythe: true, still: true }); }
-    else { const ph = t * 4; iFig('COLBY', W * 0.5 + (t - 3.2) * 40, H * 0.6 + (t - 3.2) * 60, 0.6 + (t - 3.2) * 0.3, 1, { ...IP.stand, legA: [0.3 * Math.sin(ph), 0.1], legB: [-0.3 * Math.sin(ph), 0.1] }, { noScythe: true }); }
-    ctx.restore(); d4Grade('#6a6040', 0.3); d4Grain(T);
+    if (t < 1.2) { const s = lerp(0.35, 1.6, iEase.in(iseg(t, 0, 1.2))); iFig('LANCE', W * 0.5, H * 0.42 + 90 * s, s, -1, { ...IP.stand, lean: 0.4, armA: [-0.9, -0.3], armB: [0.9, -0.3], legA: [0.9, 0.6], legB: [-0.7, 0.3] }, { still: true }); }   // charging down the corridor at us
+    else {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.93, 360, 26, 0, 0, Math.PI * 2); ctx.fill();   // their shadow on the floor
+      c7Duel({ ch: 'COLBY' }, { ch: 'LANCE' }, W * 0.5, H * 0.93, 2.5, T, 56.6, [[1, K7.LANCE[0]], [0, K7.REAP1], [1, K7.LANCE[1]]], { gap: 120 });
+    }
+    ctx.restore(); iFlash('#ffffff', 0.8 * (1 - iseg(t, 1.2, 1.35)) * (t >= 1.2 ? 1 : 0)); d4Grade('#6a6040', 0.25); d4Grain(T);
   }],
   // 60.3 - 60.8  LANCE's eye, huge, blue
   [60.3, 60.8, (t, u, T) => { iFill('#d8e0e8'); d4Eye(W / 2, H / 2, 260, '#1a4ac8', T); }],
@@ -576,5 +628,5 @@ const I4_SCENES = [
     iFlash('#ffffff', 1 - iseg(t, 0, 0.5)); iFlash('#000000', iseg(t, 3.6, 4.1));
   }],
 ];
-const I4_SHAKE = [[2.0, 0.4, 6], [10.9, 0.3, 8], [11.7, 0.4, 10], [29.7, 0.5, 8], [48.4, 0.3, 10], [49.0, 0.4, 12], [69.8, 0.6, 8]];
+const I4_SHAKE = [[2.0, 0.4, 6], [10.9, 0.3, 8], [11.7, 0.4, 10], [29.7, 0.5, 8], [36.1, 0.25, 6], [41.2, 0.25, 7], [47.3, 0.25, 7], [56.6, 0.3, 9], [48.4, 0.3, 10], [49.0, 0.4, 12], [69.8, 0.6, 8]];
 INTROS.push({ id: 'theworld', src: I4.src, len: I4.len, scenes: I4_SCENES, shake: I4_SHAKE });

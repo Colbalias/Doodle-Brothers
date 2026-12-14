@@ -301,7 +301,10 @@ const IP = {
   wave: pose({ lean: 0, bob: 0, armA: [2.9, -0.5], armB: [0.2, -0.3], legA: [0.25, 0.05], legB: [-0.25, 0.05] }),
   flex: pose({ lean: -0.1, bob: -8, armA: [1.5, -1.6], armB: [-1.5, 1.6], legA: [0.6, 0.3], legB: [-0.6, 0.3] }),   // (a double biceps - fists at the shoulders, not over the head)
 };
-const iMovePose = (ch, key, which = 'strike') => { const m = CHARACTERS[ch] && CHARACTERS[ch].moves[key]; return (m && (m[which] || m.strike)) || IP.stand; };
+const iMovePose = (ch, key, which = 'strike') => { const m = CHARACTERS[ch] && CHARACTERS[ch].moves[key], p = m && (m[which] || m.strike); if (p) p.__mv = true; return p || IP.stand; };   // (__mv: an ATTACK pose - Sevon draws his sword for these)
+// the hand holding the GUN: whichever reaches further forward (Colten's rifle is in his FRONT hand - the back one is down by his hip)
+const iGunHand = (ch, x, y, s, face, pz) => { const a = iHand(ch, x, y, s, face, pz), b = iHand(ch, x, y, s, face, pz, 'b'); return (b.x - a.x) * face > 0 ? b : a; };
+const SEVON_REST = { armA: [0.35, -1.05], armB: [-0.12, -0.15] };   // SEVON holstered: near hand resting on the hilt, the other hanging easy
 const iIdle = ch => { const L = lookFor(ch, 0); return (L && L.idle) || IP.stand; };
 // draw a fighter: ch at (x, y = feet) scale s facing face, in pose pz. o: tf (transformed), lf (Lance's form), hForm,
 // glow (colour), alpha, tint (a flat silhouette), rot (round the hip), noScythe, max (the Old Man at MAX POWER)
@@ -312,13 +315,16 @@ function iFig(ch, x, y, s, face, pz, o = {}) {
   if (o.max && typeof omMaxLook === 'function' && !look.roshiMax) look = omMaxLook(look);
   if (o.fist && typeof coltenFistLook === 'function') look = coltenFistLook(look);   // COLTEN with the POWER FIST on
   const breathe = o.still ? 0 : Math.sin((intro ? intro.t : menuTime) * 2.6 + x * 0.01) * 1.2;
+  // SEVON out of combat: sword HOLSTERED at his hip, near hand resting on the hilt (o.sheathed true/false forces it)
+  const sheathed = !!look.katana && (o.sheathed ?? !pz.__mv);
+  if (sheathed && (pz.sw !== undefined || pz === IP.stand)) pz = { ...pz, armA: SEVON_REST.armA, armB: pz.sw !== undefined ? SEVON_REST.armB : pz.armB, sw: undefined };   // (his fight-ready arms, relaxed)
   const P = { ...pz, bob: (pz.bob || 0) + breathe };
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   if (o.rot) { ctx.translate(0, -50); ctx.rotate(o.rot); ctx.translate(0, 50); }
   if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = o.blur || 22; }
-  const F0 = { x: 0, y: 0, vx: 0, vy: 0, face, pose: P, squash: 0, color: look.body || '#e8e8e8', ink: '#1b1b1b', look, transformed: !!o.tf, lanceForm: o.lf || 0, hForm: o.hForm || 0, noScythe: !!o.noScythe, ui: false };
+  const F0 = { x: 0, y: 0, vx: 0, vy: 0, face, pose: P, squash: 0, color: look.body || '#e8e8e8', ink: '#1b1b1b', look, sheathed, transformed: !!o.tf, lanceForm: o.lf || 0, hForm: o.hForm || 0, noScythe: !!o.noScythe, ui: false };
   if (!o.tint) drawFigure(F0, { alpha: (o.alpha ?? 1) * 0.95, tint: FIG_OUTLINE_COLOR, outline: FIG_OUTLINE });   // (the in-game outline)
-  drawFigure({ x: 0, y: 0, vx: 0, vy: 0, face, pose: P, squash: 0, color: o.tint || look.body || '#e8e8e8', ink: '#1b1b1b', look,
+  drawFigure({ x: 0, y: 0, vx: 0, vy: 0, face, pose: P, squash: 0, color: o.tint || look.body || '#e8e8e8', ink: '#1b1b1b', look, sheathed,
                transformed: !!o.tf, lanceForm: o.lf || 0, hForm: o.hForm || 0, noScythe: !!o.noScythe, ui: false, fistHotA: o.hot ? (typeof o.hot === 'number' ? o.hot : 42) : 0, fistHotB: o.hot ? (typeof o.hot === 'number' ? o.hot : 42) : 0 }, { alpha: o.alpha ?? 1, tint: o.tint });
   ctx.restore();
 }
@@ -940,7 +946,7 @@ function introOdm(t, T) {
   const [px, py] = odmPos(Math.max(0, t - 0.03));
   iStreakTrail(sx, sy - 60, sx - (sx - px) * 18, sy - 60 - (sy - py) * 18, '#ff8a1a', 0.7, 22);
   iGlow(sx + 30, sy - 70, 60, '#ff8a1a', 0.6);
-  iFig('SEVON', sx, sy, s, 1, pz, { rot: flip });
+  iFig('SEVON', sx, sy, s, 1, pz, { rot: flip, sheathed: false });   // (blades out)
   ctx.restore();
   iStreaks(0.25, 22, '#ffffff', 0.4, T, 28, 300, 3);
   iCloudBank(H * 0.84, 1.0, t, 90, 29, ['#ffffff', '#eaf3ff', '#c8dcf7'], 14);
@@ -1238,8 +1244,9 @@ function introFlashes(t, T) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { ctx.strokeStyle = ['#ff3a0a', '#ffb01a', '#fff2a0'][i]; ctx.lineWidth = 40 - i * 12; ctx.lineCap = 'round'; ctx.globalAlpha = 0.7;
         ctx.beginPath(); ctx.arc(x + 40, y - 120, 240, -2.6 + 0.0, -2.6 + Math.min(1, k * 2.4) * 3.6); ctx.stroke(); } ctx.restore(); }],
     [3.05, 3.8, 'COLTEN', 'MASTER OF ALL WEAPONS', '#46e05a', ['#06200a', '#2a7a2a'], (x, y, s, k, T2) => {
-      iFig('COLTEN', x, y, s, 1, iMovePose('COLTEN', 'neutralRanged', 'strike'));
-      for (let i = 0; i < 6; i++) { const ph = (T2 * 6 + i / 6) % 1; iStreakTrail(x + 120 + ph * 900, y - 120 + (i - 3) * 8, x + 80 + ph * 900 - 120, y - 120 + (i - 3) * 8, '#ffd23f', 1, 10); } }],
+      const pz = iMovePose('COLTEN', 'neutralRanged', 'strike'); iFig('COLTEN', x, y, s, 1, pz);
+      const h = iGunHand('COLTEN', x, y, s, 1, pz), mx = h.x + 26 * s, my = h.y - 4 * s;   // (out of his GUN)
+      for (let i = 0; i < 6; i++) { const ph = (T2 * 6 + i / 6) % 1; iStreakTrail(mx + 20 + ph * 900, my + (i - 3) * 4, mx + ph * 900 - 100, my + (i - 3) * 4, '#ffd23f', 1, 10); } }],
     [3.8, 4.4, 'CAPTAIN HEEL', 'PIRATE SHIP SLAM', '#ff6a1a', ['#1c0b05', '#b8410f'], (x, y, s, k) => {
       iFig('AIDEN', x, y, s, 1, iMovePose('AIDEN', 'dropkickAir', 'strike') || IP.kick); iAura(x, y, s, '#ff6a1a', k * 4, 0.3, { tall: 1.2 }); }],
   ];

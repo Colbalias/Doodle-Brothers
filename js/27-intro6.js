@@ -147,6 +147,15 @@ function c6Puncher(x, y, s, face, T, tI, o = {}) {
   if (!o.noFX) c6Impact(o.ix ?? h.x + face * 10 * s, o.iy ?? h.y, o.isz ?? 34 * s, a, T, o.col, o);
   return { h, hd, P };
 }
+// the BARRAGE's fist, drawn ONCE (with its glow) onto its own canvas and stamped many times - redrawn a few times a second so the fire flickers
+const C6FS = { w: 1400, h: 520, hx: 1180, hy: 260, s: 7, cv: null, at: -1 };
+function c6FistSprite(T) {
+  const f = Math.floor(T * 10); if (C6FS.cv && C6FS.at === f) return C6FS.cv;
+  if (!C6FS.cv) { C6FS.cv = document.createElement('canvas'); C6FS.cv.width = C6FS.w; C6FS.cv.height = C6FS.h; }
+  const c = C6FS.cv.getContext('2d'), keep = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, C6FS.w, C6FS.h);
+  ctx = c; try { c6FistCU(C6FS.hx, C6FS.hy, C6FS.s, 1, C6K.hit, T, { glow: '#ff6a20', blur: 20 }); } finally { ctx = keep; }
+  C6FS.at = f; return C6FS.cv;
+}
 // a yelling mouth on a close-up head
 const c6Yell = (hd, face, k = 1) => { ctx.fillStyle = '#1a0a0a'; ctx.beginPath(); ctx.ellipse(hd.x + face * hd.r * 0.42, hd.y + hd.r * 0.45, hd.r * 0.36 * k, hd.r * 0.28 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(hd.x + face * hd.r * 0.42 - hd.r * 0.25 * k, hd.y + hd.r * 0.22, hd.r * 0.5 * k, hd.r * 0.08); };
 // shards of a broken sky/rock flying out from a point
@@ -168,7 +177,7 @@ const I6_SCENES = [
   [4.75, 5.17, (t, u, T) => { iFill('#ffffff'); c6Credits(['ORIGINAL WORK', 'THE DOODLE BROTHERS'], W / 2, H * 0.15, 0.4); }],
   // 5.17 - 9.09  the fist fades to him - COLTEN, cape snapping, the wind-up... his face, deadly calm... and he PUNCHES THE CAMERA
   [5.17, 9.09, (t, u, T) => {
-    iFill('#000'); const PI = { wind: 1.5, snap: 0.13 };   // the punch LANDS at 9.03, right on the hit in the song
+    iFill('#000'); const PI = { wind: 1.5, snap: 0.13, ready: C6P.hero };   // (fists down at his sides until he winds up)   // the punch LANDS at 9.03, right on the hit in the song
     if (t < 1.2) { ctx.save(); ctx.globalAlpha = 1 - iseg(t, 0, 1.0); c6FistCU(W / 2, H * 0.5, 9, 1, C6P.punch, T, { glow: '#fff', blur: 40 }); ctx.restore();
       ctx.save(); ctx.globalAlpha = iseg(t, 0.4, 1.2); c6Colten(W * 0.62, H * 1.08, 3.6, -1, C6P.hero, T, { wind: 1.4 }); ctx.restore(); }
     else if (T < 8.0) { const k = iEase.out(iseg(t, 1.2, 1.9)); iSpeedLines(W * 0.55, H * 0.45, 60, '#ffffff', 0.5 * k, 220, T, 51, 3);   // he turns... and DRAWS THE FIST BACK
@@ -193,17 +202,20 @@ const I6_SCENES = [
   [18.02, 20.35, (t, u, T) => {
     const k = t < 0.58 ? 0 : t < 1.33 ? 1 : 2, [ch, bg, tint, eye] = [['HUNTER', ['#c86a10', '#3a1a04'], '#6a3a08', '#ffd23f'], ['FLAMEKING', ['#0a5a5a', '#021a1a'], '#0a3a3a', '#7affd8'], ['COLBALIAS', ['#c80a0a', '#ffffff'], '#5a0404', '#ff2a2a']][k];
     iGrad([[0, bg[0]], [1, bg[1]]]); iSpeedLines(W / 2, H * 0.4, 50, k === 2 ? '#ffffff' : '#000000', 0.35, 200, T, 55 + k, 4);
-    const hd = iCloseUp(ch, 12, k === 1 ? -1 : 1, IP.roar, W * 0.5, H * 0.36, { tint }); iEyes(hd, k === 1 ? -1 : 1, eye, 1, 1.6);
-    c6Colten(W * 0.32, H * 0.98, 1.4, 1, C6P.hero, T, { wind: 1.2 });
+    const tI = k === 1 ? 19.0 : 20.26, rk = k > 0 && T > tI ? Math.exp(-(T - tI) * 6) : 0;          // (the giant reels from the hit)
+    const hd = iCloseUp(ch, 12, k === 1 ? -1 : 1, IP.roar, W * 0.5 + rk * 90, H * 0.36 - rk * 30, { tint }); iEyes(hd, k === 1 ? -1 : 1, eye, 1, 1.6);
+    if (k === 0) c6Colten(W * 0.32, H * 0.98, 1.4, 1, C6P.hero, T, { wind: 1.2 });
+    else c6Puncher(W * 0.32, H * 0.98, 1.4, 1, T, tI, { ready: C6P.hero, wind: 0.3, snap: 0.08, ix: W * 0.47, iy: H * 0.4, isz: 110 });
   }],
   // 20.35 - 22.11  a sheer snowy cliff - a speck of a hero at the top
   [20.35, 22.11, (t, u, T) => {
     c6Land([[0, '#cfe4f4'], [1, '#ffffff']], ['#a8c0d8'], null, T, 81);
     ctx.fillStyle = '#2a3a4a'; ctx.beginPath(); ctx.moveTo(-OX, H * 0.25); ctx.lineTo(W * 0.35, H * 0.3); ctx.lineTo(W * 0.42, H + OY); ctx.lineTo(-OX, H + OY); ctx.fill(); ctx.fillStyle = '#f4f8ff'; ctx.beginPath(); ctx.moveTo(-OX, H * 0.22); ctx.lineTo(W * 0.36, H * 0.28); ctx.lineTo(W * 0.3, H * 0.34); ctx.lineTo(-OX, H * 0.3); ctx.fill();
-    c6Colten(W * 0.3, H * 0.3, 0.7, 1, C6P.hero, T); for (let i = 0; i < 30; i++) ctx.fillRect((ih(i, 82) * W + T * 80) % W, (ih(i, 83) * H + T * 120) % H, 3, 3);
+    { const tI = T < 21.1 ? 20.86 : 21.32; c6Puncher(W * 0.3, H * 0.3, 0.7, 1, T, tI, { ready: C6P.hero, up: tI < 21, wind: 0.22, snap: 0.07, hold: 0.15, back: 0.25, isz: 46, noFlash: true }); if (T > tI && T < tI + 0.08) iFlash('#ffffff', 0.5); }
+    for (let i = 0; i < 30; i++) ctx.fillRect((ih(i, 82) * W + T * 80) % W, (ih(i, 83) * H + T * 120) % H, 3, 3);
   }],
   // 22.11 - 23.11  night, a vast moon over the peaks, the hero tiny on a ridge
-  [22.11, 23.11, (t, u, T) => { c6Land([[0, '#0a1430'], [1, '#2a3a5a']], ['#1a2238', '#0a0e1a'], null, T, 84); iGlow(W * 0.58, H * 0.32, 260, '#c8d0e8', 0.5, false); ctx.fillStyle = '#d8dcea'; ctx.beginPath(); ctx.arc(W * 0.58, H * 0.32, 190, 0, Math.PI * 2); ctx.fill(); c6Land([[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']], ['#0a0e1a'], null, T, 85); c6Colten(W * 0.3, H * 0.66, 0.9, 1, C6P.hero, T); }],
+  [22.11, 23.11, (t, u, T) => { c6Land([[0, '#0a1430'], [1, '#2a3a5a']], ['#1a2238', '#0a0e1a'], null, T, 84); iGlow(W * 0.58, H * 0.32, 260, '#c8d0e8', 0.5, false); ctx.fillStyle = '#d8dcea'; ctx.beginPath(); ctx.arc(W * 0.58, H * 0.32, 190, 0, Math.PI * 2); ctx.fill(); c6Land([[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']], ['#0a0e1a'], null, T, 85); c6Puncher(W * 0.3, H * 0.66, 0.9, 1, T, 22.7, { ready: C6P.hero, wind: 0.3, snap: 0.08, isz: 70, noFlash: true }); if (T > 22.7 && T < 22.78) iFlash('#e8f0ff', 0.6); }],
   // 23.11 - 24.11  a GIANT stomps through the snow toward him - he's a dot at its feet
   [23.11, 24.11, (t, u, T) => { iGrad([[0, '#e8eef4'], [1, '#ffffff']]); iFig('COLBALIAS', W * 0.42, H * 1.15 + Math.abs(Math.sin(t * 6)) * 10, 5.5, 1, { ...IP.roar, lean: 0.3 }, { still: true, tint: '#2a2a30' }); iEyes(iHead('COLBALIAS', W * 0.42, H * 1.15, 5.5, 1, { ...IP.roar, lean: 0.3 }), 1, '#ff2020', 1, 1.4); c6Colten(W * 0.82, H * 0.92, 0.9, -1, C6P.hero, T); }],
   // 24.11 - 25.61  a lonely road at night - the hero walking... LIGHTNING hammers down on him (he doesn't care)
@@ -241,11 +253,17 @@ const I6_SCENES = [
   [39.0, 41.36, (t, u, T) => {
     iFill('#0a0604');
     if (t < 1.4) { const k = iEase.out(iseg(t, 0.4, 1.0)); c6FistCU(W * 0.5, H * 0.5, 9 + k * 2, 1, iLerpPose({ ...C6P.punch, armA: [1.3, 0.6] }, C6P.punch, k), T, { glow: '#ff3a10', blur: 30 * k }); }
-    else { const hd = iCloseUp('COLTEN', 8, 1, C6P.flex, W * 0.5, H * 0.38, { fist: true }); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(hd.x, hd.y, hd.r * 1.02, Math.PI, 0); ctx.fill(); c6Glare(hd, 1, 1); }
+    else if (T < 40.95) { const hd = iCloseUp('COLTEN', 8, 1, C6P.flex, W * 0.5, H * 0.38, { fist: true }); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(hd.x, hd.y, hd.r * 1.02, Math.PI, 0); ctx.fill(); c6Glare(hd, 1, 1); }
+    else { const s = iseg(T, 40.95, 41.18), e = s * s; iSpeedLines(W / 2, H / 2, 100, '#ffffff', 0.9, 50, T, 54, 7);   // ...and he PUNCHES THE LENS, on the hit
+      c6FistCU(W * lerp(0.32, 0.5, e), H * 0.5, lerp(6, 24, e), 1, C6K.hit, T, { glow: '#ffd040', blur: 60 });
+      if (T >= 41.18) { iFlash('#c81a0a', 0.8 * (1 - iseg(T, 41.18, 41.36))); c6Impact(W / 2, H / 2, 240, T - 41.18, T, '#ff4010', { noFlash: true }); } }
     c6Credits(['CHARACTER DESIGN', 'HAILIE'], W * 0.5, H * 0.12);
   }],
   // 41.36 - 43.5  a giant mesa over the forest - the stillness before
-  [41.36, 43.5, (t, u, T) => { c6Land([[0, '#4a90e0'], [1, '#c8e4ff']], ['#8aa0b0'], null, T, 101); iMesa(W * 0.6, H * 0.85, 380, 420, '#d8c0a0', '#8a6a48', '#4a8a3a', 3); ctx.fillStyle = '#0a1a0a'; for (let i = 0; i < 26; i++) { const x = i * W / 25, h = 80 + ih(i, 102) * 90; ctx.beginPath(); ctx.moveTo(x - 30, H + OY); ctx.lineTo(x, H - h); ctx.lineTo(x + 30, H + OY); ctx.fill(); } c6Colten(W * 0.6, H * 0.85 - 420 + 4, 0.6, 1, C6P.hero, T); }],
+  [41.36, 43.5, (t, u, T) => { c6Land([[0, '#4a90e0'], [1, '#c8e4ff']], ['#8aa0b0'], null, T, 101); iMesa(W * 0.6, H * 0.85, 380, 420, '#d8c0a0', '#8a6a48', '#4a8a3a', 3); ctx.fillStyle = '#0a1a0a'; for (let i = 0; i < 26; i++) { const x = i * W / 25, h = 80 + ih(i, 102) * 90; ctx.beginPath(); ctx.moveTo(x - 30, H + OY); ctx.lineTo(x, H - h); ctx.lineTo(x + 30, H + OY); ctx.fill(); }
+    const top = H * 0.85 - 420, ck = iseg(T, 43.02, 43.3);
+    if (ck > 0) { ctx.strokeStyle = '#2a1a0a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; for (let i = 0; i < 6; i++) { ctx.beginPath(); let px = W * 0.6 + 12, py = top + 6; ctx.moveTo(px, py); for (let j = 1; j <= 5; j++) { px += (ih(i * 9 + j, 103) - 0.5) * 70; py += 70 * ck; ctx.lineTo(px, py); } ctx.stroke(); } }   // the mesa CRACKS
+    c6Puncher(W * 0.6, top + 4, 0.6, 1, T, 43.02, { ready: C6P.hero, wind: 0.35, snap: 0.08, isz: 60, noFlash: true }); if (T > 43.02 && T < 43.1) iFlash('#ffffff', 0.55); }],
   // 43.5 - 46.96  CHAINS whipping at him in the dark... he catches one - BOOM - a canyon wall comes down
   [43.5, 46.96, (t, u, T) => {
     if (t < 1.5) { iGrad([[0, '#1a1e24'], [1, '#05070a']]); ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 16; ctx.setLineDash([26, 10]); for (let i = 0; i < 3; i++) { const sn = T < 44.5 ? 1 : 1 - iseg(T, 44.5, 44.8); ctx.beginPath(); ctx.moveTo(-OX, H * (0.2 + i * 0.25)); ctx.quadraticCurveTo(W * 0.4, H * (0.6 - i * 0.2) + Math.sin(T * 4 + i) * 40, W * lerp(0.75, 0.55, sn), H * 0.5); ctx.stroke(); } ctx.setLineDash([]);
@@ -264,8 +282,9 @@ const I6_SCENES = [
     c6Puncher(W * 0.5, H * 0.95, 2.4, face, T, ti, { up: !!up, wind: 0.2, snap: 0.07, hold: 0.12, back: 0.1, isz: 70, ix: W * (bx + (face > 0 ? -0.04 : 0.04)), iy: H * (up ? 0.6 : 0.72) }); }],
   // 48.97 - 50.63  THE BARRAGE - a hundred power fists at once, streaking
   [48.97, 50.63, (t, u, T) => { iGrad([[0, '#4a0a04'], [1, '#c83a10']]); iStreaks(0, 40, '#ffd8a0', 0.5, T, 107, 600, 6);   // THE BARRAGE - jabs so fast they leave copies
-    for (let i = 0; i < 14; i++) { const ph = (T * 7 + ih(i, 108)) % 1, ex = ph < 0.25 ? (ph / 0.25) ** 2 : 1 - (ph - 0.25) / 0.75, y = H * (0.12 + ih(i, 109) * 0.76);
-      c6FistCU(W * (0.35 + ex * 0.5), y, 4 + ih(i, 110) * 3, 1, C6K.hit, T, { alpha: 0.35 + 0.55 * ex, glow: '#ff6a20', blur: 20 });
+    const spr = c6FistSprite(T);
+    for (let i = 0; i < 14; i++) { const ph = (T * 7 + ih(i, 108)) % 1, ex = ph < 0.25 ? (ph / 0.25) ** 2 : 1 - (ph - 0.25) / 0.75, y = H * (0.12 + ih(i, 109) * 0.76), k = (4 + ih(i, 110) * 3) / C6FS.s;
+      ctx.save(); ctx.globalAlpha = 0.35 + 0.55 * ex; ctx.drawImage(spr, W * (0.35 + ex * 0.5) - C6FS.hx * k, y - C6FS.hy * k, C6FS.w * k, C6FS.h * k); ctx.restore();
       if (ph < 0.3) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,220,160,0.5)'; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(W * 0.2, y); ctx.lineTo(W * (0.35 + ex * 0.5), y); ctx.stroke(); ctx.restore(); } }
     const ph = (T * 9) % 1; c6Puncher(W * 0.22, H * 1.02, 3.6, 1, T, T - ph / 9 + 1 / 9, { wind: 0.04, snap: 0.035, hold: 0.02, back: 0.02, noFX: true, noLines: true });
     if (T > 50.4) { iFlash('#fff4c8', iseg(T, 50.4, 50.6)); } }],
@@ -375,5 +394,5 @@ const I6_SCENES = [
     iFlash('#000000', iseg(t, 4.0, 4.4));
   }],
 ];
-const I6_SHAKE = [[1.9, 0.4, 8], [9.03, 0.12, 24], [9.5, 0.5, 20], [25.0, 0.4, 10], [28.07, 0.35, 12], [30.9, 0.5, 18], [44.5, 0.35, 14], [45.7, 0.6, 16], [47.27, 0.2, 12], [47.65, 0.2, 12], [48.05, 0.25, 14], [48.45, 0.25, 14], [48.97, 1.5, 6], [50.45, 0.4, 14], [52.5, 1.0, 18], [58.05, 0.35, 20], [58.75, 0.4, 18], [59.67, 0.5, 18], [61.17, 0.4, 18], [62.92, 0.6, 22], [77.2, 0.4, 16], [82.15, 0.9, 26], [83.9, 1.0, 14]];
+const I6_SHAKE = [[1.9, 0.4, 8], [9.03, 0.12, 24], [9.5, 0.5, 20], [19.0, 0.3, 16], [20.26, 0.3, 16], [20.86, 0.2, 8], [21.32, 0.2, 8], [22.7, 0.3, 10], [41.18, 0.35, 20], [43.02, 0.35, 12], [25.0, 0.4, 10], [28.07, 0.35, 12], [30.9, 0.5, 18], [44.5, 0.35, 14], [45.7, 0.6, 16], [47.27, 0.2, 12], [47.65, 0.2, 12], [48.05, 0.25, 14], [48.45, 0.25, 14], [48.97, 1.5, 6], [50.45, 0.4, 14], [52.5, 1.0, 18], [58.05, 0.35, 20], [58.75, 0.4, 18], [59.67, 0.5, 18], [61.17, 0.4, 18], [62.92, 0.6, 22], [77.2, 0.4, 16], [82.15, 0.9, 26], [83.9, 1.0, 14]];
 INTROS.push({ id: 'thehero', src: I6.src, len: I6.len, scenes: I6_SCENES, shake: I6_SHAKE });

@@ -37,14 +37,20 @@ function c7Bars(col, dir, k) { const w = SW * iEase.out(k); ctx.fillStyle = col;
 // the GRINNING MOON - a crescent with a jagged, dripping grin
 function c7Moon(x, y, r, T, a = 1) {
   ctx.save(); ctx.globalAlpha = a; iGlow(x, y, r * 1.5, '#fff0a0', 0.4);
-  ctx.fillStyle = '#ffe35a'; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = r * 0.05; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C7.night; ctx.beginPath(); ctx.arc(x + r * 0.55, y - r * 0.35, r * 0.85, 0, Math.PI * 2); ctx.fill();    // carved into a crescent
+  // the CRESCENT: the moon with a bite taken out of it - the bite is CUT AWAY (the sky shows through), never painted over in a flat colour
+  const bx = x + r * 0.55, by = y - r * 0.35, br = r * 0.85;
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+  ctx.beginPath(); ctx.rect(x - r * 2, y - r * 2, r * 4, r * 4); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.clip('evenodd');
+  ctx.fillStyle = '#ffe35a'; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.strokeStyle = '#1a1208'; ctx.lineWidth = r * 0.1; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();   // (the outline, inside the crescent only)
+  ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(x - r * 2, y - r * 2, r * 4, r * 4); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.clip('evenodd');   // (the face stays on the crescent too)
   ctx.fillStyle = '#2a0a0a'; ctx.beginPath(); ctx.moveTo(x - r * 0.75, y + r * 0.05);                                     // the grin
   ctx.quadraticCurveTo(x - r * 0.2, y + r * 0.85, x + r * 0.55, y + r * 0.62); ctx.quadraticCurveTo(x - r * 0.1, y + r * 0.45, x - r * 0.75, y + r * 0.05); ctx.fill();
   ctx.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { const t = 0.12 + i * 0.14, px = lerp(x - r * 0.65, x + r * 0.45, t), py = y + r * (0.18 + Math.sin(t * Math.PI) * 0.42); ctx.beginPath(); ctx.moveTo(px - 7, py - 10); ctx.lineTo(px + 7, py - 10); ctx.lineTo(px, py + 6); ctx.fill(); }
   ctx.fillStyle = C7.blood; ctx.beginPath(); ctx.ellipse(x - r * 0.1, y + r * 0.72 + Math.sin(T * 2) * 3, 4, 10, 0, 0, Math.PI * 2); ctx.fill();   // a drip
   ctx.fillStyle = '#1a1208'; ctx.beginPath(); ctx.arc(x - r * 0.48, y - r * 0.15, r * 0.08, 0, Math.PI * 2); ctx.fill();    // its eye
-  ctx.restore();
+  ctx.restore(); ctx.restore();
 }
 // purple sky with lilac clouds
 function c7Night(T) { iGrad([[0, '#2a1a58'], [1, '#5a3a8a']]); ctx.fillStyle = 'rgba(190,160,230,0.55)'; for (let i = 0; i < 7; i++) { const x = ((ih(i, 701) * SW + T * 20) % (SW + 300)) - OX - 150, y = ih(i, 702) * H * 0.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + k * 34, y + Math.sin(k) * 8, 26 + (k % 2) * 8, 0, Math.PI * 2); ctx.fill(); } } }
@@ -88,15 +94,41 @@ function c7Skull(x, y, r, col = '#fff', ink = '#111') { ctx.save(); ctx.fillStyl
 function c7Pipes(T, pan = 0) { iGrad([[0, '#3a3024'], [1, '#14100a']]); for (let i = 0; i < 9; i++) { const x = -OX + ((i * 180 + pan) % (SW + 180)) - 90, w = 50 + (i % 3) * 20; const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#1a160e'); g.addColorStop(0.5, '#6a5a40'); g.addColorStop(1, '#1a160e'); ctx.fillStyle = g; ctx.fillRect(x - w / 2, -OY, w, SH); ctx.fillStyle = '#2a2216'; for (let k = 0; k < 4; k++) ctx.fillRect(x - w / 2 - 6, ((k * 220 + i * 70) % SH) - OY, w + 12, 18); }
   ctx.fillStyle = 'rgba(20,16,10,0.6)'; ctx.fillRect(-OX, H * 0.82, SW, H); }
 // the ACADEMY on its rock, under a cartoon sky
-function c7Academy(T, k = 1) { iGrad([[0, '#2a6ad8'], [1, '#9ac8f0']]); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a2a4a'; ctx.lineWidth = 3;
-  for (let i = 0; i < 6; i++) { const x = ((ih(i, 731) * SW + T * 30) % (SW + 300)) - OX - 150, y = 60 + ih(i, 732) * 160; ctx.beginPath(); for (let j = 0; j < 4; j++) ctx.arc(x + j * 40, y + Math.sin(j * 2) * 10, 30, Math.PI, 0); ctx.fill(); ctx.stroke(); }
-  ctx.fillStyle = '#c8a860'; ctx.beginPath(); ctx.moveTo(-OX, H + OY); ctx.lineTo(-OX, H * 0.8); for (let i = 0; i <= 10; i++) ctx.lineTo(-OX + i * SW / 10, H * (0.78 - 0.08 * Math.sin(i * 0.9)) - ih(i, 733) * 30); ctx.lineTo(W + OX, H + OY); ctx.fill();
-  const cx = W * 0.5, by = H * 0.75; ctx.fillStyle = '#e8e0d0'; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 4;
-  ctx.fillRect(cx - 220, by - 180, 440, 180); ctx.strokeRect(cx - 220, by - 180, 440, 180);
-  for (const t of [[-180, 300], [180, 300], [-90, 380], [90, 380], [0, 460]]) { ctx.fillStyle = '#e8e0d0'; ctx.fillRect(cx + t[0] - 28, by - t[1], 56, t[1]); ctx.strokeRect(cx + t[0] - 28, by - t[1], 56, t[1]); ctx.fillStyle = '#c0141c'; ctx.beginPath(); ctx.moveTo(cx + t[0] - 36, by - t[1]); ctx.lineTo(cx + t[0], by - t[1] - 70); ctx.lineTo(cx + t[0] + 36, by - t[1]); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffd94a'; ctx.fillRect(cx + t[0] - 8, by - t[1] + 40, 16, 26); }
-  for (const k2 of [-1, 1]) { ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(cx + k2 * 230, by - 200); ctx.lineTo(cx + k2 * 330, by - 260); ctx.stroke(); ctx.fillStyle = '#fff4c8'; ctx.fillRect(cx + k2 * 330 - 10, by - 300, 20, 44); iGlow(cx + k2 * 330, by - 310, 30, '#ffb040', 0.9); }
-  c7Skull(cx, by - 110, 60);
+function c7Academy(T, k = 1, o = {}) {
+  iGrad([[0, '#2a6ad8'], [1, '#9ac8f0']]); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a2a4a'; ctx.lineWidth = 3;
+  for (let i = 0; i < 6; i++) { const x = ((ih(i, 731) * SW + T * 30) % (SW + 300)) - OX - 150, y = 50 + ih(i, 732) * 150; ctx.beginPath(); for (let j = 0; j < 4; j++) ctx.arc(x + j * 40, y + Math.sin(j * 2) * 10, 30, Math.PI, 0); ctx.fill(); ctx.stroke(); }
+  const INK = '#1a1208', cx = W * 0.5, by = H * 0.58;
+  // the TOWN far below, crooked roofs round the foot of the rock
+  for (let i = 0; i < 26; i++) { const x = -OX + i * SW / 25, h = 40 + ih(i, 734) * 60; ctx.fillStyle = i % 2 ? '#c8b088' : '#b89c74'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 26, H + OY); ctx.lineTo(x - 26, H * 0.86 - h); ctx.lineTo(x, H * 0.86 - h - 26); ctx.lineTo(x + 26, H * 0.86 - h); ctx.lineTo(x + 26, H + OY); ctx.fill(); ctx.stroke(); }
+  // THE ROCK - a tall crag, the castle perched on its flat top  (drawn at 0.6 scale about the bottom of the frame, so the spires fit)
+  ctx.save(); ctx.translate(cx, H); ctx.scale(0.6, 0.6); ctx.translate(-cx, -H);
+  ctx.fillStyle = '#a8865a'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx - 330, by); ctx.lineTo(cx + 330, by);
+  ctx.lineTo(cx + 290, by + 90); ctx.lineTo(cx + 240, by + 140); ctx.lineTo(cx + 170, by + 260); ctx.lineTo(cx + 150, H + OY); ctx.lineTo(cx - 160, H + OY); ctx.lineTo(cx - 190, by + 250); ctx.lineTo(cx - 260, by + 130); ctx.lineTo(cx - 300, by + 80); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(60,40,20,0.45)'; ctx.lineWidth = 3; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.moveTo(cx - 250 + i * 80, by + 20); ctx.lineTo(cx - 230 + i * 70 + ih(i, 735) * 30, by + 200); ctx.stroke(); }
+  // the STAIRS climbing the rock
+  ctx.fillStyle = '#e8e0d0'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 40, by); ctx.lineTo(cx + 40, by); ctx.lineTo(cx + 70, H + OY); ctx.lineTo(cx - 70, H + OY); ctx.closePath(); ctx.fill(); ctx.stroke();
+  for (let i = 1; i < 12; i++) { const yy = by + i * 28, w = 40 + i * 2.6; ctx.beginPath(); ctx.moveTo(cx - w, yy); ctx.lineTo(cx + w, yy); ctx.stroke(); }
+  // a TOWER: white walls, a black band, a tall red-black spire with a gold candle-flame on top
+  const tower = (tx, w, h, spire) => { const top = by - h;
+    ctx.fillStyle = '#ece6d8'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(tx - w / 2, by); ctx.lineTo(tx - w / 2 * 0.86, top); ctx.lineTo(tx + w / 2 * 0.86, top); ctx.lineTo(tx + w / 2, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2a2230'; ctx.fillRect(tx - w / 2 * 0.86, top, w * 0.86, 14); ctx.strokeRect(tx - w / 2 * 0.86, top, w * 0.86, 14);
+    ctx.fillStyle = '#c0141c'; ctx.beginPath(); ctx.moveTo(tx - w / 2 * 0.95, top); ctx.quadraticCurveTo(tx - w * 0.1, top - spire * 0.5, tx, top - spire); ctx.quadraticCurveTo(tx + w * 0.1, top - spire * 0.5, tx + w / 2 * 0.95, top); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2a0a0e'; ctx.beginPath(); ctx.moveTo(tx - w * 0.12, top - spire * 0.25); ctx.quadraticCurveTo(tx, top - spire * 0.7, tx, top - spire); ctx.quadraticCurveTo(tx + w * 0.05, top - spire * 0.5, tx + w * 0.12, top - spire * 0.25); ctx.fill();
+    for (let r = 0; r < Math.floor(h / 70); r++) { ctx.fillStyle = '#ffd94a'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx - 9, top + 50 + r * 70); ctx.lineTo(tx - 9, top + 34 + r * 70); ctx.arc(tx, top + 34 + r * 70, 9, Math.PI, 0); ctx.lineTo(tx + 9, top + 50 + r * 70); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    const fl = 1 + 0.15 * Math.sin(T * 9 + tx); iGlow(tx, top - spire - 8, 26, '#ffd23f', 0.8); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(tx, top - spire - 8, 6, 12 * fl, 0, 0, Math.PI * 2); ctx.fill(); };
+  for (const [dx, w, h, sp] of [[-270, 60, 230, 120], [270, 60, 230, 120], [-180, 74, 300, 150], [180, 74, 300, 150], [-90, 84, 360, 170], [90, 84, 360, 170], [0, 110, 440, 210]]) tower(cx + dx, w, h, sp);
+  // the great HALL across the front, battlements along its top
+  ctx.fillStyle = '#e8e0d0'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(cx - 240, by - 170, 480, 170); ctx.strokeRect(cx - 240, by - 170, 480, 170);
+  for (let i = 0; i < 12; i++) { ctx.fillRect(cx - 240 + i * 42, by - 190, 24, 20); ctx.strokeRect(cx - 240 + i * 42, by - 190, 24, 20); }
+  // the giant CANDLE-SPIKES jutting out of the walls (the Academy's signature)
+  for (const [k2, yy, len] of [[-1, 120, 150], [1, 120, 150], [-1, 60, 110], [1, 60, 110]]) { const sx = cx + k2 * 240, sy = by - yy;
+    ctx.fillStyle = '#2a2230'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx, sy - 14); ctx.lineTo(sx + k2 * len, sy - 4); ctx.lineTo(sx + k2 * len, sy + 4); ctx.lineTo(sx, sy + 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff4c8'; ctx.fillRect(sx + k2 * len - 7, sy - 36, 14, 32); ctx.strokeRect(sx + k2 * len - 7, sy - 36, 14, 32); iGlow(sx + k2 * len, sy - 44, 20, '#ffb030', 0.9); ctx.fillStyle = '#ffb030'; ctx.beginPath(); ctx.ellipse(sx + k2 * len, sy - 44, 5, 10 * (1 + 0.2 * Math.sin(T * 11 + yy)), 0, 0, Math.PI * 2); ctx.fill(); }
+  // the SKULL face over the gate, and the gate itself
+  c7Skull(cx, by - 105, 62);
+  ctx.fillStyle = '#2a0a0e'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx - 30, by); ctx.lineTo(cx - 30, by - 30); ctx.arc(cx, by - 30, 30, Math.PI, 0); ctx.lineTo(cx + 30, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
 }
 // a cathedral HALL of pillars (blue, with a pink fire at the end)
 function c7Hall(T, fire = 1) { iGrad([[0, '#0a2a4a'], [1, '#1a6aa8']]); for (let i = 0; i < 8; i++) { const z = i / 8, x = W / 2 + (i % 2 ? 1 : -1) * (80 + 520 * (1 - z)); ctx.fillStyle = `rgba(150,220,255,${0.35 + 0.4 * (1 - z)})`; ctx.fillRect(x - 30 * (1 - z) - 8, -OY, 60 * (1 - z) + 16, SH); ctx.beginPath(); ctx.arc(x, H * 0.1, 60 * (1 - z) + 16, Math.PI, 0); ctx.fill(); }
@@ -212,7 +244,7 @@ function c7Fighter(ch, x, y, s, face, T, t0, seq, o = {}) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.globalAlpha = a;
     for (const [lw, c] of [[st.tw, st.tc], [st.tw * 0.35, '#ffffff']]) { ctx.strokeStyle = c; ctx.lineWidth = lw * s / 3; ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.quadraticCurveTo((w.x + h.x) / 2 - f * 10 * s, Math.min(w.y, h.y) - 26 * s, h.x, h.y); ctx.stroke(); }
     ctx.restore(); }
-  iFig(ch, X, yy, s, f, C.pz, { still: true, ...(o.fig || {}) });
+  iFig(ch, X, yy, s, f, C.pz, { still: true, sheathed: false, ...(o.fig || {}) });   // (in a FIGHT: Sevon's sword stays drawn)
   c7HitFx(o.fx || st.fx, h.x, h.y, s, C.hitK, T, f);
   return { C, h, f, y: yy };
 }
@@ -364,13 +396,10 @@ const I7_SCENES = [
     else { c7Pipes(T, 0); const hd = iCloseUp('COLBY', 5.5, 1, C7P.ready, W * 0.42, H * 0.38, {}); iEyes(hd, 1, '#3aa8ff', 0.3, 0.8); }
     c7Cred(['KEY ANIMATION', 'HAILIE  ·  AIDEN  ·  SEVON', 'IN-BETWEENS', 'HUNTER  ·  OLD MAN'], W * 0.3, H * 0.12, T < 22.5 ? 0 : 1);
   }],
-  // 27.78 - 30.78  the ACADEMY on its rock
-  [27.78, 30.78, (t, u, T) => { ctx.save(); const z = 1 + u * 0.08; ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); c7Academy(T); ctx.restore(); c7Cred(['CONCEPT DESIGN', 'COLTEN', 'PROP DESIGN', 'FLAME KING'], W * 0.22, H * 0.3); }],
-  // 30.78 - 32.87  the HEADMASTER (the Old Man in a skull mask) waving his huge cartoon hands
-  [30.78, 32.87, (t, u, T) => { iGrad([[0, '#ffe8a0'], [1, '#f0c860']]); ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 2; for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.moveTo(ih(i, 771) * W, H * 0.7); ctx.lineTo(ih(i, 771) * W, H * 0.6); ctx.moveTo(ih(i, 771) * W - 10, H * 0.63); ctx.lineTo(ih(i, 771) * W + 10, H * 0.63); ctx.stroke(); }
-    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.15); ctx.lineTo(W * 0.2, H + OY); ctx.lineTo(W * 0.8, H + OY); ctx.fill();
-    for (const k of [-1, 1]) { const wv = Math.sin(T * 10 + k) * 40; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(W * 0.5 + k * (300 + wv * 0.5), H * 0.45 + wv, 90, 110, k * 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); for (let f = 0; f < 3; f++) { ctx.beginPath(); ctx.moveTo(W * 0.5 + k * (300 + wv * 0.5) + (f - 1) * 40, H * 0.45 + wv - 50); ctx.lineTo(W * 0.5 + k * (300 + wv * 0.5) + (f - 1) * 40, H * 0.45 + wv + 20); ctx.stroke(); } }
-    c7Skull(W * 0.5, H * 0.3, 90); c7Cred(['CONCEPT DESIGN', 'COLTEN', 'PROP DESIGN', 'FLAME KING'], W * 0.22, H * 0.12); }],
+  // 27.78 - 32.87  the ACADEMY on its rock - held wide... then the camera pushes up the stairs toward the skull gate
+  [27.78, 32.87, (t, u, T) => { const push = iEase.io(iseg(t, 2.6, 5.09)), z = 1 + t * 0.03 + push * 0.9;
+    ctx.save(); ctx.translate(W / 2, H * 0.66); ctx.scale(z, z); ctx.translate(-W / 2, -H * 0.66); c7Academy(T); ctx.restore();   // (the push aims at the skull gate)
+    if (t < 3.0) c7Cred(['CONCEPT DESIGN', 'COLTEN', 'PROP DESIGN', 'FLAME KING'], W * 0.17, H * 0.3); }],
   // 32.87 - 35.12  the moon glitches - and the WITCH (the Flame King) sits across it
   [32.87, 35.12, (t, u, T) => { c7Night(T); c7Moon(W * 0.5, H * 0.5, 300, T); if (t < 0.6) { for (let i = 0; i < 9; i++) { ctx.fillStyle = i % 2 ? '#ffd23f' : '#2a1a58'; ctx.fillRect(-OX, ih(i, Math.floor(T * 20)) * H, SW, 20 + 40 * ih(i, 772)); } return; }
     const r = c7Fighter('FLAMEKING', W * 0.36, H * 0.92, 3.8, 1, T, 33.47, [['neutralRanged', 0.5], ['sideRanged', 0.45], ['upRanged', 0.5]], { fig: { tint: '#140814', glow: '#ffd23f', blur: 18 } });   // the witch hurls fire off the moon

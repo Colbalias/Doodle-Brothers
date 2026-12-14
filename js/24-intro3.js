@@ -22,10 +22,18 @@ function b3Bird(x, y, s, flap, face = 1, a = 1, glow = 1) {
   ctx.beginPath(); ctx.arc(26, -6, 11, 0, Math.PI * 2); ctx.fill();                                                                  // the head
   ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(35, -8); ctx.lineTo(48, -4); ctx.lineTo(35, -1); ctx.fill();                 // the beak
   ctx.fillStyle = '#0a1a3a'; ctx.beginPath(); ctx.arc(29, -9, 2.4, 0, Math.PI * 2); ctx.fill();
-  const wa = lerp(-1.25, 0.65, flap);                                                                                                // the WINGS
-  for (const [dx, sc, al] of [[4, 0.85, 0.7], [-2, 1, 1]]) {
-    ctx.save(); ctx.globalAlpha = a * al; ctx.translate(dx, 0); ctx.rotate(wa); ctx.scale(1, sc); ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(-10, 0); ctx.quadraticCurveTo(-6, -46, 14, -64); ctx.quadraticCurveTo(10, -40, 18, -26); ctx.quadraticCurveTo(8, -14, 14, 0); ctx.closePath(); ctx.fill();
+  // the WINGS - a real flap seen side-on: each wing swings UP over the back and DOWN under the belly from the shoulder
+  //  (k = +1 up ... -1 down), the outer half (the hand) trailing a little behind the stroke so the wing bends, never a rigid paddle
+  const k = Math.cos(flap * Math.PI), kt = Math.cos(Math.min(1, Math.max(0, flap * 1.15 - 0.075)) * Math.PI);   // (the tip swings a touch further than the arm: the wing bends)
+  for (const [dx, sc, al] of [[5, 0.8, 0.65], [-2, 1, 1]]) {
+    const ky = k * sc, ty = kt * sc;
+    ctx.save(); ctx.globalAlpha = a * al; ctx.translate(dx, -4); ctx.fillStyle = g; ctx.strokeStyle = '#0a3a8a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-12, 0);                                           // the leading edge: shoulder > wrist > tip
+    ctx.quadraticCurveTo(-8, -20 * ky, -2, -34 * ky);                               //  (the arm)
+    ctx.quadraticCurveTo(4, -50 * ty, 16, -66 * ty);                                //  (the hand, lagging)
+    ctx.quadraticCurveTo(14, -48 * ty, 20, -38 * ty);                               // the primaries, back along the trailing edge
+    ctx.quadraticCurveTo(14, -30 * ky, 18, -18 * ky);
+    ctx.quadraticCurveTo(10, -8 * ky, 14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
   ctx.restore();
@@ -176,9 +184,9 @@ function b3Fighter(ch, t, keys, s, o = {}) {
   const at = e => ({ x: lerp(k0[1], k1[1], e), y: lerp(k0[2], k1[2], e) - (o1.arc || 0) * Math.sin(Math.min(1, e) * Math.PI), rot: lerp(o0.rot || 0, o1.rot || 0, e) });
   const e = ez(u), P = at(e), f = u < 0.5 ? (o0.f ?? o.f ?? 1) : (o1.f ?? o0.f ?? o.f ?? 1), pz = iLerpPose(k0[3], k1[3], e);
   const fast = Math.hypot(k1[1] - k0[1], k1[2] - k0[2]) / dur > 700 && u > 0 && u < 1;
-  if (fast) for (let g = 1; g <= 3; g++) { const eg = Math.max(0, ez(Math.max(0, u - g * 0.09))), Q = at(eg); iFig(ch, Q.x, Q.y, s, f, iLerpPose(k0[3], k1[3], eg), { ...(o.fig || {}), still: true, alpha: 0.3 / g, glow: undefined, rot: Q.rot }); }
+  if (fast) for (let g = 1; g <= 3; g++) { const eg = Math.max(0, ez(Math.max(0, u - g * 0.09))), Q = at(eg); iFig(ch, Q.x, Q.y, s, f, iLerpPose(k0[3], k1[3], eg), { sheathed: false, ...(o.fig || {}), still: true, alpha: 0.3 / g, glow: undefined, rot: Q.rot }); }
   if (o.aura) iAura(P.x, P.y, s, o.aura, t + s, o.auraA ?? 0.5, { sparks: 6 });
-  iFig(ch, P.x, P.y, s, f, pz, { ...(o.fig || {}), still: true, rot: P.rot });
+  iFig(ch, P.x, P.y, s, f, pz, { sheathed: false, ...(o.fig || {}), still: true, rot: P.rot });
   return { x: P.x, y: P.y, f, pz };
 }
 // the IMPACTS: [time, x, y, kind, size] - clash (steel/guard meets strike), hit (lands clean), whiff (a cut through air)
@@ -429,7 +437,6 @@ const I3_SCENES = [
     const apz = t < 0.4 ? IP.ready : t < 1.25 ? I3P.block : t < 1.55 ? IP.leap : IP.ready;
     const ad = b3Fighter('AIDEN', t, [[0, W * 0.3, g, IP.ready], [0.4, W * 0.4, g, I3P.block], [0.5, W * 0.42 - jit, g, I3P.block], [1.25, W * 0.43 - jit, g, I3P.block],
       [1.55, W * 0.14, g, IP.leap, { arc: 150, rot: -Math.PI * 2 }], [1.9, W * 0.16, g, I3P.land]], s, { f: 1 });
-    b3Blade('AIDEN', ad.x, ad.y, s, 1, ad.pz, '#5ac8ff', 34); b3Blade('AIDEN', ad.x, ad.y, s, 1, ad.pz, '#5ac8ff', 34, 'b');
     if (lock) { iGlow(W * 0.5, H * 0.42, 90 + 20 * Math.sin(T * 40), '#fff0c0', 0.8); for (let i = 0; i < 6; i++) iBolt(W * 0.5, H * 0.42, W * 0.5 + Math.cos(i + T * 20) * 120, H * 0.42 + Math.sin(i * 2 + T * 20) * 90, '#ffd08a', 2, Math.floor(T * 30) + i, 0.3); }
     ctx.restore(); b3Fx(t, FX);
   }],
@@ -455,7 +462,6 @@ const I3_SCENES = [
       [2.15, W * 0.6, g, A('jab'), { f: -1 }], [2.35, W * 0.62, g, I3P.block, { f: -1 }], [2.55, W * 0.6, g, A('jab2'), { f: -1 }],
       [2.95, W * 0.84, g, IP.ready, { arc: 120, f: -1 }], [3.15, W * 0.85, g, b3Run(1), { f: -1 }], [3.45, W * 0.42, g, A('roundhouse'), { f: -1, ease: 'lin' }],
       [3.6, W * 0.2, g, A('roundhouse'), { f: -1 }], [3.95, W * 0.2, g, A('roundhouse'), { f: -1 }], [4.2, W * 0.2, g, I3P.stagger, { f: -1 }]], s, { f: 1 });
-    b3Blade('AIDEN', ad.x, ad.y, s, ad.f, ad.pz, '#5ac8ff', 32);
     if (t > 3.45 && t < 3.95) { const k = iseg(t, 3.45, 3.6); iStreakTrail(W * 0.2, H * 0.55, W * 0.8, H * 0.5, '#ffffff', 0.7 * (1 - iseg(t, 3.6, 3.95)), 30 * k); }
     ctx.restore(); b3Fx(t, FX);
     if (t > 3.6 && t < 3.95) iFlash('#000000', 0.25);   // (the beat of stillness)
@@ -512,7 +518,9 @@ const I3_SCENES = [
     const k = iEase.io(iseg(t, 1.0, 2.4)), pz = iLerpPose({ ...I3P.slump, lean: 0.7 }, { ...I3P.look, lean: -0.1 }, k);
     ctx.save(); ctx.translate(0, tilt);
     iFig('LANCE', W * 0.48, H * 0.82, 1.4, 1, pz);
-    ctx.save(); ctx.globalAlpha = 0.35; ctx.translate(W * 0.48, H * 0.82); ctx.scale(1, -1); ctx.translate(-W * 0.48, -H * 0.82); iFig('LANCE', W * 0.48, H * 0.82, 1.4, 1, pz); ctx.restore();
+    { const wy = H * 0.82 + 7;   // (his REFLECTION: mirrored at the soles of his feet, clipped to the water, a little squashed - never overlapping his legs)
+      ctx.save(); ctx.beginPath(); ctx.rect(-OX, wy, SW, SH); ctx.clip(); ctx.translate(W * 0.48, wy); ctx.scale(1, -0.7); ctx.translate(-W * 0.48, -wy); iFig('LANCE', W * 0.48, wy, 1.4, 1, pz, { still: true, alpha: 0.28 }); ctx.restore();
+      ctx.strokeStyle = 'rgba(220,240,255,0.55)'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const yy = wy + 8 + i * 11, w = 30 - i * 2 + Math.sin(T * 3 + i) * 4; ctx.beginPath(); ctx.moveTo(W * 0.48 - w, yy); ctx.lineTo(W * 0.48 + w, yy); ctx.stroke(); } }   // (ripples breaking it up)
     iRing(W * 0.48, H * 0.82, 30 + ((T * 30) % 60), 2, '#ffffff', 0.5);
     ctx.restore();
   }],

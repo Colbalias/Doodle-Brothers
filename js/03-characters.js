@@ -3062,6 +3062,21 @@ function swordHoldB(shoulder, pz, f) {
   const ang = pz.sw2 !== undefined ? pz.sw2 : pz.sw !== undefined ? pz.sw + 0.42 : a2;
   return { hand, ux: Math.sin(ang) * f, uy: Math.cos(ang) };
 }
+// SEVON's katana SHEATHED at his left hip (intros, out of combat): the scabbard angled back and down behind him,
+// the hilt poking forward and up in front, an orange flame-guard between
+function drawSheathedKatana(hip, f, opts = {}, an = 0.2, dy = 0) {
+  const fs = f < 0 ? -1 : 1, ux = -fs * Math.cos(an), uy = Math.sin(an);   // (along the scabbard, toward its tip)
+  const bx = hip.x + fs * 4, by = hip.y - 6 + dy, P = (a, c = 0) => ({ x: bx + ux * a - uy * c * fs, y: by + uy * a + ux * c * fs });
+  const G = KATANA.grip, B = KATANA.blade + 6, tint = opts.tint, ol = opts.outline || 0;
+  ctx.save(); ctx.lineCap = 'round';
+  const seg = (a0, a1, w, col) => { const p0 = P(a0), p1 = P(a1); ctx.strokeStyle = tint || col; ctx.lineWidth = w + ol; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); };
+  seg(2, B, 5, '#8a1c14');                                     // the SAYA (scabbard) - red lacquer, so it never reads as a leg
+  if (!tint) { seg(4, B, 1.4, '#c8483a'); seg(B - 8, B, 5.4, '#c8a040'); seg(10, 15, 5.4, '#2a1410'); }   // a shine line, the brass tip, the cord band   // its brass tip and the cord band
+  seg(-G, -3, 5, '#1a1a22');                                   // the HILT (tsuka), forward of the guard
+  if (!tint) { ctx.strokeStyle = '#d8d0c0'; ctx.lineWidth = 1.4; for (let a = -G + 3; a < -4; a += 4) { const p0 = P(a, -2), p1 = P(a + 2.5, 2); ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); } }
+  const g = P(-1); ctx.fillStyle = tint || '#ff7a1a'; ctx.beginPath(); ctx.ellipse(g.x, g.y, 3.2 + ol / 2, 6.5 + ol / 2, Math.atan2(uy, ux), 0, Math.PI * 2); ctx.fill();   // the flame TSUBA
+  ctx.restore();
+}
 function drawKatana(shoulder, pz, f, opts, hold) {
   const { hand, ux, uy } = hold || swordHold(shoulder, pz, f);
   const fs = f < 0 ? -1 : 1, nx = -uy * fs, ny = ux * fs;   // (mirrored with him: facing left the edge and curve stay the same way round, never upside down)

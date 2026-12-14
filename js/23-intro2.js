@@ -98,9 +98,9 @@ function i2Close(ch, T, o = {}) {
   return hd;
 }
 // a rocky CANYON seen from the side - the mesas, the grass, the far mountains (pan = how far we've moved)
-function i2Canyon(pan, horizon = H * 0.62, warm = false) {
+function i2Canyon(pan, horizon = H * 0.62, warm = false, farPan = pan) {   // (farPan: where the far range sits - fixed while flying past)
   i2Sky(warm ? ['#3a7ad8', '#9cc8f0', '#f4e2c0'] : ['#2a72e0', '#86c0f6', '#e6f4ff']);
-  ctx.fillStyle = '#8aa6c8'; ctx.beginPath(); ctx.moveTo(-OX, horizon); for (let x = -OX; x <= W + OX; x += 40) ctx.lineTo(x, horizon - 60 - 50 * Math.abs(Math.sin((x + pan * 0.2) * 0.004)) - 20 * ih(Math.floor((x + pan * 0.2) / 40), 3)); ctx.lineTo(W + OX, horizon); ctx.fill();
+  ctx.fillStyle = '#8aa6c8'; ctx.beginPath(); ctx.moveTo(-OX, horizon); for (let x = -OX; x <= W + OX; x += 40) ctx.lineTo(x, horizon - 60 - 50 * Math.abs(Math.sin((x + farPan * 0.2) * 0.004)) - 20 * ih(Math.floor((x + farPan * 0.2) / 40), 3)); ctx.lineTo(W + OX, horizon); ctx.fill();
   ctx.fillStyle = '#6fae3a'; ctx.fillRect(-OX, horizon, SW, H + OY - horizon);
   ctx.fillStyle = '#8cc24e'; for (let i = 0; i < 12; i++) { const x = ((ih(i, 61) * 2400 - pan) % 2400 + 2400) % 2400 - 400; ctx.beginPath(); ctx.ellipse(x, horizon + 40 + ih(i, 62) * 200, 200, 30, 0, 0, Math.PI * 2); ctx.fill(); }
   for (let i = 0; i < 8; i++) { const d = ih(i, 63), x = ((ih(i, 64) * 2600 - pan * (0.4 + d)) % 2600 + 2600) % 2600 - 500;
@@ -233,7 +233,7 @@ function i2Combo(ch, x, y, s, face, moves, t, per, o = {}) {
   const wind = iMovePose(ch, mv, 'wind'), strike = iMovePose(ch, mv, 'strike'), prev = i ? iMovePose(ch, pv, 'strike') : (o.start || IP.ready);
   const sk = iseg(k, 0.3, 0.42), pz = k < 0.3 ? iLerpPose(prev, wind, iEase.out(k / 0.3)) : iLerpPose(wind, strike, iEase.out(sk));
   const X = x + face * ((o.lunge ?? 22) * s * iEase.out(sk) + (o.drift || 0) * (i + iEase.out(sk)));
-  const fig = { ...(o.fig || {}), still: true };
+  const fig = { sheathed: false, ...(o.fig || {}), still: true };   // (in a FIGHT: Sevon's sword stays drawn)
   if (sk > 0 && sk < 1 && o.ghost !== false) for (let g = 1; g <= 3; g++) iFig(ch, X - face * g * 16 * s, y, s, face, iLerpPose(wind, strike, Math.max(0, iEase.out(sk) - g * 0.25)), { ...fig, alpha: 0.22 / g, glow: undefined });
   if (o.aura) iAura(X, y, s, o.aura, (o.T || 0) + i, 0.5, { sparks: 6 });
   iFig(ch, X, y, s, face, pz, fig);
@@ -257,7 +257,7 @@ function i2Shoot(x, y, s, face, T, o = {}) {
   const shot = ((T * (o.rate || 8)) % 1), pz = iLerpPose(iMovePose('COLTEN', o.move || 'neutralRanged', 'strike'), iMovePose('COLTEN', o.move || 'neutralRanged', 'wind'), shot < 0.25 ? 0.25 - shot : 0);
   if (o.aura) iAura(x, y, s, o.aura, T, 0.6, { sparks: 6 });
   iFig('COLTEN', x - face * (shot < 0.2 ? 3 * s : 0), y, s, face, pz, { still: true, ...(o.fig || {}) });
-  const h = iHand('COLTEN', x, y, s, face, pz), mx = h.x + face * 26 * s, my = h.y - 4 * s;
+  const h = iGunHand('COLTEN', x, y, s, face, pz), mx = h.x + face * 26 * s, my = h.y - 4 * s;   // (the GUN hand, not the one by his hip)
   if (shot < 0.35) { const a = 1 - shot / 0.35; iGlow(mx, my, 34 * s, '#ffe27a', a); iGlow(mx, my, 14 * s, '#ffffff', a);
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.moveTo(mx, my - 8 * s); ctx.lineTo(mx + face * 40 * s, my); ctx.lineTo(mx, my + 8 * s); ctx.fill(); ctx.restore(); }
   ctx.save(); ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -312,7 +312,8 @@ function i2Odm(t, t0, t1, A, r, a0, a1, s, T, o = {}) {
 // sunlight glare (a lens flare) in a corner
 function i2Flare(x, y, a = 1) { iGlow(x, y, 380, '#fff6d8', 0.7 * a); for (let k = 1; k <= 4; k++) iGlow(lerp(x, W / 2, k * 0.35), lerp(y, H / 2, k * 0.35), 26 + k * 10, ['#9fe8ff', '#ffd88a', '#c8a0ff', '#9fffb8'][k - 1], 0.35 * a, false); }
 // one figure tinted gold all over with a gold aura (the finale)
-const I2_GOLD = ch => ({ glow: '#ffd23f', blur: 26, lf: ch === 'LANCE' ? 1 : 0, tf: ch === 'LANCE', hForm: ch === 'HUNTER' ? 2 : 0, max: ch === 'OLDMAN' });
+const I2_GOLD = ch => ({   // (no per-figure glow: a live blur on 10 fighters at once dropped the game to ~14fps - the aura + a soft glow behind each does it)
+  lf: ch === 'LANCE' ? 1 : 0, tf: ch === 'LANCE', hForm: ch === 'HUNTER' ? 2 : 0, max: ch === 'OLDMAN' });
 // more poses
 const I2P = {
   look: pose({ lean: 0.02, bob: 0, armA: [0.2, -0.2], armB: [0.12, -0.15], legA: [0.2, 0.05], legB: [-0.2, 0.05] }),
@@ -371,7 +372,7 @@ const I2_SCENES = [
       i2CloudRush(t, 1 - k * 0.4, 7, 1.4); iFlash('#ffffff', 1 - iseg(t, 0, 0.3) * 0.9 - 0.1); iVignette(0.3, '20,40,90');
       return;
     }
-    i2Canyon(850, H * 0.52);
+    i2Canyon(850 + (t - 1.65) * 1500, H * 0.52, false, 850);   // FLYING through it: the far range stays put, the ground and mesas rush past
     iStreaks(0, 20, '#ffffff', 0.25, T, 16, 300, 3); iFlash('#ffffff', 0.5 * (1 - iseg(t, 1.65, 1.95)));
   }],
   // 16.58 - 18.3  the DRAGON BALL in Lance's hand, right up close - and the camera tilts up to him
@@ -824,7 +825,7 @@ function i2TeamDraw(T, o = {}) {
     if (c === 'LANCE' && o.drop !== undefined && o.drop < 1) { Y -= (1 - iEase.out(o.drop)) * 1100; pz = o.drop < 0.85 ? IP.leap : IP.ready; }
     if (c === 'HUNTER' && o.swing !== undefined) X += (1 - iEase.out(o.swing)) * 600;
     const gold = o.gold ? iseg(o.gold, x * 0.6, x * 0.6 + 0.25) : 0;
-    if (gold > 0) iAura(X, Y, s, '#ffd23f', T + x * 10, 0.45 * gold, { sparks: 6 });
+    if (gold > 0) { iGlow(X, Y - 55 * s, 70 * s, '#ffd23f', 0.55 * gold, false); iAura(X, Y, s, '#ffd23f', T + x * 10, 0.45 * gold, { sparks: 6 }); }   // (a soft glow behind - NOT a blur on every figure: that tanked the frame rate)
     iFig(c, X, Y, s, face, pz, gold > 0.5 ? I2_GOLD(c) : {});
   }
 }

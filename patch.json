@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.124",
+    "version":  "0.7.125",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -20,8 +20,8 @@
                                          "size":  492428
                                      },
                   "js/03-characters.js":  {
-                                              "hash":  "ef6564a00d2d141c67cf5edc5f575a7e56bec3ce6e0fc6bff1174337fa93050f",
-                                              "size":  259912
+                                              "hash":  "69ea11b3fc001ead9a28701f4501a2d7a95cd6c7f0ba50c019cf702cde52fcca",
+                                              "size":  261605
                                           },
                   "js/04-hunter.js":  {
                                           "hash":  "e933f1fe2fd572ca8184949819fd2ba1e2161b130befcfe06572062f7dfdc3f7",
@@ -64,8 +64,8 @@
                                                "size":  77079
                                            },
                   "js/14-draw-fighters.js":  {
-                                                 "hash":  "38583bcd3294ea75847e821e9b56b064d81f2758abf477f3464569c000e0d4dc",
-                                                 "size":  233086
+                                                 "hash":  "13832dad85cc5d9b61cda1e030a8a2799829c746c2779a87e13c985936f3a694",
+                                                 "size":  233879
                                              },
                   "js/15-hud.js":  {
                                        "hash":  "2f36e56213e5d5e2b9c4eae73e22921f570c78a2c5114b71a2ed362bb5b6d99d",
@@ -88,8 +88,8 @@
                                              "size":  19763
                                          },
                   "js/20-intro.js":  {
-                                         "hash":  "6681bb0ae983a70f513046c5bd1fbe124bec4a4da1357f43efe5d7e0fc455ac7",
-                                         "size":  123562
+                                         "hash":  "924a651067721b3c3e67124eece95d73e93cb24b29241258ebb3b21a6601fc2a",
+                                         "size":  124648
                                      },
                   "js/21-chess.js":  {
                                          "hash":  "3287b7ff04db6d05703ba4d7cdd04a794853fc6116b20ec577dddc5d2b48a470",
@@ -100,28 +100,28 @@
                                          "size":  38215
                                      },
                   "js/23-intro2.js":  {
-                                          "hash":  "9d7149230c8e0ead6b042f04e29bc05a4bdf6e14f99f912e19169034b58ebb20",
-                                          "size":  79392
+                                          "hash":  "6f92d2e6059f1282e24f219e0efa3a5226ae497e22a620f65d528c650f822754",
+                                          "size":  79956
                                       },
                   "js/24-intro3.js":  {
-                                          "hash":  "917da205056451774b33f365ef567fbf5e0d49ec9d45b0138c6f967a908cc21e",
-                                          "size":  44459
+                                          "hash":  "93cb9e8927a790fff0cb978c0066e1c276a1fabde0832e35c6ebd4d64a4666af",
+                                          "size":  45561
                                       },
                   "js/25-intro4.js":  {
-                                          "hash":  "b831fdcc286eb9a266f60430f9b1bcca2898fdbda7db793f30e666224419e23c",
-                                          "size":  51300
+                                          "hash":  "fb4ef447f54c6c6ede51e60ff0a2773bce5cdb35fd335918a41a8daa390cb179",
+                                          "size":  56856
                                       },
                   "js/26-intro5.js":  {
                                           "hash":  "a592fd4d0cd10bc8182325863056f7d081f5c7bf308bb6b75c2773bae00c17d1",
                                           "size":  34665
                                       },
                   "js/27-intro6.js":  {
-                                          "hash":  "ca7b2eacf2df84a34c89e1800c9bcc757d6ac98d47105dca19fbd118732e43eb",
-                                          "size":  50422
+                                          "hash":  "2c656b816270ef5e7234773f3b53171aed412eb3a9bb13cc2d89ddc4aca4928e",
+                                          "size":  53001
                                       },
                   "js/28-intro7.js":  {
-                                          "hash":  "f38df111fcc1c3aa60ed2447818e63a3ca54571d1b32b2872f1fa30a7f403126",
-                                          "size":  65567
+                                          "hash":  "c52e3edba37a08f7bd01d91393b3745334ace598f0acaeabde93d8fbc2e17546",
+                                          "size":  69128
                                       },
                   "js/29-wallet-blackjack-shop.js":  {
                                                          "hash":  "525dbf304ea1464073bad740f7bb9ec3d05910c478957acbad23e5b17848472a",

@@ -639,7 +639,8 @@ function drawFigure(fig, opts = {}) {
   const LW = (sketch ? 7 : 9) + (opts.outline || 0);  // sketch: marker-pen thickness (+ fatter for the dark OUTLINE pass)
   const ink = sketch ? main : null;                   // sketch: hair is outlined in the fighter's pen
   if (look.flameKing && !opts.tint) { drawFlameKingFire(head, shoulder, f, fig, 'back'); if (look.fkRonin) drawRoninBack(hip, shoulder, head, f, look); }
-  if (look.astartes && !opts.tint) drawAstartesPack(hip, shoulder, f, look.astartes);   // COLTEN: the jump pack on his back   // FLAME KING: the glow, crown and shoulder wings (behind him)
+  if (look.astartes) drawAstartesPack(hip, shoulder, f, astartesTint(look.astartes, opts.tint));
+  if (fig.sheathed && look.katana) { drawSheathedKatana(hip, f, opts); if (look.dualKatana) drawSheathedKatana(hip, f, opts, 0.34, 4); }   // (both of SEVON's blades)   // SEVON at rest: the katana in its scabbard at his hip   // COLTEN: the jump pack on his back   // FLAME KING: the glow, crown and shoulder wings (behind him)
 
   // Solid, thick, flat-colored figure (Combat Gods style), no outline
   ctx.lineCap = 'round';
@@ -744,7 +745,7 @@ function drawFigure(fig, opts = {}) {
   else if (grip) ikArm(shoulder, { x: grip.x - f * 3, y: grip.y + 7 });
   else if (S && (S.hands === 2 || S.hands === 'B')) ikArm(shoulder, S.at(S.hb));
   else if (look.sledge && !grip) ikArm(shoulder, swordSecondHand(shoulder, pz, f, 18), AL, AL2);   // HUNTER: both hands on the sledgehammer's handle
-  else if (look.greatsword && !fig.noScythe && !look.dualKatana && !pz.freeB && !look.bolter && !fig.rifle) ikArm(shoulder, swordSecondHand(shoulder, pz, f, look.katana ? 13 : 9));   // (COLTEN: one hand on the chainsword - the bolter's in the other)
+  else if (look.greatsword && !fig.noScythe && !(fig.sheathed && look.katana) && !look.dualKatana && !pz.freeB && !look.bolter && !fig.rifle) ikArm(shoulder, swordSecondHand(shoulder, pz, f, look.katana ? 13 : 9));   // (COLTEN: one hand on the chainsword - the bolter's in the other)
   else if (pz.freeB || look.bolter || fig.rifle) limb(shoulder, pz.armB, 16, 15, f);   // both hands on the greatsword (Colten / a borrowed katana: spaced along the grip)
   else if (MUS) muscleLimb(shoulder, pz.armB, AL, AL2, f, ARM_W, back, null);
   else limb(shoulder, pz.armB, 16, 15, f);
@@ -753,7 +754,7 @@ function drawFigure(fig, opts = {}) {
   if ((look.bolter || fig.rifle) && !grip && !opts.tint) ((fig.rifle ?? fig.transformed) ? drawSniper50 : fig.colGun === 'flamer' ? drawHandFlamer : fig.colGun === 'plasma' ? drawPlasmaPistol : drawBolter)(shoulder, pz.armB, f, !!fig.muzzle, fig.plCharge || 0, fig.plHot || 0);   // COLTEN: the BOLTER, always in his other hand (TRANSFORMED: the .50 cal)
   if (look.powerFist && !fig.noScythe && !fig.rifle) drawPowerFist(shoulder, pz.armB, f, opts, look.astartes, grip && { x: grip.x - f * 3, y: grip.y + 7 }, fig.fistHotB, true);   // COLTEN: the POWER FIST on his other hand
   if (look.flameKing && !grip && !opts.tint) (look.fkRonin ? drawRoninArm : drawFkArm)(shoulder, pz.armB, f, true, look);
-  if (look.dualKatana && !grip && !fig.noScythe) drawKatana(shoulder, pz, f, { ...opts, trailKey: 'bladeTrail2' }, swordHoldB(shoulder, pz, f));   // SEVON: the second katana, in his back hand
+  if (look.dualKatana && !grip && !fig.noScythe && !fig.sheathed) drawKatana(shoulder, pz, f, { ...opts, trailKey: 'bladeTrail2' }, swordHoldB(shoulder, pz, f));   // SEVON: the second katana, in his back hand
   if (four) {                                                 // far LOWER arm
     ctx.strokeStyle = back; ctx.lineWidth = ARM_W;
     if (lowGrip) ikArm(lowSh, { x: grip.x - f * 4, y: grip.y + 28 }, 15, 14);
@@ -1261,7 +1262,7 @@ function drawFigure(fig, opts = {}) {
   // COLTEN: rectangle reading glasses
   if (look.flameKing && !opts.tint) { if (look.fkRonin) drawRoninHead(head, f, look); else drawFlameKingFire(head, shoulder, f, fig, 'front'); }   // FLAME KING: the fire mask
   if (look.roshi && !opts.tint) drawRoshiGear(head, shoulder, hip, f, look.roshiMax);      // THE OLD MAN
-  if (look.astartesHelm && !opts.tint) drawAstartesHelm(head, f, look.astartes || {});   // COLTEN (helmed skins): the ASTARTES HELM
+  if (look.astartesHelm) drawAstartesHelm(head, f, astartesTint(look.astartes || {}, opts.tint));   // COLTEN (helmed skins): the ASTARTES HELM
   if (look.glasses && !opts.tint) {
     ctx.strokeStyle = sketch ? main : '#141414'; ctx.lineWidth = 1.8;
     ctx.strokeRect(head.x + f * 2 - (f > 0 ? 0 : 10), head.y - 4, 10, 5.5);                        // lens frame
@@ -1301,16 +1302,16 @@ function drawFigure(fig, opts = {}) {
   else limb(shoulder, pz.armA, 16, 15, f);
   if (look.hunter && !grip) { drawHunterDelt(shoulder, pz.armA, f, main, EDGE); drawHunterBracer(shoulder, pz.armA, f, opts); }   // (the near arm's delt + bracer, on top of it)
   if (look.roshi && !look.roshiMax && !grip && !opts.tint) drawRoshiSleeve(shoulder, pz.armA, f, false);
-  if (look.astartes && !opts.tint) drawAstartesPauldron(shoulder, f, look.astartes);   // COLTEN: the pauldron, OVER his near arm
+  if (look.astartes) drawAstartesPauldron(shoulder, f, astartesTint(look.astartes, opts.tint));   // COLTEN: the pauldron, OVER his near arm
   if (look.flameKing && !grip && !opts.tint) (look.fkRonin ? drawRoninArm : drawFkArm)(shoulder, pz.armA, f, false, look);
   if ((look.hellcat || look.kunaiHand) && !grip) {               // HAILIE (or Colten, holding hers): her kunai, always in her front hand - in a REVERSE GRIP:
     const H = swordHold(shoulder, pz, f), ux = H.ux, uy = H.uy;     //  the blade comes out the bottom of her fist and lies back along her
-    let px = -uy, py = ux; if (py < 0 || (Math.abs(py) < 0.2 && px * f > 0)) { px = -px; py = -py; }   //  forearm (pointing down / back), the ring
+    let px = -uy, py = ux; if (-px * f + py < 0) { px = -px; py = -py; }   // (picked against a FIXED back-and-down direction: it never flips between grips as the arm swings)   //  forearm (pointing down / back), the ring
     let dx = px * 0.75 - ux * 0.65, dy = py * 0.75 - uy * 0.65; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;   //  poking out over her thumb
     drawKunaiShape(H.hand.x + dx * 4, H.hand.y + dy * 4, Math.atan2(dy, dx), 1.1, opts.tint);
     ctx.fillStyle = opts.tint || main; ctx.beginPath(); ctx.arc(H.hand.x, H.hand.y, 3.6, 0, Math.PI * 2); ctx.fill();   // (her fist closed round the grip)
   }
-  if (look.greatsword && !grip && !fig.noScythe && !fig.rifle && !(look.bolter && (fig.rifle ?? fig.transformed))) (look.katana ? drawKatana : look.powerSword ? (sh, pz2, f2, o2) => drawPowerSword(sh, pz2, f2, { ...o2, psStore: fig.psStore || 0 }) : look.chainsword ? (fig.colMelee === 'axe' ? drawPowerAxe : drawChainsword) : drawGreatsword)(shoulder, pz, f, opts);   // the greatsword (Sevon: katana), in his front hand
+  if (look.greatsword && !grip && !fig.noScythe && !(fig.sheathed && look.katana) && !fig.rifle && !(look.bolter && (fig.rifle ?? fig.transformed))) (look.katana ? drawKatana : look.powerSword ? (sh, pz2, f2, o2) => drawPowerSword(sh, pz2, f2, { ...o2, psStore: fig.psStore || 0 }) : look.chainsword ? (fig.colMelee === 'axe' ? drawPowerAxe : drawChainsword) : drawGreatsword)(shoulder, pz, f, opts);   // the greatsword (Sevon: katana), in his front hand
   if (look.powerFist && !fig.noScythe && !fig.rifle) drawPowerFist(shoulder, pz.armA, f, opts, look.astartes, grip, fig.fistHotA);   // COLTEN: the POWER FIST (sniper mode: both hands are on the rifle)
   if (look.sledge && !grip) drawSledge(shoulder, pz, f, opts, look);      // HUNTER: the sledgehammer
   if (look.auraArmor && fig.transformed && !opts.tint && !sketch) drawAuraArmor(hip, shoulder, head, f);
@@ -1504,6 +1505,8 @@ function drawAstartesArmor(hip, shoulder, head, pz, f, opts, A) {
 }
 // the JUMP PACK, on his back (behind him): a dark armoured box with two thrusters underneath
 // THE ASTARTES HELM: a rounded green dome over the whole head, a black faceplate with the breathing grille, glowing red lenses
+// COLTEN's armour colours - or every one of them the TINT (a silhouette / the outline pass still shows the armour's shape)
+function astartesTint(A, tint) { if (!tint) return A; const o = {}; for (const k in A) o[k] = typeof A[k] === 'string' && A[k][0] === '#' ? tint : A[k]; for (const k of ['green', 'dark', 'black', 'gold', 'red', 'eye', 'trim']) o[k] = tint; return o; }
 function drawAstartesHelm(head, f, A) {
   const g = A.green || '#2e9a3e', d = A.dark || '#1d6b28', k = A.black || '#151515';
   ctx.save();
