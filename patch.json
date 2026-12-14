@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.121",
+    "version":  "0.7.122",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -88,8 +88,8 @@
                                              "size":  19314
                                          },
                   "js/20-intro.js":  {
-                                         "hash":  "2b7a994c8944dfec4604fcde28426d938c7c81ae9531f9f96141a9e3691863b3",
-                                         "size":  121180
+                                         "hash":  "b89da6377d8a999baca412b6fac98687df844041eb59e99838d4c39c531c4f54",
+                                         "size":  123075
                                      },
                   "js/21-chess.js":  {
                                          "hash":  "3287b7ff04db6d05703ba4d7cdd04a794853fc6116b20ec577dddc5d2b48a470",
