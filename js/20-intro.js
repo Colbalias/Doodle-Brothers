@@ -13,15 +13,29 @@
 //    66.9 Colbalias + his clones vs Lance -> Lance goes SUPER SAIYAN -> the rush -> "DRAGON SOUL!" -> the team
 // =====================================================================
 const INTRO = { src: 'sounds/battle/intro-dragon-soul.mp3', len: 85.0, idle: 180, vol: 1.0, skipHint: 2.5 };
-let intro = null;                 // { t, el, ok, from }
+let intro = null;                 // { t, el, ok, from, def }
+// ALL THE INTROS - one is picked at random every time (never the same one twice in a row). Each: { id, src, len, scenes, shake }.
+// (this one - the Dragon Soul opening - is filled in below; 23-intro2.js adds the second)
+const INTROS = [];
+const INTRO_LAST_KEY = 'db-intro-last';
+function pickIntro() {
+  const forced = /[?&]intro=(\w+)/.exec(location.search);                 // (?intro=<id>: that one - for testing)
+  if (forced) { const f = INTROS.find(d => d.id === forced[1]); if (f) return f; }
+  let last = null; try { last = localStorage.getItem(INTRO_LAST_KEY); } catch (e) {}
+  const pool = INTROS.length > 1 ? INTROS.filter(d => d.id !== last) : INTROS;
+  const d = pool[Math.floor(Math.random() * pool.length)] || INTROS[0];
+  try { localStorage.setItem(INTRO_LAST_KEY, d.id); } catch (e) {}
+  return d;
+}
 let introIdleT = 0;               // how long the title screen has sat untouched
 
 // ---------------- the clock, starting / skipping ----------------
-function startIntro(from = 'boot') {
-  if (intro || scene === 'fight') return;
+function startIntro(from = 'boot', def = null) {
+  if (intro || scene === 'fight' || !INTROS.length) return;
+  const D = def || pickIntro();
   let el = null;
-  try { el = new Audio(INTRO.src); el.preload = 'auto'; el.volume = clamp(INTRO.vol * settings.master * settings.music * 1.6, 0, 1); } catch (e) { el = null; }
-  intro = { t: 0, el, ok: false, from, wait: 0, back: scene };
+  try { el = new Audio(D.src); el.preload = 'auto'; el.volume = clamp(INTRO.vol * settings.master * settings.music * 1.6, 0, 1); } catch (e) { el = null; }
+  intro = { t: 0, el, ok: false, from, wait: 0, back: scene, def: D };
   scene = 'intro'; menuTime = 0; introIdleT = 0;
   for (const k in pressed) delete pressed[k];
   mouse.click = mouse.right = mouse.moved = false;
@@ -57,11 +71,13 @@ function introUpdate(dt) {
     const ct = el.currentTime;
     I.t = Math.abs(ct - I.t) > 0.25 ? ct : I.t + (ct - I.t) * 0.5 + dt * 0.5;
   } else I.t += dt;
-  if (I.t >= INTRO.len || (el && el.ended)) endIntro();
+  if (I.t >= I.def.len || (el && el.ended)) endIntro();
 }
 // the title screen, left alone for 3 minutes -> the intro again (anything at all resets it)
+// (dev / test browsers: ?nointro in the address, or localStorage 'db-dev-nointro' set - the intro never starts by itself)
+function introDevOff() { if (/[?&]nointro\b/.test(location.search)) return true; try { return !!localStorage.getItem('db-dev-nointro'); } catch (e) { return false; } }
 function introIdleTick(dt, touched) {
-  if (touched || scene !== 'home' || /[?&]nointro\b/.test(location.search)) { introIdleT = 0; return; }   // (?nointro: never on test / dev loads)
+  if (touched || scene !== 'home' || introDevOff()) { introIdleT = 0; return; }   // (?nointro: never on test / dev loads)
   introIdleT += dt;
   if (introIdleT >= INTRO.idle) startIntro('idle');
 }
@@ -270,6 +286,7 @@ function iFig(ch, x, y, s, face, pz, o = {}) {
   let look = lookFor(ch, 0);
   if (o.hForm && look.rage) look = hunterFormLook(look, o.hForm);
   if (o.max && typeof omMaxLook === 'function' && !look.roshiMax) look = omMaxLook(look);
+  if (o.fist && typeof coltenFistLook === 'function') look = coltenFistLook(look);   // COLTEN with the POWER FIST on
   const breathe = o.still ? 0 : Math.sin((intro ? intro.t : menuTime) * 2.6 + x * 0.01) * 1.2;
   const P = { ...pz, bob: (pz.bob || 0) + breathe };
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
@@ -278,7 +295,7 @@ function iFig(ch, x, y, s, face, pz, o = {}) {
   const F0 = { x: 0, y: 0, vx: 0, vy: 0, face, pose: P, squash: 0, color: look.body || '#e8e8e8', ink: '#1b1b1b', look, transformed: !!o.tf, lanceForm: o.lf || 0, hForm: o.hForm || 0, noScythe: !!o.noScythe, ui: false };
   if (!o.tint) drawFigure(F0, { alpha: (o.alpha ?? 1) * 0.95, tint: FIG_OUTLINE_COLOR, outline: FIG_OUTLINE });   // (the in-game outline)
   drawFigure({ x: 0, y: 0, vx: 0, vy: 0, face, pose: P, squash: 0, color: o.tint || look.body || '#e8e8e8', ink: '#1b1b1b', look,
-               transformed: !!o.tf, lanceForm: o.lf || 0, hForm: o.hForm || 0, noScythe: !!o.noScythe, ui: false }, { alpha: o.alpha ?? 1, tint: o.tint });
+               transformed: !!o.tf, lanceForm: o.lf || 0, hForm: o.hForm || 0, noScythe: !!o.noScythe, ui: false, fistHotA: o.hot ? (typeof o.hot === 'number' ? o.hot : 42) : 0, fistHotB: o.hot ? (typeof o.hot === 'number' ? o.hot : 42) : 0 }, { alpha: o.alpha ?? 1, tint: o.tint });
   ctx.restore();
 }
 // where a posed fighter's HEAD is (for close-ups and glowing eyes)
@@ -1091,7 +1108,7 @@ function iSlash(x, y, r, a0, a1, col, a, face = 1) {
   ctx.restore();
 }
 // ---- 44.4 THE OLD MAN'S ISLAND ----
-function introIsland(t, T) {
+function introIsland(t, T, o = {}) {
   iGrad([[0, '#1f78e8'], [0.5, '#8cc8ff'], [0.55, '#2aa6d8'], [1, '#1a6ab0']]);
   ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 20; i++) { const x = ((ih(i, 44) * W + t * 30) % W), y = H * (0.58 + ih(i, 45) * 0.4); ctx.fillRect(x, y, 30 + ih(i, 46) * 40, 3); }
   const ix = W * 0.5, iy = H * 0.72;
@@ -1104,11 +1121,11 @@ function introIsland(t, T) {
   const hx = ix - 60, hy = iy - 20;
   ctx.fillStyle = '#ff8fb0'; ctx.fillRect(hx - 110, hy - 120, 220, 120); ctx.fillStyle = '#d6203a'; ctx.beginPath(); ctx.moveTo(hx - 140, hy - 115); ctx.lineTo(hx, hy - 200); ctx.lineTo(hx + 140, hy - 115); ctx.fill();
   ctx.fillStyle = '#5ac8ff'; ctx.fillRect(hx - 80, hy - 90, 40, 36); ctx.fillRect(hx + 40, hy - 90, 40, 36); ctx.fillStyle = '#7a3a1a'; ctx.fillRect(hx - 22, hy - 70, 44, 70);
-  ctx.save(); ctx.font = `28px ${CG_FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#7a0010'; ctx.lineWidth = 6; ctx.strokeText('OLD MAN', hx, hy - 132); ctx.fillText('OLD MAN', hx, hy - 132); ctx.restore();
+  if (!o.noSign) { ctx.save(); ctx.font = `28px ${CG_FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#7a0010'; ctx.lineWidth = 6; ctx.strokeText('OLD MAN', hx, hy - 132); ctx.fillText('OLD MAN', hx, hy - 132); ctx.restore(); }
   // THE OLD MAN: max power on the beat (47.17)
   const mx = t > 1.65 ? 1 : 0, ox = ix + 110, oy = iy - 4;
-  if (mx) { const k = iseg(t, 1.65, 2.1); iAura(ox, oy, 1.6, '#8fe3ff', T, 0.8, { bolts: 2, tall: 1.3 }); iRing(ox, oy - 60, k * 400, 14 * (1 - k), '#ffffff', 1 - k); }
-  iFig('OLDMAN', ox, oy, 1.6, -1, mx ? IP.flex : pose({ lean: 0.2, bob: -6, armA: [0.7, -1.0], armB: [0.5, -0.9], legA: [0.3, 0.1], legB: [-0.3, 0.1] }), { max: !!mx });
+  if (mx && !o.empty) { const k = iseg(t, 1.65, 2.1); iAura(ox, oy, 1.6, '#8fe3ff', T, 0.8, { bolts: 2, tall: 1.3 }); iRing(ox, oy - 60, k * 400, 14 * (1 - k), '#ffffff', 1 - k); }
+  if (!o.empty) iFig('OLDMAN', ox, oy, 1.6, -1, mx ? IP.flex : pose({ lean: 0.2, bob: -6, armA: [0.7, -1.0], armB: [0.5, -0.9], legA: [0.3, 0.1], legB: [-0.3, 0.1] }), { max: !!mx });
   // the DRAGON BALLS fly past the camera (the 1.5 / 2.2 / 3.0 beats)
   for (let i = 0; i < 3; i++) { const k = iseg(t, 0.15 + i * 0.6, 1.05 + i * 0.6); if (k <= 0 || k >= 1) continue;
     const r = 30 + iEase.in(k) * 260, x = lerp(i % 2 ? W * 1.1 : -W * 0.1, i % 2 ? -W * 0.3 : W * 1.3, k), y = lerp(H * 0.2, H * (0.5 + (i % 2) * 0.2), k);
@@ -1386,18 +1403,19 @@ const INTRO_SHAKE = [[11.0, 0.5, 16], [11.35, 0.4, 10], [20.86, 0.5, 14], [24.45
 function drawIntro() {
   withMenuDrawing(() => {
     const I = intro; if (!I) return;
-    const T = clamp(I.t, 0, INTRO.len - 0.001);
-    let sh = 0; for (const [a, d, m] of INTRO_SHAKE) if (T >= a && T < a + d) sh = Math.max(sh, m * (1 - (T - a) / d));
+    const D = I.def, T = clamp(I.t, 0, D.len - 0.001);
+    let sh = 0; for (const [a, d, m] of D.shake) if (T >= a && T < a + d) sh = Math.max(sh, m * (1 - (T - a) / d));
     ctx.save();
     if (sh) ctx.translate((ih(Math.floor(T * 60), 1) - 0.5) * sh * 2, (ih(Math.floor(T * 60), 2) - 0.5) * sh * 2);
-    const S = INTRO_SCENES.find(s => T >= s[0] && T < s[1]) || INTRO_SCENES[INTRO_SCENES.length - 1];
+    const S = D.scenes.find(s => T >= s[0] && T < s[1]) || D.scenes[D.scenes.length - 1];
     try { S[2](T - S[0], (T - S[0]) / (S[1] - S[0]), T); } catch (e) { frameError(e, 'intro'); }
     ctx.restore();
+    if (D.over) D.over(T);                                        // (anything an intro draws over everything)
     if (!I.ok) iFill('#000000');
     // "ANY BUTTON = SKIP" - a little hint in the corner for the first few seconds
     const hk = clamp(Math.min(I.t - 0.3, INTRO.skipHint + 1 - I.t), 0, 1);
     if (hk > 0) { ctx.save(); ctx.globalAlpha = hk * 0.8; ctx.font = `20px ${CG_FONT}`; ctx.textAlign = 'right'; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.strokeText('PRESS ANY BUTTON TO SKIP', W - 24, H - 22); ctx.fillStyle = '#fff'; ctx.fillText('PRESS ANY BUTTON TO SKIP', W - 24, H - 22); ctx.restore(); }
   });
 }
-// (the game opens on it - once everything's loaded)
-setTimeout(() => { if (scene === 'home' && home.phase === 'title' && !window.__noIntro && !/[?&]nointro\b/.test(location.search)) startIntro('boot'); }, 0);   // (?nointro: test / dev loads skip it)
+INTROS.push({ id: 'soul', src: INTRO.src, len: INTRO.len, scenes: INTRO_SCENES, shake: INTRO_SHAKE });
+// (the game opens on one - once every intro's loaded: see the end of 23-intro2.js, the last of them)

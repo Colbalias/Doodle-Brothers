@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.120",
+    "version":  "0.7.121",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "b978dd7c22a99288f27cb84df4a8a3cf41a728e8a4ef22ffe0221ce25484c7a7",
-                                     "size":  3137
+                                     "hash":  "99fcb60ecee1766c4cf3ab0fc01759ca1aa4fa7ae830de4dc512e084cacf5ffe",
+                                     "size":  3376
                                  },
                   "js/01-setup-input-map-camera.js":  {
                                                           "hash":  "d8fa6c127f11f7e98205b1a439809922e98a55f6338ae808bf7ad51cdebde8ba",
@@ -32,8 +32,8 @@
                                              "size":  482770
                                          },
                   "js/06-fighters-effects.js":  {
-                                                    "hash":  "cef9e58ec0dae841ebcb195a7fb4847bb7a2130a63dbeb7151dcdb2f9fc3fbb8",
-                                                    "size":  74235
+                                                    "hash":  "302587e9a849be24942c08e5cdf6f198d1d0d41b28ec2c814fa6fcce5ccc74be",
+                                                    "size":  74244
                                                 },
                   "js/07-hits-grabs.js":  {
                                               "hash":  "640d7bd2fc56bad4cc6cfb50e0805f375f9d540acf81d4b96bed7970e51ab2f0",
@@ -84,17 +84,41 @@
                                                "size":  143085
                                            },
                   "js/19-main-loop.js":  {
-                                             "hash":  "14834d372c09c5536bc34043399740d8388cbdf8bc145351414d8f1752c92e4d",
-                                             "size":  19177
+                                             "hash":  "3bab603c8008ea364215add80c351ca71ae546112d48c33a4ef770b302145eda",
+                                             "size":  19314
                                          },
                   "js/20-intro.js":  {
-                                         "hash":  "072c7cf6c28d537039d0da7bfca7495cd8cedeb13bc36b10e9495d37f4a4afc1",
-                                         "size":  119669
+                                         "hash":  "2b7a994c8944dfec4604fcde28426d938c7c81ae9531f9f96141a9e3691863b3",
+                                         "size":  121180
                                      },
                   "js/21-chess.js":  {
                                          "hash":  "3287b7ff04db6d05703ba4d7cdd04a794853fc6116b20ec577dddc5d2b48a470",
                                          "size":  39141
                                      },
+                  "js/22-poker.js":  {
+                                         "hash":  "4a23a23ae5181ecfa9cc1cb19e29eb9ef54b0982b2d8208874917df8caf180dc",
+                                         "size":  37845
+                                     },
+                  "js/23-intro2.js":  {
+                                          "hash":  "9d7149230c8e0ead6b042f04e29bc05a4bdf6e14f99f912e19169034b58ebb20",
+                                          "size":  79392
+                                      },
+                  "js/24-intro3.js":  {
+                                          "hash":  "917da205056451774b33f365ef567fbf5e0d49ec9d45b0138c6f967a908cc21e",
+                                          "size":  44459
+                                      },
+                  "js/25-intro4.js":  {
+                                          "hash":  "b831fdcc286eb9a266f60430f9b1bcca2898fdbda7db793f30e666224419e23c",
+                                          "size":  51300
+                                      },
+                  "js/26-intro5.js":  {
+                                          "hash":  "a592fd4d0cd10bc8182325863056f7d081f5c7bf308bb6b75c2773bae00c17d1",
+                                          "size":  34665
+                                      },
+                  "js/27-intro6.js":  {
+                                          "hash":  "ca7b2eacf2df84a34c89e1800c9bcc757d6ac98d47105dca19fbd118732e43eb",
+                                          "size":  50422
+                                      },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
@@ -307,10 +331,30 @@
                                                           "hash":  "fbc8b9bc9e2169a25e10bf79cfe2fea62eb60370a809839ee1e3c820d988b018",
                                                           "size":  4735369
                                                       },
+                  "sounds/battle/intro-blue-bird.mp3":  {
+                                                            "hash":  "95b779fdfc8a845e41e5695efa84b54b16f84c303e4398841fecd9c3ecb8e240",
+                                                            "size":  2137904
+                                                        },
+                  "sounds/battle/intro-cha-la.mp3":  {
+                                                         "hash":  "b0b98e18ad679e9c34691c051174016ae0871b153b2713c76bdb789b896ddc94",
+                                                         "size":  2576761
+                                                     },
                   "sounds/battle/intro-dragon-soul.mp3":  {
                                                               "hash":  "9f060292ca4b1615911b4b1a4b2045648df43439f0823e13b613955d52d5abd9",
                                                               "size":  1360500
                                                           },
+                  "sounds/battle/intro-tank.mp3":  {
+                                                       "hash":  "2bc98e59f23acfd5685a757eda987c441288875c4835cc55bc789784d0017c25",
+                                                       "size":  2149816
+                                                   },
+                  "sounds/battle/intro-the-hero.mp3":  {
+                                                           "hash":  "fb04019279587f33cd1632659316ef0f88751c96361c783bb975e2390ffe777a",
+                                                           "size":  2149816
+                                                       },
+                  "sounds/battle/intro-the-world.mp3":  {
+                                                            "hash":  "34dc9b74279f7daccd8ba506f05fef1614fae64be2d647fd3119416d8cc33e29",
+                                                            "size":  1909698
+                                                        },
                   "sounds/battle/it-has-to-be-this-way.mp3":  {
                                                                   "hash":  "e448c0f88630aa716f29e51217986f28f85c55f9861824ffcca405992c8e981e",
                                                                   "size":  4213165

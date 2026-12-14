@@ -64,6 +64,7 @@ function frame(now) {
     else if (scene === 'rules') rulesUpdate(elapsed);
     else if (scene === 'hunterball') hunterBallUpdate(elapsed);
     else if (scene === 'chess') chessUpdate(elapsed);   // DOODLE CHESS (see 21-chess.js)
+    else if (scene === 'poker') pokerUpdate(elapsed);   // DOODLE HOLD'EM (see 22-poker.js)
     else if (scene === 'stagevote') stageVoteUpdate(elapsed);
     else if (scene === 'results') resultsUpdate(elapsed);
     for (const k in pressed) delete pressed[k];
@@ -76,6 +77,7 @@ function frame(now) {
     else if (scene === 'rules') drawRules();
     else if (scene === 'hunterball') drawHunterBallMenu();
     else if (scene === 'chess') drawChess();
+    else if (scene === 'poker') drawPoker();
     else if (scene === 'stagevote') drawStageVote();
     else if (scene === 'results' && results) drawResults();
     drawUpdateToast(elapsed);
