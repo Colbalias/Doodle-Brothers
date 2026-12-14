@@ -194,6 +194,7 @@ function knock(t, h, dirSign, mult, hx, hy, src = {}) {
   } else shake = Math.max(shake, 2);
   hitBits(t, hx, hy, dirSign, ang, speed, dmg);
   sfx.hit(clamp(speed / 1400, 0.1, 1));
+  if (typeof spackHit === 'function') spackHit(src.fighter || src.by, h, src, clamp(speed / 1400, 0.1, 1));   // SEVON's sword / FLAME KING's fire (see 30-sound-pack.js)
   if (h.ultFinal) {                             // the ult's last hit: make it an EVENT
     hitstop = Math.max(hitstop, 0.26); shake = Math.max(shake, 30); camPunch = 1; sfx.huge();
     startSlowmo(0.45);

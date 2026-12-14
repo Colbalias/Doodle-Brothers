@@ -145,7 +145,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v 
 const DITHER = 22;
 // Art styles - P cycles through them: smooth Combat Gods animation, notebook sketch. (The old chunky PIXEL style has
 // been CUT - it's no longer offered, and anyone who had it saved is moved over to Combat Gods.)
-const ART_STYLES = ['COMBAT GODS', 'SKETCHBOOK'];
+const ART_STYLES = ['COMBAT GODS'];   // (SKETCHBOOK - the notebook look - was cut; its drawing code is still in the menus but nothing can switch to it)
 let artStyle = 'COMBAT GODS';   // smooth by default (like the Combat Gods animations) - P switches to pixel / sketchbook
 let pixelMode = false;   // artStyle === 'PIXEL'
 let sketch = false;      // artStyle === 'SKETCHBOOK'
@@ -158,8 +158,7 @@ const settings = (() => {
 })();
 function saveSettings() { try { localStorage.setItem('stickman-brawl-settings', JSON.stringify(settings)); } catch (e) {} }
 function setArtStyle(s) { artStyle = s; pixelMode = s === 'PIXEL'; sketch = s === 'SKETCHBOOK'; if (settings.art !== s) { settings.art = s; saveSettings(); } }
-if (ART_STYLES.includes(settings.art)) setArtStyle(settings.art);   // the art style you picked last time
-else if (settings.art === 'PIXEL') setArtStyle('COMBAT GODS');     // (PIXEL was cut: their saved pick moves to the default)
+setArtStyle(ART_STYLES.includes(settings.art) ? settings.art : 'COMBAT GODS');   // the art style you picked last time (PIXEL and SKETCHBOOK were cut: a saved one moves to the default)
 // QUALITY (OPTIONS): HIGH = full sharpness and every effect; PERFORMANCE = for slower PCs (see fit(), drawGhosts, drawParticles)
 const QUALITIES = ['HIGH', 'PERFORMANCE'];
 const lowQuality = () => settings.quality === 'PERFORMANCE';

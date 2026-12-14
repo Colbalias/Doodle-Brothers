@@ -45,6 +45,7 @@ function frame(now) {
   const elapsed = Math.min(0.1, (now - last) / 1000);
   last = now;
   padsFresh();                                       // (read the controllers once, right now, for this whole frame)
+  if (typeof spackSceneTick === 'function') spackSceneTick();   // ("CHOOSE YOUR CHARACTER!" when the select screen opens)
   { const party = scene === 'fight' && partyMatch(); if (party !== !!window.__partyFight) { window.__partyFight = party; fit(); } }
   sweepChidoriSounds(); sweepHeldSounds();           // (no loop / song is ever left playing on its own)
   if (scene === 'fight' && hitstop > 0) latchPadTaps();   // (taps during a hit-freeze aren't lost)
@@ -65,12 +66,14 @@ function frame(now) {
     else if (scene === 'hunterball') hunterBallUpdate(elapsed);
     else if (scene === 'chess') chessUpdate(elapsed);   // DOODLE CHESS (see 21-chess.js)
     else if (scene === 'poker') pokerUpdate(elapsed);   // DOODLE HOLD'EM (see 22-poker.js)
+    else if (scene === 'blackjack') blackjackUpdate(elapsed);   // DOODLE BLACKJACK + THE SHOP (see 29-wallet-blackjack-shop.js)
+    else if (scene === 'shop') shopUpdate(elapsed);
     else if (scene === 'stagevote') stageVoteUpdate(elapsed);
     else if (scene === 'results') resultsUpdate(elapsed);
     for (const k in pressed) delete pressed[k];
     if (scene === 'intro') { if (typeof drawIntro === 'function') drawIntro(); }
     else if (scene === 'select') drawSelect(); else if (scene === 'controls') drawControls();
-    else if (scene === 'home') drawHome(); else if (scene === 'options') drawOptions();
+    else if (scene === 'home') { drawHome(); if (home.phase === 'menu') drawWalletHome(); } else if (scene === 'options') drawOptions();
     else if (scene === 'movesets') drawMovesets();
     else if (scene === 'arcade') drawArcade();
     else if (scene === 'minigames') drawMinigames();
@@ -78,6 +81,8 @@ function frame(now) {
     else if (scene === 'hunterball') drawHunterBallMenu();
     else if (scene === 'chess') drawChess();
     else if (scene === 'poker') drawPoker();
+    else if (scene === 'blackjack') drawBlackjack();
+    else if (scene === 'shop') drawShop();
     else if (scene === 'stagevote') drawStageVote();
     else if (scene === 'results' && results) drawResults();
     drawUpdateToast(elapsed);

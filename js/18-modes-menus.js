@@ -216,6 +216,7 @@ function arcadeMatchOver(won) {
     A.bonusLost = !won;
     A.newStar = !A.watch && earnArcadeStar(ARCADE_DIFFS[A.diff], arcadePicks()[A.sel]);   // (the star: for winning the tournament - never while just WATCHING)
     A.newBoss = !A.watch && won ? earnBossStar(ARCADE_DIFFS[A.diff], arcadePicks()[A.sel]) : false;   // (+ the BOSS STAR for beating Colbalias)
+    A.payout = A.watch ? 0 : arcadePayout(A.diff, won); if (A.payout) walletAdd(A.payout);   // DOODLE BUCKS: 500 x2 per difficulty, x2 again for the boss (see 29-wallet-blackjack-shop.js)
     A.phase = 'win'; menuSfx(won ? 'go' : 'back');
   } else if (!won && A.watch) {                                 // WATCHING: your pick's out - the tournament goes on, following whoever beat them
     const R = A.br.rounds[A.round], i = arcadeMeIdx(A, A.round), w = R[i ^ 1];
@@ -501,6 +502,7 @@ function drawArcade() {
       sctx.textAlign = 'center'; sctx.font = F(20); sctx.fillStyle = ink;
       sctx.fillText(A.bonusLost ? 'The belt is yours - but the BONUS BOSS was too much. Beat it to turn your star RED!'
                                 : 'The belt is yours AND the BONUS BOSS is beaten on ' + ARCADE_DIFFS[A.diff] + '.', W / 2, 108);
+      if (A.payout) { sctx.textAlign = 'center'; sctx.font = F(24, true); sctx.fillStyle = '#9ef08a'; sctx.fillText('+' + bucks(A.payout) + ' DOODLE BUCKS' + (A.bonusLost ? '' : '  (DOUBLED FOR THE BONUS BOSS!)') + '   -   WALLET ' + bucks(wallet), W / 2, 136); }
       belt(W / 2, 440, 1.25);
       bracket(150, 14);
       // THE STAR: earned (new) / already had it - and how many of the five they've got
@@ -1101,7 +1103,7 @@ function drawMinigames() {
     sctx.fillText('ARROWS = PICK   -   J / ENTER = PLAY   -   K / ESC = BACK', W / 2, H - 16);
   });
 }
-const homeItems = () => (appUpdate().state === 'ready' ? ['UPDATE NOW'] : []).concat(['PLAY', 'ARCADE', 'MINIGAMES', 'SANDBOX', 'ONLINE', 'MOVESETS', 'CONTROLS', 'OPTIONS']).concat(window.appInfo ? ['QUIT'] : []);
+const homeItems = () => (appUpdate().state === 'ready' ? ['UPDATE NOW'] : []).concat(['PLAY', 'ARCADE', 'MINIGAMES', 'SHOP', 'SANDBOX', 'ONLINE', 'MOVESETS', 'CONTROLS', 'OPTIONS']).concat(window.appInfo ? ['QUIT'] : []);
 const homeItemRect = k => { const n = homeItems().length, step = n > 9 ? 37 : n > 8 ? 41 : n > 7 ? 47 : n > 6 ? 54 : 64; return { x: W / 2 - 170, y: (n > 9 ? 314 : n > 8 ? 322 : 334) + k * step, w: 340, h: step - 8 }; };   // (tighter the more items there are)   // (tighter when there are 7 items)
 function goHome() { scene = 'home'; home.phase = 'menu'; menuSfx('back'); }
 function homeUpdate(dt) {
@@ -1138,6 +1140,7 @@ function homeChoose(item, dev = 'keyboard') {
   else if (item === 'MOVESETS') openMovesets(dev);
   else if (item === 'ARCADE') { sandbox = false; openArcade(); }
   else if (item === 'MINIGAMES') { sandbox = false; openMinigames(dev); }
+  else if (item === 'SHOP') openShop(dev);
   else if (item === 'CONTROLS') openControls('home');
   else if (item === 'OPTIONS') { scene = 'options'; opt.row = 0; }
   else if (item === 'QUIT') window.close();
@@ -1368,14 +1371,17 @@ function drawHomeSketch() {
 
 // ---- OPTIONS: master / music / sound effects volume, and the art style (all saved) ----
 const opt = { row: 0, drag: null };
-const OPT_ROWS = ['master', 'music', 'sfx', 'art', 'display', 'quality', 'padType', 'back'];
-const OPT_LABEL = { master: 'MASTER VOLUME', music: 'MUSIC', sfx: 'SOUND EFFECTS', art: 'ART STYLE', display: 'DISPLAY', quality: 'QUALITY', padType: 'CONTROLLERS', back: 'BACK' };
+const OPT_ROWS = ['master', 'music', 'sfx', 'display', 'quality', 'padType', 'intro', 'back'];   // (ART STYLE: cut along with the sketchbook look)
+const OPT_LABEL = { master: 'MASTER VOLUME', music: 'MUSIC', sfx: 'SOUND EFFECTS', art: 'ART STYLE', display: 'DISPLAY', quality: 'QUALITY', padType: 'CONTROLLERS', intro: 'INTRO', back: 'BACK' };
 const optRowY = r => 186 + r * 62;
 const cycleQuality = d => { setQuality(QUALITIES[(QUALITIES.indexOf(settings.quality) + d + QUALITIES.length) % QUALITIES.length]); menuSfx('pick'); };
+// INTRO: RANDOM (a different one every time) or always the one you pick
+const introChoices = () => ['RANDOM'].concat(INTROS.map(d => d.id));
+const cycleIntro = d => { const L = introChoices(), cur = settings.intro && L.includes(settings.intro) ? settings.intro : 'RANDOM'; settings.intro = L[(L.indexOf(cur) + d + L.length) % L.length]; saveSettings(); menuSfx('pick'); };
 const cyclePadType = d => { settings.padType = PAD_TYPES[(PAD_TYPES.indexOf(settings.padType) + d + PAD_TYPES.length) % PAD_TYPES.length]; saveSettings(); menuSfx('pick'); };
 // the value shown on a "< VALUE >" options row
-const optValue = row => row === 'art' ? artStyle : row === 'quality' ? settings.quality : row === 'padType' ? settings.padType : displayMode();
-const OPT_HINT = { art: '(how the fights look)', quality: '(PERFORMANCE = smoother on slow PCs)', padType: '(AUTO spots GameCube controllers)' };
+const optValue = row => row === 'intro' ? introName(settings.intro) : row === 'art' ? artStyle : row === 'quality' ? settings.quality : row === 'padType' ? settings.padType : displayMode();
+const OPT_HINT = { art: '(how the fights look)', quality: '(PERFORMANCE = smoother on slow PCs)', padType: '(AUTO spots GameCube controllers)', intro: '(the one that plays at start)' };
 // DISPLAY: the desktop app can be WINDOWED / BORDERLESS / FULLSCREEN (remembered by the app); in a web browser it's
 // WINDOWED / FULLSCREEN (the browser's own fullscreen)
 const DISPLAY_MODES = () => window.appInfo && window.appInfo.setDisplayMode ? ['WINDOWED', 'BORDERLESS', 'FULLSCREEN'] : ['WINDOWED', 'FULLSCREEN'];
@@ -1406,6 +1412,7 @@ function optionsUpdate(dt) {
       if (row === 'display') cycleDisplay(lr);
       else if (row === 'quality') cycleQuality(lr);
       else if (row === 'padType') cyclePadType(lr);
+      else if (row === 'intro') cycleIntro(lr);
       else if (row === 'art') { setArtStyle(ART_STYLES[(ART_STYLES.indexOf(artStyle) + lr + ART_STYLES.length) % ART_STYLES.length]); menuSfx('pick'); }
       else if (row !== 'back') setVolume(row, settings[row] + lr * 0.05);
     }
@@ -1415,6 +1422,7 @@ function optionsUpdate(dt) {
       if (row === 'display') cycleDisplay(1);
       if (row === 'quality') cycleQuality(1);
       if (row === 'padType') cyclePadType(1);
+      if (row === 'intro') cycleIntro(1);
     }
     if (d.tap.back || d.tap.esc) { goHome(); return; }
   }
@@ -1426,6 +1434,7 @@ function optionsUpdate(dt) {
     else if (row === 'display') cycleDisplay(mouse.x < 780 ? -1 : 1);
     else if (row === 'quality') cycleQuality(mouse.x < 780 ? -1 : 1);
     else if (row === 'padType') cyclePadType(mouse.x < 780 ? -1 : 1);
+    else if (row === 'intro') cycleIntro(mouse.x < 780 ? -1 : 1);
     else if (row === 'art') { const lr = mouse.x < 780 ? -1 : 1; setArtStyle(ART_STYLES[(ART_STYLES.indexOf(artStyle) + lr + ART_STYLES.length) % ART_STYLES.length]); menuSfx('pick'); }
     else if (row === 'back') { goHome(); mouse.click = false; return; }
   }

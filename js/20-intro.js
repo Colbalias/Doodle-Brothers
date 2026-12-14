@@ -18,9 +18,14 @@ let intro = null;                 // { t, el, ok, from, def }
 // (this one - the Dragon Soul opening - is filled in below; 23-intro2.js adds the second)
 const INTROS = [];
 const INTRO_LAST_KEY = 'db-intro-last';
+// the names shown in OPTIONS > INTRO
+const INTRO_NAMES = { soul: 'DRAGON SOUL', chala: 'CHA-LA HEAD-CHA-LA', bluebird: 'BLUE BIRD', theworld: 'THE WORLD', tank: 'TANK!', thehero: 'THE HERO', resonance: 'RESONANCE' };
+const introName = id => !id || id === 'RANDOM' ? 'RANDOM' : INTRO_NAMES[id] || id.toUpperCase();
 function pickIntro() {
   const forced = /[?&]intro=(\w+)/.exec(location.search);                 // (?intro=<id>: that one - for testing)
   if (forced) { const f = INTROS.find(d => d.id === forced[1]); if (f) return f; }
+  const pref = settings.intro && settings.intro !== 'RANDOM' && INTROS.find(d => d.id === settings.intro);   // (OPTIONS > INTRO: always that one)
+  if (pref) return pref;
   let last = null; try { last = localStorage.getItem(INTRO_LAST_KEY); } catch (e) {}
   const pool = INTROS.length > 1 ? INTROS.filter(d => d.id !== last) : INTROS;
   const d = pool[Math.floor(Math.random() * pool.length)] || INTROS[0];

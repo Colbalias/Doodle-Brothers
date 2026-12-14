@@ -558,7 +558,7 @@ function selectClick(p) {
     const pool = ROSTER.filter(Boolean);
     t.char = i === RANDOM_TILE ? pool[Math.floor(realRandom() * pool.length)] : ROSTER[i];
     if (i === RANDOM_TILE) selMsg = { text: 'RANDOM: ' + charName(t.char) + '!', t: 1.4 };
-    menuSfx('pick');
+    if (typeof playSpack !== 'function' || !playSpack('selectReady')) menuSfx('pick');   // (the READY chime - see 30-sound-pack.js)
     // Next: pick up any CPU's token that still needs a fighter (like grabbing the CPU coin in Smash)
     const needCpu = netGuest() ? -1 : players.findIndex(q => q.cpu && !q.off && !q.char);
     p.carry = needCpu >= 0 ? needCpu : me;
@@ -1483,7 +1483,11 @@ function drawSelect() {
         drawPortrait(shown, c.x + c.w / 2 + 40, c.y + c.h - 40, 1.75, col.main, menuTime * 1.1 + i, 1, q.alt || 0);
         sctx.globalAlpha = 1;
       }
-      else text('?', c.x + c.w / 2 + 40, c.y + 150, 64, 'rgba(0,0,0,0.35)', 'center', false);
+      else {                                                  // NOT PICKED YET: a big, clear question mark in your colour (it pulses, waiting for you)
+        const k = 1 + 0.06 * Math.sin(menuTime * 4 + i), qx = c.x + c.w / 2 + 6, qy = c.y + c.h * 0.6;
+        sctx.save(); sctx.translate(qx, qy - 28); sctx.scale(k, k); sctx.shadowColor = col.main; sctx.shadowBlur = 22;
+        text('?', 0, 28, 84, '#ffffff', 'center'); sctx.restore();
+      }
       sctx.restore();
       const title = q.cpu ? (watchMode ? 'CPU ' + (i + 1) : 'CPU') : q.name;
       text(title, c.x + 18, c.y + 44, Math.min(28, Math.max(11, Math.floor(118 / title.length))), '#ffffff');
