@@ -19,7 +19,7 @@ let intro = null;                 // { t, el, ok, from, def }
 const INTROS = [];
 const INTRO_LAST_KEY = 'db-intro-last';
 // the names shown in OPTIONS > INTRO
-const INTRO_NAMES = { soul: 'DRAGON SOUL', chala: 'CHA-LA HEAD-CHA-LA', bluebird: 'BLUE BIRD', theworld: 'THE WORLD', tank: 'TANK!', thehero: 'THE HERO', resonance: 'RESONANCE', rockdragon: 'ROCK THE DRAGON' };
+const INTRO_NAMES = { soul: 'DRAGON SOUL', chala: 'CHA-LA HEAD-CHA-LA', bluebird: 'BLUE BIRD', theworld: 'THE WORLD', tank: 'TANK!', thehero: 'THE HERO', resonance: 'RESONANCE', rockdragon: 'ROCK THE DRAGON', gurenge: 'GURENGE', departure: 'DEPARTURE!' };
 const introName = id => !id || id === 'RANDOM' ? 'RANDOM' : INTRO_NAMES[id] || id.toUpperCase();
 function pickIntro() {
   const forced = /[?&]intro=(\w+)/.exec(location.search);                 // (?intro=<id>: that one - for testing)
@@ -39,7 +39,7 @@ function startIntro(from = 'boot', def = null) {
   if (intro || scene === 'fight' || !INTROS.length) return;
   const D = def || pickIntro();
   let el = null;
-  try { el = new Audio(D.src); el.preload = 'auto'; el.volume = clamp(INTRO.vol * settings.master * settings.music * 1.6, 0, 1); } catch (e) { el = null; }
+  try { el = D.video ? introVideoEl(D.video) : new Audio(D.src); el.preload = 'auto'; el.volume = clamp(INTRO.vol * settings.master * settings.music * 1.6, 0, 1); } catch (e) { el = null; }
   intro = { t: 0, el, ok: false, from, wait: 0, back: scene, def: D };
   scene = 'intro'; menuTime = 0; introIdleT = 0;
   for (const k in pressed) delete pressed[k];
@@ -1437,6 +1437,7 @@ function drawIntro() {
   withMenuDrawing(() => {
     const I = intro; if (!I) return;
     const D = I.def, T = clamp(I.t, 0, D.len - 0.001);
+    if (D.video) drawIntroVideo(I.el);                               // (a VIDEO intro - the startup animation: the video IS the picture)
     let sh = 0; for (const [a, d, m] of D.shake) if (T >= a && T < a + d) sh = Math.max(sh, m * (1 - (T - a) / d));
     ctx.save();
     if (sh) ctx.translate((ih(Math.floor(T * 60), 1) - 0.5) * sh * 2, (ih(Math.floor(T * 60), 2) - 0.5) * sh * 2);
@@ -1461,4 +1462,23 @@ function drawIntro() {
   });
 }
 INTROS.push({ id: 'soul', src: INTRO.src, len: INTRO.len, scenes: INTRO_SCENES, shake: INTRO_SHAKE });
+
+// ---------------- THE STARTUP ANIMATION ----------------
+// A video (with its own sound) that plays ONCE when the game opens, BEFORE the usual intro: the whole cast, Colbalias and
+// his clones, then the PF WANGZ INCORPORATED logo. It runs through the intro system above (same "TAP TO PLAY" screen on
+// the web, same PRESS ANY BUTTON TO SKIP) - and when it ends, or is skipped, the normal intro starts. Never in the intro
+// rotation (it's not in INTROS), never on the 3-minute idle replay.
+function introVideoEl(src) {
+  const v = document.createElement('video');
+  v.playsInline = true; v.setAttribute('playsinline', ''); v.src = src;
+  return v;
+}
+function drawIntroVideo(v) {
+  iFill('#000000');
+  if (!v || v.readyState < 2 || !v.videoWidth) return;
+  const R = iFull(), k = Math.max(R.w / v.videoWidth, R.h / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k;   // (fills the screen)
+  ctx.drawImage(v, R.x + (R.w - vw) / 2, R.y + (R.h - vh) / 2, vw, vh);
+}
+const STARTUP_ANIM = { id: 'startup', video: 'sounds/battle/startup.mp4', len: 45.0, scenes: [[0, 45.0, () => {}]], shake: [],
+                       onEnd: () => startIntro('boot') };
 // (the game opens on one - once every intro's loaded: see the end of 23-intro2.js, the last of them)

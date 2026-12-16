@@ -755,6 +755,7 @@ function drawFigure(fig, opts = {}) {
   if (look.powerFist && !fig.noScythe && !fig.rifle) drawPowerFist(shoulder, pz.armB, f, opts, look.astartes, grip && { x: grip.x - f * 3, y: grip.y + 7 }, fig.fistHotB, true);   // COLTEN: the POWER FIST on his other hand
   if (look.flameKing && !grip && !opts.tint) (look.fkRonin ? drawRoninArm : drawFkArm)(shoulder, pz.armB, f, true, look);
   if (look.dualKatana && !grip && !fig.noScythe && !fig.sheathed) drawKatana(shoulder, pz, f, { ...opts, trailKey: 'bladeTrail2' }, swordHoldB(shoulder, pz, f));   // SEVON: the second katana, in his back hand
+  if (look.dualKatana && look.katana && !grip && !fig.noScythe && !fig.sheathed && !look.ranger) katanaFist(swordHoldB(shoulder, pz, f).hand, main, ARM_W);   // (his hand closed OVER the grip - not buried under the hilt)
   if (four) {                                                 // far LOWER arm
     ctx.strokeStyle = back; ctx.lineWidth = ARM_W;
     if (lowGrip) ikArm(lowSh, { x: grip.x - f * 4, y: grip.y + 28 }, 15, 14);
@@ -1312,6 +1313,7 @@ function drawFigure(fig, opts = {}) {
     ctx.fillStyle = opts.tint || main; ctx.beginPath(); ctx.arc(H.hand.x, H.hand.y, 3.6, 0, Math.PI * 2); ctx.fill();   // (her fist closed round the grip)
   }
   if (look.greatsword && !grip && !fig.noScythe && !(fig.sheathed && look.katana) && !fig.rifle && !(look.bolter && (fig.rifle ?? fig.transformed))) (look.katana ? drawKatana : look.powerSword ? (sh, pz2, f2, o2) => drawPowerSword(sh, pz2, f2, { ...o2, psStore: fig.psStore || 0 }) : look.chainsword ? (fig.colMelee === 'axe' ? drawPowerAxe : drawChainsword) : drawGreatsword)(shoulder, pz, f, opts);   // the greatsword (Sevon: katana), in his front hand
+  if (look.katana && look.greatsword && !grip && !fig.noScythe && !fig.sheathed && !fig.rifle && !look.ranger) katanaFist(swordHold(shoulder, pz, f).hand, main, ARM_W);   // SEVON: his fist closed OVER the grip (the hilt was drawn on top of his hand)
   if (look.powerFist && !fig.noScythe && !fig.rifle) drawPowerFist(shoulder, pz.armA, f, opts, look.astartes, grip, fig.fistHotA);   // COLTEN: the POWER FIST (sniper mode: both hands are on the rifle)
   if (look.sledge && !grip) drawSledge(shoulder, pz, f, opts, look);      // HUNTER: the sledgehammer
   if (look.auraArmor && fig.transformed && !opts.tint && !sketch) drawAuraArmor(hip, shoulder, head, f);
@@ -1928,6 +1930,7 @@ function drawKnightArmor(hip, shoulder, head, pz, f, opts, K) {
   ctx.strokeStyle = dark; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(shoulder.x + f * 1, shoulder.y + 2, 6, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
   ctx.lineCap = 'round';
 }
+const katanaFist = (h, col, w) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(h.x, h.y, w * 0.55, 0, Math.PI * 2); ctx.fill(); };
 function drawRangerGloves(shoulder, pz, f, look) {
   const h1 = swordHold(shoulder, pz, f).hand, h2 = look.dualKatana ? swordHoldB(shoulder, pz, f).hand : look.greatsword ? swordSecondHand(shoulder, pz, f, look.katana ? 13 : 9) : null;
   ctx.fillStyle = sketch ? '#ffffff' : '#f6f6f6';
