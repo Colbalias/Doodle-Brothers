@@ -51,9 +51,26 @@ function i2Aerial(cx, cy, rot, zoom, T, seed = 5) {
     ctx.fillStyle = '#e2b77c'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.95, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#6fae3a'; ctx.beginPath(); ctx.ellipse(x - r * 0.05, y - r * 0.05, r * 0.7, r * 0.58, 0, 0, Math.PI * 2); ctx.fill();
   }
-  // trees
-  ctx.fillStyle = '#2f7a2a'; for (let i = 0; i < 160; i++) { const x = (ih(i, seed + 30) - 0.3) * 4600, y = (ih(i, seed + 31) - 0.5) * 4600; if (x < -900) continue; ctx.beginPath(); ctx.arc(x, y, 14 + ih(i, seed + 32) * 16, 0, Math.PI * 2); ctx.fill(); }
+  // TREES - clumped into forests: each one a lumpy canopy (several lobes), a cast shadow, a darker underside, a sunlit top
+  i2Trees(seed);
   ctx.restore();
+}
+// the aerial FORESTS: ~18 clumps of trees, every tree drawn in layers (shadow > dark lobes > mid canopy > highlight)
+const I2_TREE_COLS = [['#1f5a22', '#2f7f2c', '#5fb048'], ['#235f1e', '#3a8a2a', '#76c050'], ['#1a4f2a', '#2c7440', '#5aa86a'], ['#2e5a18', '#4a8a24', '#8cc448']];
+function i2Trees(seed) {
+  const trees = [];
+  for (let c = 0; c < 18; c++) { const cx = (ih(c, seed + 40) - 0.3) * 4400, cy = (ih(c, seed + 41) - 0.5) * 4400, n = 10 + Math.floor(ih(c, seed + 42) * 14), spread = 120 + ih(c, seed + 43) * 220;
+    if (cx < -800) continue;
+    for (let i = 0; i < n; i++) { const an = ih(c * 50 + i, seed + 44) * 6.283, d = Math.sqrt(ih(c * 50 + i, seed + 45)) * spread;
+      trees.push({ x: cx + Math.cos(an) * d, y: cy + Math.sin(an) * d * 0.8, r: 16 + ih(c * 50 + i, seed + 46) * 18, col: I2_TREE_COLS[(c + i % 2) % I2_TREE_COLS.length], k: c * 50 + i }); } }
+  for (let i = 0; i < 50; i++) { const x = (ih(i, seed + 30) - 0.3) * 4600, y = (ih(i, seed + 31) - 0.5) * 4600; if (x > -800) trees.push({ x, y, r: 14 + ih(i, seed + 32) * 14, col: I2_TREE_COLS[i % 4], k: 900 + i }); }   // (a few loners in the fields)
+  trees.sort((p, q) => p.y - q.y);
+  ctx.fillStyle = 'rgba(20,45,15,0.38)'; for (const t of trees) { ctx.beginPath(); ctx.ellipse(t.x + t.r * 0.7, t.y + t.r * 0.55, t.r * 1.15, t.r * 0.8, 0.5, 0, Math.PI * 2); ctx.fill(); }   // (the shadows first, all together)
+  for (const t of trees) { const lobes = 4 + (t.k % 3);
+    ctx.fillStyle = t.col[0]; ctx.beginPath(); for (let j = 0; j < lobes; j++) { const a = j / lobes * 6.283 + t.k; ctx.moveTo(t.x + Math.cos(a) * t.r * 0.45 + t.r * 0.6, t.y + Math.sin(a) * t.r * 0.45); ctx.arc(t.x + Math.cos(a) * t.r * 0.45, t.y + Math.sin(a) * t.r * 0.45, t.r * 0.6, 0, 6.283); } ctx.fill();   // the dark, lumpy mass
+    ctx.fillStyle = t.col[1]; ctx.beginPath(); for (let j = 0; j < lobes; j++) { const a = j / lobes * 6.283 + t.k + 0.4, px = t.x - t.r * 0.12 + Math.cos(a) * t.r * 0.32, py = t.y - t.r * 0.12 + Math.sin(a) * t.r * 0.32; ctx.moveTo(px + t.r * 0.48, py); ctx.arc(px, py, t.r * 0.48, 0, 6.283); } ctx.fill();   // the canopy
+    ctx.fillStyle = t.col[2]; ctx.beginPath(); ctx.arc(t.x - t.r * 0.3, t.y - t.r * 0.3, t.r * 0.26, 0, 6.283); ctx.arc(t.x - t.r * 0.05, t.y - t.r * 0.42, t.r * 0.16, 0, 6.283); ctx.fill();   // the sunlit top
+  }
 }
 // CLOUDS whipping past the camera (a dive)
 function i2CloudRush(t, a = 1, seed = 7, speed = 1) {
@@ -266,12 +283,81 @@ function i2Shoot(x, y, s, face, T, o = {}) {
   for (let k = 0; k < 3; k++) { const ph = (T * 3 + k / 3) % 1; ctx.fillStyle = `rgba(255,200,80,${1 - ph})`; ctx.fillRect(h.x - face * (10 + ph * 50) * s, h.y - 10 * s + ph * ph * 120 * s, 3 * s, 6 * s); }   // spent shells
   return { mx, my };
 }
+// LANCE vs the 5 CLONES - u 0..1 through the shot; each clone gets a fifth of it
+const I2_KILLS = [['dashAttack', '#7fd8ff'], ['upGround', '#bff0ff'], ['highKick', '#7fd8ff'], ['neutralRanged', '#4ab8ff'], ['dair', '#ffffff']];
+function i2CloneKills(u, T) {
+  const j = Math.min(4, Math.floor(u * 5)), q = u * 5 - j, [mv, col] = I2_KILLS[j], G = H * 0.88, CX = W * 0.6, s = 2.3;
+  i2Canyon(3100 + j * 340 + q * 160, H * 0.55);   // (each beat a new spot in the canyon - a cut)
+  iStreaks(0, 16, '#ffffff', 0.2, T, 89 + j, 300, 3);
+  const hitAt = 0.36, kq = iseg(q, hitAt, 1), hit = q >= hitAt, flashK = hit ? 1 - iseg(q, hitAt, hitAt + 0.25) : 0;
+  // LANCE: dash in, wind up, strike
+  const inK = iEase.out(iseg(q, 0, 0.26)), stK = iEase.out(iseg(q, 0.2, hitAt));
+  let lx = lerp(-W * 0.05, W * 0.42, inK), ly = G;
+  if (j === 1) ly = G - stK * 70;                                   // (he rises with the uppercut)
+  if (j === 4) { lx = lerp(W * 0.3, CX - 70, inK); ly = lerp(G - 420, G, iEase.in(iseg(q, 0.05, hitAt))); }   // (dropping from above)
+  if (!hit) iStreakTrail(lx, ly - 90, lx - 500, ly - 90, col, 0.7 * (1 - stK * 0.5), 40);
+  const pz = iLerpPose(iMovePose('LANCE', mv, 'wind'), iMovePose('LANCE', mv, 'strike'), stK);
+  // the CLONE
+  let cx = CX, cy = G, rot = 0, al = 1, cpz = IP.ready;
+  if (hit) { cpz = IP.hurt;
+    if (j === 0) { cx = CX + iEase.out(kq) * 900; cy = G - kq * 50; rot = 0.9 * Math.min(1, kq * 4); }                              // blasted flat back
+    if (j === 1) { cx = CX + kq * 140; cy = G - iEase.out(kq) * 800; rot = kq * 10; }                                                  // launched, spinning
+    if (j === 2) { cx = CX + kq * 760; cy = G - Math.sin(kq * Math.PI) * 260; rot = -kq * 13; }                                        // cartwheeling away
+    if (j === 3) { al = 1 - iseg(kq, 0.1, 0.6); cx = CX + kq * 40; }                                                                      // burnt away
+    if (j === 4) { cy = G + 18; rot = -Math.min(1, kq * 3) * 1.45; }                                                                       // slammed FLAT
+  }
+  if (j === 2 && hit) for (let g = 1; g <= 3; g++) { const k2 = Math.max(0, kq - g * 0.05); iFig('COLBALIAS', CX + k2 * 760, G - Math.sin(k2 * Math.PI) * 260, s, -1, cpz, { rot: -k2 * 13, alpha: 0.25 / g, still: true }); }
+  if (al > 0.02) iFig('COLBALIAS', cx, cy, s, -1, cpz, { rot, alpha: al, still: true });
+  if (j === 3 && hit) {                                              // the KI BLAST: a beam from his palm... and the clone breaking into embers
+    const h = iHand('LANCE', lx, ly, s, 1, pz), bw = 46 * (1 - iseg(kq, 0.4, 0.8));
+    if (bw > 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = col; ctx.globalAlpha = 0.85; ctx.fillRect(h.x, h.y - bw / 2, W + OX - h.x, bw); ctx.fillStyle = '#ffffff'; ctx.fillRect(h.x, h.y - bw / 5, W + OX - h.x, bw / 2.5); ctx.restore(); iGlow(h.x, h.y, 90, '#ffffff', 0.9); }
+    for (let k = 0; k < 40; k++) { const a = ih(k, 301) * 6.283, d = kq * (80 + ih(k, 302) * 420); ctx.fillStyle = k % 3 ? '#4ab8ff' : '#ffffff'; ctx.globalAlpha = Math.max(0, 1 - kq * 1.1); ctx.fillRect(CX + Math.cos(a) * d * 0.6 + kq * 200, G - 110 + Math.sin(a) * d * 0.7, 6, 6); }
+    ctx.globalAlpha = 1;
+  }
+  if (j === 4 && hit) {                                              // the SLAM: a crater, cracks, a ring of dust
+    ctx.fillStyle = 'rgba(70,40,20,0.55)'; ctx.beginPath(); ctx.ellipse(CX, G + 10, 150, 26, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,30,10,0.8)'; ctx.lineWidth = 4; for (let k = 0; k < 7; k++) { const a = (k / 7 - 0.5) * 3; ctx.beginPath(); ctx.moveTo(CX, G + 10); ctx.lineTo(CX + Math.sin(a) * 260 * Math.min(1, kq * 3), G + 10 + Math.abs(Math.cos(a)) * 30); ctx.stroke(); }
+    for (let k = 0; k < 12; k++) { const d = (k % 2 ? 1 : -1) * (40 + iEase.out(kq) * (160 + ih(k, 303) * 200)); ctx.fillStyle = `rgba(230,200,150,${0.8 * (1 - kq)})`; ctx.beginPath(); ctx.arc(CX + d, G - 10 - ih(k, 304) * 50 * kq, 26 + kq * 40, 0, Math.PI * 2); ctx.fill(); }
+  }
+  iAura(lx, ly, s, col, T, 0.6);
+  iFig('LANCE', lx, ly, s, 1, pz, { still: true });
+  if (hit && j !== 3) { i2Hit(CX - 20, G - 110 - (j === 1 ? 60 : 0), 120, col, kq * 1.4); if (flashK > 0) iRing(CX - 20, G - 110, iEase.out(1 - flashK) * 320, 10, col, flashK); }
+  if (flashK > 0) iFlash('#ffffff', flashK * 0.45);
+}
+// one TREE in the woods: a shadow, flared roots, a tapered barked trunk, two branches, and a lumpy layered canopy overhead
+function i2WoodTree(x, base, w, p, i, side) {
+  const top = -OY, hgt = base - top, cy = top + 20 + p * 40, R = w * 3.2 + 20;
+  ctx.fillStyle = 'rgba(20,50,15,0.35)'; ctx.beginPath(); ctx.ellipse(x - side * w * 0.6, base + 2, w * 1.6, w * 0.3 + 2, 0, 0, Math.PI * 2); ctx.fill();   // its shadow
+  const tg = ctx.createLinearGradient(x - w, 0, x + w, 0); tg.addColorStop(0, '#3a2410'); tg.addColorStop(0.45, '#8a5a2e'); tg.addColorStop(1, '#3e2612');
+  ctx.fillStyle = tg; ctx.beginPath();                                         // the trunk: wide + rooted at the base, narrowing up into the leaves
+  ctx.moveTo(x - w * 0.36, top); ctx.lineTo(x - w * 0.5, base - hgt * 0.12); ctx.quadraticCurveTo(x - w * 0.55, base - w * 0.25, x - w * 1.05, base + 2);
+  ctx.lineTo(x - w * 0.3, base - w * 0.1); ctx.lineTo(x, base + 3); ctx.lineTo(x + w * 0.3, base - w * 0.1); ctx.lineTo(x + w * 1.05, base + 2);
+  ctx.quadraticCurveTo(x + w * 0.55, base - w * 0.25, x + w * 0.5, base - hgt * 0.12); ctx.lineTo(x + w * 0.36, top); ctx.fill();
+  if (w > 10) { ctx.strokeStyle = 'rgba(40,22,8,0.55)'; ctx.lineWidth = Math.max(1, w * 0.05);   // BARK: a few wavy grooves and a knot
+    for (let k = 0; k < 3; k++) { const bx = x + (k - 1) * w * 0.22; ctx.beginPath(); for (let yy = base - w * 0.3; yy > top; yy -= 24) ctx.lineTo(bx + Math.sin(yy * 0.05 + k * 2 + i) * w * 0.05, yy); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(40,22,8,0.6)'; ctx.beginPath(); ctx.ellipse(x + w * 0.12, base - hgt * (0.35 + ih(i, 230) * 0.2), w * 0.09, w * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,230,170,0.18)'; ctx.lineWidth = w * 0.1; ctx.beginPath(); ctx.moveTo(x + w * 0.05, base - w * 0.4); ctx.lineTo(x + w * 0.02, top); ctx.stroke(); }   // (a lit edge)
+  ctx.strokeStyle = '#4a2e14'; ctx.lineCap = 'round';                          // two BRANCHES reaching up and out to leaf clumps
+  const clumps = [];
+  for (const d of [-1, 1]) { const by = top + hgt * (0.3 + ih(i * 2 + d, 231) * 0.15), ex = x + d * w * (1.6 + ih(i, 232)), ey = by - hgt * 0.16;
+    ctx.lineWidth = Math.max(1.5, w * 0.22); ctx.beginPath(); ctx.moveTo(x, by); ctx.quadraticCurveTo(x + d * w * 0.9, by - hgt * 0.02, ex, ey); ctx.stroke(); clumps.push([ex, ey, w * 0.9 + 6]); }
+  const LEAF = ['#1d4a1e', '#2e6a28', '#4a8f34', '#7cc04e'];
+  const blob = (cx, cy2, r, n, col, off) => { ctx.fillStyle = col; ctx.beginPath(); for (let j = 0; j < n; j++) { const a = j / n * 6.283 + i + off, px = cx + Math.cos(a) * r * 0.55, py = cy2 + Math.sin(a) * r * 0.4; ctx.moveTo(px + r * 0.55, py); ctx.arc(px, py, r * 0.55, 0, 6.283); } ctx.fill(); };
+  for (const [cx, cy2, r] of clumps) { blob(cx, cy2, r, 5, LEAF[0], 0); blob(cx - r * 0.12, cy2 - r * 0.15, r * 0.75, 4, LEAF[2], 0.5); }   // the branch clumps
+  blob(x, cy, R, 7, LEAF[0], 0);                                               // the CANOPY: dark underside...
+  blob(x - R * 0.1, cy - R * 0.14, R * 0.82, 6, LEAF[1], 0.4);                  // ...the mid leaves...
+  blob(x - R * 0.24, cy - R * 0.26, R * 0.48, 4, LEAF[2], 0.9);                 // ...sunlit...
+  ctx.fillStyle = LEAF[3]; ctx.beginPath(); ctx.arc(x - R * 0.32, cy - R * 0.34, R * 0.14, 0, 6.283); ctx.arc(x - R * 0.12, cy - R * 0.42, R * 0.09, 0, 6.283); ctx.fill();   // ...and the brightest tips
+}
 // THE WOODS - flying low and fast between the trunks (like the ice), shafts of sun, leaves whipping past
 function i2Woods(t, u, T) {
   const hz = H * 0.46;
   i2Sky(['#3a7ae0', '#9ccaf6', '#e6f6ff']);
   iGlow(W * 0.62, hz - 40, 300, '#fff4c8', 0.8);
-  ctx.fillStyle = '#2a5a2a'; ctx.beginPath(); ctx.moveTo(-OX, hz + 4); for (let x = -OX; x <= W + OX; x += 30) ctx.lineTo(x, hz - 40 - 50 * ih(Math.floor(x / 30), 201)); ctx.lineTo(W + OX, hz + 4); ctx.fill();   // the far treeline
+  // the far TREELINE: two layers of rounded treetops - a hazy blue-green back row, a darker front row
+  [['#6a9a78', 58, 26, 221, 0.9], ['#2f6230', 34, 20, 201, 1]].forEach(([col, hgt, step, sd, k]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-OX, hz + 4);
+    for (let x = -OX; x <= W + OX + step; x += step) { const r = step * (0.7 + ih(Math.floor(x / step), sd) * 0.6), y = hz - hgt * k - 40 * ih(Math.floor(x / step), sd + 1); ctx.arc(x, y + r, r, Math.PI, 0); }
+    ctx.lineTo(W + OX, hz + 4); ctx.fill(); });
   const g = ctx.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#5a9a3a'); g.addColorStop(1, '#2f6a22'); ctx.fillStyle = g; ctx.fillRect(-OX, hz, SW, H + OY - hz);
   ctx.strokeStyle = 'rgba(30,70,20,0.5)'; ctx.lineWidth = 3;                                   // the ground rushing under us
   for (let i = 0; i < 14; i++) { const ph = (ih(i, 202) + T * 1.1) % 1, p = ph * ph, y = hz + p * (H - hz + 100), x = W / 2 + (ih(i, 203) - 0.5) * (200 + p * 3000); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (x - W / 2) * 0.2, y + 6 + p * 30); ctx.stroke(); }
@@ -279,9 +365,7 @@ function i2Woods(t, u, T) {
   tr.sort((a, b) => a[0] - b[0]).forEach(([d, i]) => {                                         // the TRUNKS - far to near, coming at us
     const p = Math.pow(d, 2.3), side = i % 2 ? 1 : -1, x = W / 2 + side * (50 + ih(i, 205) * 120 + p * (260 + ih(i, 206) * 900)), base = hz + p * (H - hz + 260), w = 4 + p * (70 + ih(i, 207) * 60);
     ctx.save(); ctx.globalAlpha = Math.min(1, d * 5);
-    const tg = ctx.createLinearGradient(x - w, 0, x + w, 0); tg.addColorStop(0, '#3a2410'); tg.addColorStop(0.4, '#7a5028'); tg.addColorStop(1, '#4a2e14');
-    ctx.fillStyle = tg; ctx.fillRect(x - w / 2, -OY, w, base + OY);
-    ctx.fillStyle = `rgba(30,80,30,${0.9})`; ctx.beginPath(); ctx.arc(x, -OY + 20 + p * 40, w * 3.2 + 20, 0, Math.PI * 2); ctx.fill();
+    i2WoodTree(x, base, w, p, i, side);
     ctx.restore();
   });
   ctx.save(); ctx.globalCompositeOperation = 'lighter';                                         // SUNBEAMS slanting through
@@ -757,16 +841,10 @@ const I2_SCENES = [
   [87.4, 88.6, (t, u, T) => { i2Aerial(800 + u * 500, 200 - u * 300, 0.2, 0.55 + u * 0.15, T, 9); iStreaks(1.2, 26, '#ffffff', 0.35, T, 87, 400, 3); }],
   // 88.6 - 89.2  Lance - winding up
   [88.6, 89.2, (t, u, T) => { i2Canyon(3000, H * 0.75); iAura(W * 0.5, H * 1.05, 3.8, '#7fd8ff', T, 0.5); iFig('LANCE', W * 0.5, H * 1.05, 3.8, 1, iLerpPose(IP.ready, IP.windup, iEase.out(u))); }],
-  // 89.2 - 90.8  LANCE tears across the canyon - straight THROUGH a line of clones (the rocks stay put; he moves)
-  [89.2, 90.8, (t, u, T) => {
-    i2Canyon(3100, H * 0.55);
-    const x = lerp(-W * 0.15, W * 1.2, iEase.io(u)), y = H * 0.7 + Math.sin(T * 4) * 8;
-    for (let i = 0; i < 5; i++) { const cx = W * (0.15 + i * 0.18), hit = x > cx - 40, hk = hit ? clamp((x - cx + 40) / 260, 0, 1) : 0;
-      iFig('COLBALIAS', cx + hk * 260, H * 0.86 - hk * 340 - (i % 2) * 40, 1.7, -1, hit ? IP.hurt : IP.ready, { rot: hk * 5, alpha: 1 - hk * 0.6, still: true });
-      if (hit) i2Hit(cx, H * 0.6 - (i % 2) * 40, 90, '#7fd8ff', hk * 1.6); }
-    iStreakTrail(x, y - 100, x - 800, y - 90, '#7fd8ff', 0.8, 50); iAura(x, y, 2.2, '#7fd8ff', T, 0.6);
-    iFig('LANCE', x, y, 2.2, 1, iMovePose('LANCE', 'dashAttack', 'strike'), { still: true });
-  }],
+  // 89.2 - 90.8  LANCE takes the 5 clones apart, a DIFFERENT finisher for each (a beat apiece, a cut between):
+  //   1 a dash punch that blasts it flat out of frame / 2 an uppercut, spinning it off the top / 3 a roundhouse, cartwheeling it away /
+  //   4 a point-blank ki blast that burns it to dust / 5 an axe kick from above that slams it into the ground
+  [89.2, 90.8, (t, u, T) => i2CloneKills(u, T)],
   // 90.8 - 92.8  the canyon, wide - and Lance streaks in at the end
   [90.8, 92.8, (t, u, T) => {
     i2Canyon(4500, H * 0.6);
@@ -863,7 +941,7 @@ function i2Finale(t, T) {
   iFlash('#ffffff', 0.7 * (1 - iseg(t, 7.15, 7.4)));
   iFlash('#000000', iseg(t, 8.85, 9.25));
 }
-const I2_SHAKE = [[12.75, 0.4, 10], [51.0, 0.4, 12], [53.25, 0.5, 16], [54.6, 0.6, 14], [57.4, 1.5, 5], [60.2, 3.1, 6], [63.4, 0.5, 14], [64.3, 0.6, 12], [69.4, 0.8, 18],
+const I2_SHAKE = [[89.315, 0.16, 10], [89.635, 0.16, 12], [89.955, 0.16, 10], [90.275, 0.16, 8], [90.595, 0.16, 20], [12.75, 0.4, 10], [51.0, 0.4, 12], [53.25, 0.5, 16], [54.6, 0.6, 14], [57.4, 1.5, 5], [60.2, 3.1, 6], [63.4, 0.5, 14], [64.3, 0.6, 12], [69.4, 0.8, 18],
   [71.2, 0.4, 12], [76.0, 0.6, 10], [79.0, 0.5, 10], [83.2, 0.6, 16], [84.4, 1.2, 6], [93.4, 0.6, 12], [94.0, 0.6, 18], [95.8, 0.6, 16], [96.4, 1.0, 22], [101.0, 0.35, 10]];
 INTROS.push({ id: 'chala', src: I2.src, len: I2.len, scenes: I2_SCENES, shake: I2_SHAKE });
 

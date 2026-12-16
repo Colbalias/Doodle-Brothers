@@ -3479,6 +3479,7 @@ CHAR_ALTS.LANCE.push({ name: 'ORANGE GI', swatch: '#f2761e', look: { body: '#e3b
 const altLooks = {};
 const altList = ch => { const a = CHAR_ALTS[ch]; return !a ? [] : Array.isArray(a) ? a : [a]; };   // (a fighter can have SEVERAL alt skins)
 function lookFor(ch, alt) {
+  if (!alt && typeof R10_ALT !== 'undefined' && R10_ALT.on && R10_ALT[ch]) alt = R10_ALT[ch];   // (a video can dress someone in one of their skins)
   const c = CHARACTERS[ch], A = altList(ch)[(alt | 0) - 1];
   if (!alt || !A) return c.look || {};
   const key = ch + ':' + alt;

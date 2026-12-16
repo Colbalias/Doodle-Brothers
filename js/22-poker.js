@@ -7,7 +7,7 @@
 //   - THE RUN SAVES ITSELF after every action: leave whenever you like and CONTINUE it later (right where you were,
 //     same cards) - or start a NEW RUN instead.
 // =====================================================================
-const PK = { start: 20000, key: 'db-poker-run', winsKey: 'db-poker-wins', think: 0.8, streetT: 0.55, runT: 1.0, showT: 4.0, soloT: 3.5, sims: 260, faceZ: 0.5,
+const PK = { prize: 100000, start: 20000, key: 'db-poker-run', winsKey: 'db-poker-wins', think: 0.8, streetT: 0.55, runT: 1.0, showT: 4.0, soloT: 3.5, sims: 260, faceZ: 0.5,
   blinds: [[100, 200], [200, 400], [300, 600], [500, 1000], [800, 1600], [1000, 2000], [1500, 3000], [2000, 4000], [3000, 6000], [5000, 10000], [8000, 16000], [10000, 20000], [15000, 30000]],
   perLevel: 8 };                                                   // (the blinds go up every 8 hands)
 const PK_SEAT = [{ x: 640, y: 522 }, { x: 150, y: 330 }, { x: 395, y: 128 }, { x: 885, y: 128 }, { x: 1130, y: 330 }];
@@ -197,7 +197,8 @@ function pkShowdown(R) {
 }
 function pkEnd(R, how) {
   R.over = how; poker.phase = 'over'; poker.t = 0; pkClear();
-  if (how === 'win') { try { localStorage.setItem(PK.winsKey, String((+localStorage.getItem(PK.winsKey) || 0) + 1)); } catch (e) {} }
+  if (how === 'win') { try { localStorage.setItem(PK.winsKey, String((+localStorage.getItem(PK.winsKey) || 0) + 1)); } catch (e) {}
+    if (typeof walletAdd === 'function') { walletAdd(PK.prize); R.paid = PK.prize; } }   // CLEARING THE TABLE pays 100,000 DOODLE BUCKS into the wallet
   menuSfx(how === 'win' ? 'go' : 'back');
 }
 
@@ -277,6 +278,11 @@ function pkTableUpdate(dt, ok, back, tap) {
     else if (back) { P.quit = false; menuSfx('move'); }
     return;
   }
+  // the HANDS cheat sheet: Tab / pad Y / click its tab toggles it; BACK closes it first; clicks on the open panel don't reach the table
+  P.sheetK = (P.sheetK || 0) + ((P.sheet ? 1 : 0) - (P.sheetK || 0)) * Math.min(1, dt * 12);
+  if (tap('alt') || (mouse.click && inRect(mouse, pkSheetTab()))) { P.sheet = !P.sheet; menuSfx('move'); mouse.click = false; }
+  if (P.sheet && mouse.click && mouse.x > W - PK_SHEET_W) mouse.click = false;
+  if (P.sheet && back) { P.sheet = false; menuSfx('move'); back = false; }
   if (back) { P.quit = true; P.quitSel = 0; menuSfx('move'); return; }
   R.wait += dt;
   if (R.stage === 'street') { if (R.wait > PK.streetT) pkEndStreet(R); return; }
@@ -350,6 +356,48 @@ function pkChips(x, y, amt) {                                      // a little s
   for (let k = 0; k < n; k++) { const yy = y - k * 4; ctx.fillStyle = ['#d23a3a', '#2f6fd6', '#2fa64a', '#1a1a1a', '#e2b340', '#8a3fd0'][k % 6];
     ctx.beginPath(); ctx.ellipse(x, yy, 13, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
   chText(pkMoney(amt), x + 20, y + 5, 16, '#ffffff');
+}
+// ---------------- THE HANDS CHEAT SHEET: a tab on the right edge of the table that slides out the rankings, best to worst ----------------
+//  (Tab / pad Y / click the tab, any time at the table. The hand you're holding right now lights up.)
+const pkC = (r, su) => su * 13 + '23456789TJQKA'.indexOf(r);   // a card from its rank + suit (0 spades, 1 hearts, 2 diamonds, 3 clubs)
+const PK_SHEET = [   // [name, example cards, how many of them MATTER (the rest are kickers, dimmed), the rule]
+  ['ROYAL FLUSH', [['A', 1], ['K', 1], ['Q', 1], ['J', 1], ['T', 1]], 5, 'A K Q J 10, all one suit'],
+  ['STRAIGHT FLUSH', [['9', 0], ['8', 0], ['7', 0], ['6', 0], ['5', 0]], 5, '5 in a row, all one suit'],
+  ['FOUR OF A KIND', [['K', 0], ['K', 1], ['K', 2], ['K', 3], ['3', 0]], 4, '4 cards of the same rank'],
+  ['FULL HOUSE', [['Q', 0], ['Q', 1], ['Q', 3], ['7', 2], ['7', 0]], 5, '3 of a kind + a pair'],
+  ['FLUSH', [['A', 2], ['J', 2], ['8', 2], ['5', 2], ['3', 2]], 5, 'any 5 of one suit'],
+  ['STRAIGHT', [['T', 3], ['9', 1], ['8', 0], ['7', 2], ['6', 1]], 5, '5 in a row, any suits'],
+  ['THREE OF A KIND', [['7', 0], ['7', 1], ['7', 3], ['K', 2], ['2', 0]], 3, '3 cards of the same rank'],
+  ['TWO PAIR', [['J', 1], ['J', 3], ['4', 0], ['4', 2], ['A', 0]], 4, 'two different pairs'],
+  ['PAIR', [['T', 0], ['T', 2], ['K', 1], ['6', 3], ['3', 0]], 2, '2 cards of the same rank'],
+  ['HIGH CARD', [['A', 3], ['J', 1], ['8', 0], ['5', 2], ['2', 1]], 1, 'nothing - your best card plays'],
+].map(([n, cs, k, why]) => ({ n, cards: cs.map(([r, su]) => pkC(r, su)), k, why }));
+const PK_SHEET_W = 350;
+const pkSheetTab = () => ({ x: W - 40 - (poker.sheetK || 0) * PK_SHEET_W, y: 196, w: 40, h: 150 });
+// the name of the hand YOU hold right now (hole cards + whatever's on the board); '' before the deal
+function pkMyHand(R) { const s = R.seats[0]; if (!s || !s.cards.length || s.out) return '';
+  const all = s.cards.concat(R.board); if (all.length >= 5) return pkHandName(pkBest(all));
+  const cnt = {}; for (const c of all) cnt[c % 13] = (cnt[c % 13] || 0) + 1; const v = Object.values(cnt).sort((a, b) => b - a);   // (pre-flop: just pairs/trips/quads)
+  return v[0] === 4 ? 'FOUR OF A KIND' : v[0] === 3 ? 'THREE OF A KIND' : v[0] === 2 && v[1] === 2 ? 'TWO PAIR' : v[0] === 2 ? 'PAIR' : 'HIGH CARD'; }
+function drawPkSheet(R) {
+  const P = poker, k = iEase ? iEase.out(P.sheetK || 0) : (P.sheetK || 0), tab = pkSheetTab(), mine = pkMyHand(R);
+  // the TAB (always there, on the edge of the panel)
+  ctx.save(); ctx.fillStyle = 'rgba(20,10,14,0.88)'; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(tab.x, tab.y, tab.w + 12, tab.h, [10, 0, 0, 10]); ctx.fill(); ctx.stroke();
+  ctx.translate(tab.x + 26, tab.y + tab.h / 2); ctx.rotate(-Math.PI / 2); chText('HANDS', 0, 0, 20, '#ffd23f', 'center'); ctx.restore();
+  chText(P.dev === 'keyboard' ? 'TAB' : 'Y', tab.x + 20, tab.y + tab.h + 18, 12, '#c9bfc4', 'center');
+  if (k < 0.01) return;
+  const x = W - PK_SHEET_W * k, y0 = 34, rowH = 60;
+  ctx.save(); ctx.fillStyle = 'rgba(14,8,12,0.94)'; ctx.fillRect(x, -OY, PK_SHEET_W + OX, SH); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, -OY); ctx.lineTo(x, H + OY); ctx.stroke();
+  chText('HAND RANKINGS', x + PK_SHEET_W / 2, y0, 24, '#ffd23f', 'center');
+  chText('BEST', x + PK_SHEET_W - 18, y0 + 26, 11, '#7fe08a', 'right'); chText('WORST', x + PK_SHEET_W - 18, y0 + 26 + rowH * 9.6, 11, '#e07f7f', 'right');
+  PK_SHEET.forEach((h, i) => { const ry = y0 + 22 + i * rowH, have = h.n === mine;
+    if (have) { ctx.fillStyle = 'rgba(255,210,63,0.18)'; ctx.fillRect(x + 6, ry, PK_SHEET_W - 12, rowH - 4); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.strokeRect(x + 6, ry, PK_SHEET_W - 12, rowH - 4); }
+    h.cards.forEach((c, j) => { ctx.save(); ctx.globalAlpha = j < h.k ? 1 : 0.4; pkCard(x + 26 + j * 27, ry + rowH / 2 - 2, 25, 36, c, true, false); ctx.restore(); });
+    chText((10 - i) + '. ' + h.n, x + 165, ry + 24, 15, have ? '#ffd23f' : '#ffffff', 'left');
+    chText(h.why, x + 165, ry + 42, 11, '#c9bfc4', 'left');
+    if (have) chText('YOU', x + PK_SHEET_W - 18, ry + 24, 12, '#ffd23f', 'right'); });
+  chText(mine ? 'YOU HAVE: ' + mine : 'WAITING FOR THE DEAL', x + PK_SHEET_W / 2, y0 + 22 + 10 * rowH + 22, 16, mine ? '#ffd23f' : '#c9bfc4', 'center');
+  ctx.restore();
 }
 function drawPoker() {
   const P = poker; if (!P) return;
@@ -467,6 +515,7 @@ function drawPkTable() {
       if (b.id === 'raise') { chText('-', b.x + b.w * 0.25, b.y - 12, 30, '#ffffff', 'center'); chText('+', b.x + b.w * 0.75, b.y - 12, 30, '#ffffff', 'center'); chText('UP / DOWN', b.x + b.w / 2, b.y - 16, 12, '#c9bfc4', 'center'); }
     });
   } else if (R.stage === 'show') chText('OK = NEXT HAND', W / 2, H - 18, 16, '#c9bfc4', 'center');
+  drawPkSheet(R);
   if (P.quit) {
     ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(-OX, -OY, SW, SH);
     chText('LEAVE THE TABLE?', W / 2, 270, 48, '#ffd23f', 'center');
@@ -483,7 +532,9 @@ function drawPkOver() {
   chText(win ? 'YOU TOOK EVERY LAST CHIP - ' + pkMoney(R.seats[0].chips) + ' IN ' + R.hand + ' HANDS' : 'YOU LOST IT ALL ON HAND ' + R.hand, 0, 52, 24, '#ffffff', 'center');
   ctx.restore();
   if (R) R.seats.slice(1).forEach((s, i) => { const x = W / 2 - 165 + i * 110; pkFace(s.ch, x, H / 2 + 110, 36, s.out ? '#555' : '#c0303a'); chText(s.out ? 'OUT' : pkMoney(s.chips), x, H / 2 + 166, 16, s.out ? '#ff8a8a' : '#9ef08a', 'center'); });
+  if (win && R.paid) { const a = Math.min(1, Math.max(0, (P.t - 0.4) / 0.4)); ctx.save(); ctx.globalAlpha = a;
+    chText('+' + bucks(R.paid) + ' DOODLE BUCKS', W / 2, H / 2 + 230, 34, '#ffd23f', 'center'); chText('INTO YOUR WALLET  -  NOW ' + bucks(wallet), W / 2, H / 2 + 260, 16, '#c9bfc4', 'center'); ctx.restore(); }
   if (P.t > 1) chText('PRESS OK', W / 2, H - 40, 20, '#c9bfc4', 'center');
 }
-MINIGAMES.push({ id: 'poker', name: "DOODLE HOLD'EM", desc: "Texas Hold'em against four of the cast. Everyone starts with 20,000 - take it all. Your run saves as you play.", color: '#2fa64a',
+MINIGAMES.push({ id: 'poker', name: "DOODLE HOLD'EM", desc: "Texas Hold'em against four of the cast. Everyone starts with 20,000 - take it all and win $100,000 DOODLE BUCKS. Your run saves as you play.", color: '#2fa64a',
   open(dev) { openPoker(dev); } });

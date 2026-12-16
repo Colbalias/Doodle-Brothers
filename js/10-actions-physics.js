@@ -743,6 +743,7 @@ function updateFighter(f, inp, dt) {
   syncKame(f);
   if (f.kiSnd && !(f.action && f.action.type === 'kiCharge')) stopKiChargeSound(f);
   const inUlt = f.action && ['fallSun', 'fsVictim', 'kiBlade', 'kiBladeVictim', 'cruelSun', 'ultStart', 'ultSeq', 'ultBeam', 'flameDragon', 'uiTransform', 'ssj2Cut', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut'].includes(f.action.type);
+  if (f.demonEnd) demonLetGo(f);                                 // (COLBY: back to himself as soon as he's free)
   if (f.transformed) {                                            // transformed: the meter slowly drains
     if (f.look && f.look.doubleUlt) {                            // Colbalias: only the bar he transformed on drains (same ~14s as anyone's)
       const fl = f.tfFloor || 0;
@@ -1040,7 +1041,7 @@ function updateFighter(f, inp, dt) {
       }
       startOmComeback(f); return;
     }
-    if (f.char === 'COLBALIAS' && !f.minion && !f.madCbUsed && (f.ult || 0) >= ULT_MAX / 2 && !f.out && f.stocks === 1) {   // COLBALIAS: on his LAST stock - TENGAI SHINSEI (two giant meteors) - ONE full bar (half his meter) is enough
+    if (f.char === 'COLBALIAS' && !f.minion && !f.demonForm && !f.madCbUsed && (f.ult || 0) >= ULT_MAX / 2 && !f.out && f.stocks === 1) {   // COLBALIAS: on his LAST stock - TENGAI SHINSEI (two giant meteors) - ONE full bar (half his meter) is enough
       f.ult = Math.max(0, f.ult - ULT_MAX / 2); f.madCbUsed = true;   // (it spends that one bar: the other's kept)
       if (ult || fighters.some(o => o !== f && o.action && ['tsukuyomi', 'fxSac', 'leeUlt', 'hGrindCut', 'sgCut', 'flameDragon', 'fallSun', 'shipUlt', 'ultSeq', 'mzUlt', 'omKameCb', 'cruelSun'].includes(o.action.type))) {
         f.x = clamp(f.x, BLAST.left + 160, BLAST.right - 160); f.y = clamp(f.y, BLAST.top + 160, STAGE.y + 260);

@@ -1547,7 +1547,11 @@ function drawAstartesPack(hip, shoulder, f, A) {
 }
 // the CHAINSWORD: a heavy toothed blade housing, its chain of teeth racing round (faster when he swings)
 function drawChainsword(shoulder, pz, f, opts) {
-  const { hand, ux, uy } = swordHold(shoulder, pz, f), nx = -uy, ny = ux;
+  // (no swing angle set - an idle or a stance: hold it like a SWORD in a fist - the blade out of the top of the fist, ~75 deg off the
+  //  forearm, up and forward - not run straight on along the forearm like a spear)
+  const hold = swordHold(shoulder, pz, f); let { ux, uy } = hold; const hand = hold.hand;
+  if (pz.sw === undefined) { const a = pz.armA[0] - pz.armA[1] + 1.3; ux = Math.sin(a) * f; uy = Math.cos(a); }
+  const nx = -uy, ny = ux;
   const P = (al, ac) => ({ x: hand.x + ux * al + nx * ac, y: hand.y + uy * al + ny * ac });
   const poly = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); };
   const L = 58, o = (opts.outline || 0) * 0.45;   // (66 -> 58: a smidge shorter)

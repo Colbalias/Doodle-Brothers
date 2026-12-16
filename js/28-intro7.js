@@ -34,33 +34,99 @@ const c7Colb = (x, y, s, face, pz, o = {}) => iFig('COLBALIAS', x, y, s, face, p
 // red / blue banner bars that slam in from the side, with an arrow head
 function c7Bars(col, dir, k) { const w = SW * iEase.out(k); ctx.fillStyle = col;
   for (const y of [-OY, H - 90]) { ctx.beginPath(); const x0 = dir > 0 ? -OX : W + OX, x1 = x0 + dir * w; ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1 + dir * 60, y + (y < 0 ? 90 + OY : 45)); ctx.lineTo(x1, y + 90 + (y < 0 ? OY : OY)); ctx.lineTo(x0, y + 90 + OY); ctx.fill(); } }
-// the GRINNING MOON - a crescent with a jagged, dripping grin
+// the GRINNING MOON (Soul Eater's): a fat crescent with a SHARK GRIN - a long gash full of jagged teeth, blood drooling off it in
+//  long stretching drips - a beady eye, pocks, and a thick, faintly BOILING ink outline (it re-wobbles a few times a second)
 function c7Moon(x, y, r, T, a = 1) {
-  ctx.save(); ctx.globalAlpha = a; iGlow(x, y, r * 1.5, '#fff0a0', 0.4);
-  // the CRESCENT: the moon with a bite taken out of it - the bite is CUT AWAY (the sky shows through), never painted over in a flat colour
-  const bx = x + r * 0.55, by = y - r * 0.35, br = r * 0.85;
-  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
-  ctx.beginPath(); ctx.rect(x - r * 2, y - r * 2, r * 4, r * 4); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.clip('evenodd');
-  ctx.fillStyle = '#ffe35a'; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  ctx.strokeStyle = '#1a1208'; ctx.lineWidth = r * 0.1; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();   // (the outline, inside the crescent only)
+  ctx.save(); ctx.globalAlpha = a; iGlow(x, y, r * 1.6, '#fff0a0', 0.4);
+  const bx = x + r * 0.55, by = y - r * 0.35, br = r * 0.85, bo = Math.floor(T * 8), wob = k => r * 0.012 * Math.sin(bo * 2.1 + k);
+  const bite = () => { ctx.beginPath(); ctx.rect(x - r * 2, y - r * 2, r * 4, r * 4); ctx.arc(bx + wob(1), by + wob(2), br, 0, Math.PI * 2); };
+  // the CRESCENT: the bite is CUT AWAY (the sky shows through), never painted over
+  ctx.save(); ctx.beginPath(); ctx.arc(x + wob(3), y + wob(4), r, 0, Math.PI * 2); ctx.clip(); bite(); ctx.clip('evenodd');
+  const g = ctx.createRadialGradient(x - r * 0.4, y + r * 0.2, r * 0.1, x, y, r); g.addColorStop(0, '#fff6b0'); g.addColorStop(1, '#f0c832'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.fillStyle = 'rgba(180,130,20,0.35)'; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(x - r * 0.7 + ih(i, 761) * r * 0.9, y - r * 0.6 + ih(i, 762) * r * 1.4, r * (0.03 + ih(i, 763) * 0.05), 0, Math.PI * 2); ctx.fill(); }   // pocks
+  ctx.strokeStyle = '#140c04'; ctx.lineWidth = r * 0.11; ctx.beginPath(); ctx.arc(x + wob(3), y + wob(4), r, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(bx + wob(1), by + wob(2), br, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
-  ctx.save(); ctx.beginPath(); ctx.rect(x - r * 2, y - r * 2, r * 4, r * 4); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.clip('evenodd');   // (the face stays on the crescent too)
-  ctx.fillStyle = '#2a0a0a'; ctx.beginPath(); ctx.moveTo(x - r * 0.75, y + r * 0.05);                                     // the grin
-  ctx.quadraticCurveTo(x - r * 0.2, y + r * 0.85, x + r * 0.55, y + r * 0.62); ctx.quadraticCurveTo(x - r * 0.1, y + r * 0.45, x - r * 0.75, y + r * 0.05); ctx.fill();
-  ctx.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { const t = 0.12 + i * 0.14, px = lerp(x - r * 0.65, x + r * 0.45, t), py = y + r * (0.18 + Math.sin(t * Math.PI) * 0.42); ctx.beginPath(); ctx.moveTo(px - 7, py - 10); ctx.lineTo(px + 7, py - 10); ctx.lineTo(px, py + 6); ctx.fill(); }
-  ctx.fillStyle = C7.blood; ctx.beginPath(); ctx.ellipse(x - r * 0.1, y + r * 0.72 + Math.sin(T * 2) * 3, 4, 10, 0, 0, Math.PI * 2); ctx.fill();   // a drip
-  ctx.fillStyle = '#1a1208'; ctx.beginPath(); ctx.arc(x - r * 0.48, y - r * 0.15, r * 0.08, 0, Math.PI * 2); ctx.fill();    // its eye
-  ctx.restore(); ctx.restore();
+  ctx.save(); bite(); ctx.clip('evenodd');
+  // the GRIN: a long curved gash, black inside
+  const m0 = [x - r * 0.82, y + r * 0.02], m1 = [x + r * 0.6, y + r * 0.66], top = (q) => [lerp(m0[0], m1[0], q), lerp(m0[1], m1[1], q) - Math.sin(q * Math.PI) * r * -0.18],
+    bot = (q) => [lerp(m0[0], m1[0], q), lerp(m0[1], m1[1], q) + Math.sin(q * Math.PI) * r * 0.34];
+  ctx.fillStyle = '#1a0406'; ctx.beginPath(); for (let q = 0; q <= 1.001; q += 0.05) ctx.lineTo(...top(q)); for (let q = 1; q >= -0.001; q -= 0.05) ctx.lineTo(...bot(q)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#140c04'; ctx.lineWidth = r * 0.04; ctx.stroke();
+  // TEETH: jagged white triangles down from the top lip and up from the bottom - a shark's mouth
+  ctx.fillStyle = '#fffbea'; ctx.strokeStyle = '#140c04'; ctx.lineWidth = Math.max(1, r * 0.012);
+  for (let k = 0; k < 11; k++) { const q0 = 0.05 + k * 0.085, q1 = q0 + 0.085, [ax, ay] = top(q0), [cx2, cy2] = top(q1), [mx, my] = bot((q0 + q1) / 2), len = 0.42 + 0.12 * Math.sin(k * 1.7);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(cx2, cy2); ctx.lineTo(lerp((ax + cx2) / 2, mx, len), lerp((ay + cy2) / 2, my, len)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  for (let k = 0; k < 10; k++) { const q0 = 0.1 + k * 0.085, q1 = q0 + 0.085, [ax, ay] = bot(q0), [cx2, cy2] = bot(q1), [mx, my] = top((q0 + q1) / 2), len = 0.36 + 0.1 * Math.cos(k * 2.3);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(cx2, cy2); ctx.lineTo(lerp((ax + cx2) / 2, mx, len), lerp((ay + cy2) / 2, my, len)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  // the eye: a beady black dot with a glint, a heavy brow
+  ctx.fillStyle = '#140c04'; ctx.beginPath(); ctx.arc(x - r * 0.5, y - r * 0.2, r * 0.085, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - r * 0.52, y - r * 0.23, r * 0.025, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#140c04'; ctx.lineWidth = r * 0.04; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - r * 0.66, y - r * 0.38); ctx.quadraticCurveTo(x - r * 0.5, y - r * 0.4, x - r * 0.36, y - r * 0.3); ctx.stroke();
+  ctx.restore();
+  // BLOOD drooling off the bottom lip: stretching drips, each falling, swelling, snapping off and starting again
+  for (let k = 0; k < 4; k++) { const q = 0.3 + k * 0.17, [dx, dy] = bot(q), ph = (T * 0.45 + ih(k, 764)) % 1, L = r * (0.18 + ph * 0.75), w = r * 0.035;
+    ctx.fillStyle = C7.blood; ctx.strokeStyle = '#140c04'; ctx.lineWidth = Math.max(1, r * 0.012);
+    ctx.beginPath(); ctx.moveTo(dx - w, dy - 2); ctx.quadraticCurveTo(dx - w * 0.5, dy + L * 0.7, dx - w * 1.4, dy + L); ctx.arc(dx, dy + L, w * 1.4, Math.PI, 0, true); ctx.quadraticCurveTo(dx + w * 0.5, dy + L * 0.7, dx + w, dy - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (ph > 0.75) { ctx.beginPath(); ctx.arc(dx, dy + L + (ph - 0.75) * r * 2.4, w * 1.1, 0, Math.PI * 2); ctx.fill(); } }
+  ctx.restore();
 }
+// the LAUGHING SUN (the day sky's): a white-hot disc, a ring of sharp spiky rays turning slowly, cackling - squeezed-shut eyes, a big
+//  open mouth with teeth, a hooked nose, a drool of blood
+function c7Sun(x, y, r, T, a = 1) {
+  ctx.save(); ctx.globalAlpha = a; iGlow(x, y, r * 2, '#fff8c0', 0.5);
+  const INK = '#140c04'; ctx.lineJoin = 'round';
+  ctx.fillStyle = '#fff4a8'; ctx.strokeStyle = INK; ctx.lineWidth = r * 0.06; ctx.beginPath();
+  for (let i = 0; i < 28; i++) { const an = i / 28 * Math.PI * 2 + T * 0.15, R = i % 2 ? r * 1.05 : r * (1.55 + 0.15 * Math.sin(i * 3 + T * 3)); ctx.lineTo(x + Math.cos(an) * R, y + Math.sin(an) * R); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const lau = Math.sin(T * 14) * 0.5 + 0.5;   // (shaking with laughter)
+  ctx.lineWidth = r * 0.07; ctx.lineCap = 'round';
+  for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + k * r * 0.55, y - r * 0.28); ctx.quadraticCurveTo(x + k * r * 0.35, y - r * 0.5, x + k * r * 0.15, y - r * 0.3); ctx.stroke(); }   // ^ ^ eyes, squeezed shut
+  ctx.beginPath(); ctx.moveTo(x, y - r * 0.2); ctx.quadraticCurveTo(x + r * 0.22, y + r * 0.05, x - r * 0.02, y + r * 0.08); ctx.stroke();           // the nose
+  ctx.fillStyle = '#1a0406'; ctx.beginPath(); ctx.moveTo(x - r * 0.62, y + r * 0.16); ctx.quadraticCurveTo(x, y + r * (0.95 + lau * 0.08), x + r * 0.62, y + r * 0.16); ctx.quadraticCurveTo(x, y + r * 0.32, x - r * 0.62, y + r * 0.16); ctx.fill(); ctx.lineWidth = r * 0.05; ctx.stroke();
+  ctx.fillStyle = '#fffbea'; for (let i = 0; i < 7; i++) { const tx = x - r * 0.48 + i * r * 0.16; ctx.beginPath(); ctx.moveTo(tx - r * 0.06, y + r * 0.24); ctx.lineTo(tx + r * 0.06, y + r * 0.24); ctx.lineTo(tx, y + r * 0.38); ctx.fill(); }
+  ctx.fillStyle = C7.blood; ctx.beginPath(); ctx.ellipse(x + r * 0.2, y + r * 0.72 + (T * 30 % 20), r * 0.035, r * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+// a hanging STAR on a string (the night sky's decorations) - swaying
+function c7HangStar(x, len, r, T, seed) { const sw = Math.sin(T * 1.3 + seed) * 0.12, ex = x + Math.sin(sw) * len, ey = -OY + Math.cos(sw) * len;
+  ctx.strokeStyle = 'rgba(20,12,30,0.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, -OY); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.fillStyle = '#ffe35a'; ctx.strokeStyle = '#140c04'; ctx.lineWidth = 2.5; ctx.beginPath(); for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5 + sw, R = i % 2 ? r * 0.45 : r; ctx.lineTo(ex + Math.cos(an) * R, ey + r + Math.sin(an) * R); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+// a CURL cloud: a lumpy cloud with a spiral curling off one end, inked
+function c7Curl(x, y, r, col, ink, dir = 1) { ctx.fillStyle = col; ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2, r * 0.08);
+  ctx.beginPath(); for (let k = 0; k < 4; k++) ctx.arc(x + k * r * 0.7 * dir, y + Math.sin(k * 2) * r * 0.15, r * (0.5 + (k % 2) * 0.15), Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); for (let an = 0; an < 12; an += 0.2) { const rr = an * r * 0.045; ctx.lineTo(x + (3.2 * r * 0.7 + r * 0.55) * dir + Math.cos(an) * rr * dir, y - r * 0.1 + Math.sin(an) * rr); } ctx.stroke(); }
+// a floating EYEBALL - stitched, veined, its pupil following something
+function c7Eyeball(x, y, r, T, seed, a = 1) { ctx.save(); ctx.globalAlpha = a; const bob = Math.sin(T * 2 + seed) * r * 0.2;
+  ctx.fillStyle = '#f4ecd8'; ctx.strokeStyle = '#140c04'; ctx.lineWidth = Math.max(1.5, r * 0.1); ctx.beginPath(); ctx.arc(x, y + bob, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,20,30,0.7)'; ctx.lineWidth = Math.max(1, r * 0.05); for (let k = 0; k < 4; k++) { const an = k * 1.6 + seed; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * r, y + bob + Math.sin(an) * r); ctx.lineTo(x + Math.cos(an) * r * 0.55, y + bob + Math.sin(an + 0.3) * r * 0.55); ctx.stroke(); }
+  const px = Math.sin(T * 0.9 + seed) * r * 0.35; ctx.fillStyle = '#c0141c'; ctx.beginPath(); ctx.arc(x + px, y + bob, r * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x + px, y + bob, r * 0.1, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#140c04'; ctx.lineWidth = Math.max(1, r * 0.06); for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x - r * 0.9 + (k + 2) * r * 0.1, y + bob - r * 0.95 + Math.abs(k) * r * 0.04); ctx.lineTo(x - r * 0.75 + (k + 2) * r * 0.1, y + bob - r * 0.7); ctx.stroke(); }   // stitches across the top
+  ctx.restore(); }
+// a SPIRAL - the Soul Eater squiggle, in the corners of things
+function c7Spiral(x, y, r, col, T, w = 3) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); for (let an = 0; an < 14; an += 0.15) { const rr = an / 14 * r; ctx.lineTo(x + Math.cos(an + T) * rr, y + Math.sin(an + T) * rr); } ctx.stroke(); }
 // purple sky with lilac clouds
-function c7Night(T) { iGrad([[0, '#2a1a58'], [1, '#5a3a8a']]); ctx.fillStyle = 'rgba(190,160,230,0.55)'; for (let i = 0; i < 7; i++) { const x = ((ih(i, 701) * SW + T * 20) % (SW + 300)) - OX - 150, y = ih(i, 702) * H * 0.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + k * 34, y + Math.sin(k) * 8, 26 + (k % 2) * 8, 0, Math.PI * 2); ctx.fill(); } } }
+function c7Night(T) { iGrad([[0, '#1e1244'], [0.6, '#4a2a7a'], [1, '#7a4a8a']]);
+  for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,240,200,${0.4 + 0.4 * Math.sin(T * 3 + i)})`; ctx.fillRect(ih(i, 703) * SW - OX, ih(i, 704) * H * 0.7, 2, 2); }   // pinprick stars
+  for (let i = 0; i < 6; i++) { const x = ((ih(i, 701) * SW + T * 20) % (SW + 300)) - OX - 150, y = 40 + ih(i, 702) * H * 0.45; c7Curl(x, y, 26 + ih(i, 705) * 14, 'rgba(200,170,235,0.85)', 'rgba(30,16,60,0.9)', i % 2 ? 1 : -1); }   // CURL clouds
+  for (let i = 0; i < 5; i++) c7HangStar(-OX + (i + 0.5) * SW / 5 + ih(i, 706) * 60, 60 + ih(i, 707) * 120, 12 + ih(i, 708) * 8, T, i);   // stars dangling on strings
+}
 // a CROOKED HOUSE - tall, tilted, yellow windows
 function c7House(x, y, w, h, tilt, seed, wall = '#a8b4d8') {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.fillStyle = wall; ctx.strokeStyle = '#141020'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -h); ctx.lineTo(0, -h - w * 0.45); ctx.lineTo(w / 2, -h); ctx.lineTo(w / 2, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#2a2240'; ctx.beginPath(); ctx.moveTo(-w / 2 - 8, -h); ctx.lineTo(0, -h - w * 0.5); ctx.lineTo(w / 2 + 8, -h); ctx.lineTo(w / 2, -h + 12); ctx.lineTo(0, -h - w * 0.36); ctx.lineTo(-w / 2, -h + 12); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.fillStyle = wall; ctx.strokeStyle = '#141020'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+  const bulge = (ih(seed, 11) - 0.5) * w * 0.25;                                  // (the walls bow - nothing here is straight)
+  ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.quadraticCurveTo(-w / 2 - bulge, -h / 2, -w / 2 + w * 0.04, -h); ctx.lineTo(w / 2 - w * 0.04, -h); ctx.quadraticCurveTo(w / 2 + bulge, -h / 2, w / 2, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // the ROOF: a tall witch hat that bends over and CURLS at the tip
+  const cd = ih(seed, 12) > 0.5 ? 1 : -1, rh = w * (0.7 + ih(seed, 13) * 0.6);
+  ctx.fillStyle = '#2a2240'; ctx.beginPath(); ctx.moveTo(-w / 2 - 12, -h + 4); ctx.quadraticCurveTo(-w * 0.1, -h - rh * 0.5, cd * w * 0.18, -h - rh);
+  ctx.quadraticCurveTo(cd * w * 0.42, -h - rh * 1.08, cd * w * 0.36, -h - rh * 0.9); ctx.quadraticCurveTo(cd * w * 0.28, -h - rh * 0.8, cd * w * 0.2, -h - rh * 0.9);
+  ctx.quadraticCurveTo(w * 0.12, -h - rh * 0.45, w / 2 + 12, -h + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // WINDOWS: crooked (each one tipped its own way), some lit, some black with a pair of eyes peeking out
   const cols = Math.max(1, Math.floor(w / 46)), rows = Math.max(1, Math.floor(h / 70));
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (ih(r * 7 + c, seed) < 0.25) continue; const wx = -w / 2 + (c + 0.5) * w / cols - 12, wy = -h + 30 + r * 70; ctx.fillStyle = '#ffd94a'; ctx.fillRect(wx, wy, 24, 34); ctx.strokeRect(wx, wy, 24, 34); ctx.beginPath(); ctx.moveTo(wx + 12, wy); ctx.lineTo(wx + 12, wy + 34); ctx.moveTo(wx, wy + 17); ctx.lineTo(wx + 24, wy + 17); ctx.stroke(); }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const q = ih(r * 7 + c, seed); if (q < 0.2) continue;
+    const wx = -w / 2 + (c + 0.5) * w / cols, wy = -h + 46 + r * 70; ctx.save(); ctx.translate(wx, wy); ctx.rotate((ih(r * 7 + c, seed + 1) - 0.5) * 0.35);
+    const dark = q > 0.88; ctx.fillStyle = dark ? '#0c0814' : '#ffd94a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-12, 17); ctx.lineTo(-13, -10); ctx.quadraticCurveTo(0, -24, 13, -10); ctx.lineTo(12, 17); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (dark) { ctx.fillStyle = '#ff3030'; ctx.fillRect(-6, -2, 4, 4); ctx.fillRect(3, -2, 4, 4); } else { ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(0, 17); ctx.moveTo(-12, 3); ctx.lineTo(12, 3); ctx.stroke(); }
+    ctx.restore(); }
   ctx.restore();
 }
 // THE TOWN from a swooping camera: rows of crooked houses
@@ -81,10 +147,17 @@ function c7Wave(x0, y0, x1, y1, col, T, amp = 30, a = 1) { const n = 24, dx = x1
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 18; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.beginPath();
   for (let i = 0; i <= n; i++) { const t = i / n, z = (i % 2 ? 1 : -1) * amp * Math.sin(t * Math.PI) * (0.6 + 0.4 * Math.sin(T * 9 + i)); const px = x0 + dx * t + nx * z, py = y0 + dy * t + ny * z; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); }
 // THE BLACK ROOM inside the scythe: a checkered floor, red curtains, a single lamp
-function c7Room(T) { iFill('#100808'); const vy = H * 0.45;
-  for (let r = 0; r < 10; r++) for (let c = -8; c < 8; c++) { if ((r + c) % 2) continue; const z0 = r / 10, z1 = (r + 1) / 10, y0 = vy + (H + OY - vy) * z0 * z0, y1 = vy + (H + OY - vy) * z1 * z1, w0 = 40 + 1300 * z0 * z0, w1 = 40 + 1300 * z1 * z1;
-    ctx.fillStyle = '#8a0c12'; ctx.beginPath(); ctx.moveTo(W / 2 + c * w0 / 8, y0); ctx.lineTo(W / 2 + (c + 1) * w0 / 8, y0); ctx.lineTo(W / 2 + (c + 1) * w1 / 8, y1); ctx.lineTo(W / 2 + c * w1 / 8, y1); ctx.fill(); }
-  for (const side of [-1, 1]) { ctx.fillStyle = '#5a0408'; ctx.beginPath(); ctx.moveTo(W / 2 + side * W * 0.62, -OY); ctx.lineTo(W / 2 + side * (W * 0.5 + OX), -OY); ctx.lineTo(W / 2 + side * (W * 0.5 + OX), H + OY); ctx.quadraticCurveTo(W / 2 + side * W * 0.5, H * 0.5, W / 2 + side * W * 0.62, -OY); ctx.fill(); }
+function c7Room(T) { iFill('#0a0404'); const vy = H * 0.45;
+  // the ZIGZAG floor: black and cream chevron stripes running off to the back of the room
+  for (let r = 0; r < 14; r++) { const z0 = r / 14, z1 = (r + 1) / 14, y0 = vy + (H + OY - vy) * z0 * z0, y1 = vy + (H + OY - vy) * z1 * z1, w0 = 60 + 1700 * z0 * z0, w1 = 60 + 1700 * z1 * z1;
+    ctx.fillStyle = r % 2 ? '#141010' : '#e8dcc0'; ctx.beginPath(); const n = 9;
+    for (let i = 0; i <= n * 2; i++) { const q = i / (n * 2), xx = W / 2 + (q - 0.5) * w0, zz = i % 2 ? (y1 - y0) * 0.5 : 0; ctx.lineTo(xx, y0 + zz); }
+    for (let i = n * 2; i >= 0; i--) { const q = i / (n * 2), xx = W / 2 + (q - 0.5) * w1, zz = i % 2 ? (y1 - y0) * 0.5 : 0; ctx.lineTo(xx, y1 + zz); }
+    ctx.closePath(); ctx.fill(); }
+  // the CURTAINS: heavy red velvet all the way round, in deep folds
+  for (let i = 0; i < 22; i++) { const x = -OX + i * SW / 21, f = i % 2; ctx.fillStyle = f ? '#5a0408' : '#a0141c'; ctx.beginPath(); ctx.moveTo(x - SW / 42, -OY);
+    ctx.quadraticCurveTo(x + Math.sin(T * 0.8 + i) * 6, vy * 0.5, x - SW / 42 + Math.sin(T * 0.6 + i) * 4, vy + 4); ctx.lineTo(x + SW / 42 + Math.sin(T * 0.6 + i + 1) * 4, vy + 4); ctx.quadraticCurveTo(x + Math.sin(T * 0.8 + i + 1) * 6, vy * 0.5, x + SW / 42, -OY); ctx.fill(); }
+  const g = ctx.createLinearGradient(0, vy - 60, 0, vy + 4); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = g; ctx.fillRect(-OX, vy - 60, SW, 64);
   iGlow(W / 2, H * 0.15, 260, '#ffb070', 0.25); }
 // a DOODLE SKULL (the academy's emblem)
 function c7Skull(x, y, r, col = '#fff', ink = '#111') { ctx.save(); ctx.fillStyle = col; ctx.strokeStyle = ink; ctx.lineWidth = r * 0.06; ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 0.85, Math.PI * 2.15); ctx.lineTo(x + r * 0.6, y + r * 0.95); ctx.lineTo(x - r * 0.6, y + r * 0.95); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -92,10 +165,15 @@ function c7Skull(x, y, r, col = '#fff', ink = '#111') { ctx.save(); ctx.fillStyl
   for (let i = -2; i <= 2; i++) ctx.fillRect(x + i * r * 0.2 - r * 0.03, y + r * 0.7, r * 0.06, r * 0.25); ctx.restore(); }
 // dark sepia PIPES (the underground)
 function c7Pipes(T, pan = 0) { iGrad([[0, '#3a3024'], [1, '#14100a']]); for (let i = 0; i < 9; i++) { const x = -OX + ((i * 180 + pan) % (SW + 180)) - 90, w = 50 + (i % 3) * 20; const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#1a160e'); g.addColorStop(0.5, '#6a5a40'); g.addColorStop(1, '#1a160e'); ctx.fillStyle = g; ctx.fillRect(x - w / 2, -OY, w, SH); ctx.fillStyle = '#2a2216'; for (let k = 0; k < 4; k++) ctx.fillRect(x - w / 2 - 6, ((k * 220 + i * 70) % SH) - OY, w + 12, 18); }
-  ctx.fillStyle = 'rgba(20,16,10,0.6)'; ctx.fillRect(-OX, H * 0.82, SW, H); }
+  ctx.fillStyle = 'rgba(20,16,10,0.6)'; ctx.fillRect(-OX, H * 0.82, SW, H);
+  ctx.fillStyle = '#0a0806'; for (let i = 0; i < 26; i++) { const x = -OX + i * SW / 25 + ih(i, 791) * 30, L = 30 + ih(i, 792) * 120 + Math.sin(T * 0.7 + i) * 12, w = 6 + ih(i, 793) * 10;   // INK dripping down from the top
+    ctx.beginPath(); ctx.moveTo(x - w, -OY); ctx.lineTo(x - w * 0.5, -OY + L); ctx.arc(x, -OY + L, w * 0.5, Math.PI, 0, true); ctx.lineTo(x + w, -OY); ctx.fill(); }
+  for (let i = 0; i < 4; i++) { const x = -OX + ((i * 330 + 170 + pan * 0.6) % SW), y = H * (0.3 + (i % 2) * 0.25), open = Math.max(0, Math.sin(T * 1.3 + i * 2));   // EYES opening in the dark between the pipes
+    if (open > 0.1) { ctx.fillStyle = '#ffe35a'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + k * 14, y, 8, 8 * open, 0, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#000'; for (const k of [-1, 1]) ctx.fillRect(x + k * 14 - 1.5, y - 6 * open, 3, 12 * open); } }
+  for (let i = 0; i < 3; i++) c7Spiral(-OX + ((i * 520 + 260 + pan) % SW), H * 0.9, 22, 'rgba(200,170,120,0.4)', T * (i % 2 ? 1 : -1), 3); }
 // the ACADEMY on its rock, under a cartoon sky
 function c7Academy(T, k = 1, o = {}) {
-  iGrad([[0, '#2a6ad8'], [1, '#9ac8f0']]); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a2a4a'; ctx.lineWidth = 3;
+  iGrad([[0, '#2a6ad8'], [1, '#9ac8f0']]); c7Sun(W * 0.16, H * 0.2, 62, T); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a2a4a'; ctx.lineWidth = 3;
   for (let i = 0; i < 6; i++) { const x = ((ih(i, 731) * SW + T * 30) % (SW + 300)) - OX - 150, y = 50 + ih(i, 732) * 150; ctx.beginPath(); for (let j = 0; j < 4; j++) ctx.arc(x + j * 40, y + Math.sin(j * 2) * 10, 30, Math.PI, 0); ctx.fill(); ctx.stroke(); }
   const INK = '#1a1208', cx = W * 0.5, by = H * 0.58;
   // the TOWN far below, crooked roofs round the foot of the rock
@@ -132,12 +210,22 @@ function c7Academy(T, k = 1, o = {}) {
 }
 // a cathedral HALL of pillars (blue, with a pink fire at the end)
 function c7Hall(T, fire = 1) { iGrad([[0, '#0a2a4a'], [1, '#1a6aa8']]); for (let i = 0; i < 8; i++) { const z = i / 8, x = W / 2 + (i % 2 ? 1 : -1) * (80 + 520 * (1 - z)); ctx.fillStyle = `rgba(150,220,255,${0.35 + 0.4 * (1 - z)})`; ctx.fillRect(x - 30 * (1 - z) - 8, -OY, 60 * (1 - z) + 16, SH); ctx.beginPath(); ctx.arc(x, H * 0.1, 60 * (1 - z) + 16, Math.PI, 0); ctx.fill(); }
-  ctx.fillStyle = '#082038'; ctx.fillRect(-OX, H * 0.8, SW, H); if (fire > 0) { iGlow(W / 2, H * 0.6, 140, '#ff3a9a', fire); c6Fire(W / 2, H * 0.62, 70, T, fire * 0.8, 74); } }
+  for (let i = 0; i < 8; i++) { const z = i / 8, x = W / 2 + (i % 2 ? 1 : -1) * (80 + 520 * (1 - z)), y = H * 0.42 - z * 40, s2 = 1 - z * 0.7;   // CANDLES on every pillar, guttering
+    ctx.fillStyle = '#f4ecd8'; ctx.strokeStyle = '#0a1420'; ctx.lineWidth = 2; ctx.fillRect(x - 6 * s2, y - 30 * s2, 12 * s2, 30 * s2); ctx.strokeRect(x - 6 * s2, y - 30 * s2, 12 * s2, 30 * s2);
+    iGlow(x, y - 40 * s2, 26 * s2, '#ffb040', 0.8); ctx.fillStyle = '#ffd060'; ctx.beginPath(); ctx.ellipse(x, y - 40 * s2, 4 * s2, 10 * s2 * (1 + 0.2 * Math.sin(T * 11 + i)), 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#082038'; ctx.fillRect(-OX, H * 0.8, SW, H);
+  ctx.save(); ctx.beginPath(); ctx.rect(-OX, H * 0.8, SW, H); ctx.clip(); for (let r = 0; r < 6; r++) for (let c = -10; c < 10; c++) { if ((r + c) & 1) continue; const y0 = H * 0.8 + r * r * 6, y1 = H * 0.8 + (r + 1) * (r + 1) * 6; ctx.fillStyle = 'rgba(150,220,255,0.18)'; ctx.beginPath(); ctx.moveTo(W / 2 + c * (20 + r * 30), y0); ctx.lineTo(W / 2 + (c + 1) * (20 + r * 30), y0); ctx.lineTo(W / 2 + (c + 1) * (20 + (r + 1) * 30), y1); ctx.lineTo(W / 2 + c * (20 + (r + 1) * 30), y1); ctx.fill(); } ctx.restore();   // a checkered floor
+  if (fire > 0) { iGlow(W / 2, H * 0.6, 140, '#ff3a9a', fire); c6Fire(W / 2, H * 0.62, 70, T, fire * 0.8, 74); } }
 // the TWISTED ROOM: crimson, slanted beams
 function c7Twist(T, rot = 0) { iGrad([[0, '#5a0a1a'], [1, '#c84a6a']]); ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(rot); for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? 'rgba(40,0,10,0.55)' : 'rgba(255,160,190,0.25)'; ctx.save(); ctx.rotate(i * 0.52 + T * 0.1); ctx.fillRect(-60, -900, 120 + (i % 3) * 40, 1800); ctx.restore(); }
-  ctx.restore(); ctx.strokeStyle = 'rgba(20,0,6,0.7)'; ctx.lineWidth = 3; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.moveTo(ih(i, 741) * W, -OY); ctx.lineTo(ih(i, 742) * W, H + OY); ctx.stroke(); } }
+  ctx.restore(); ctx.strokeStyle = 'rgba(20,0,6,0.7)'; ctx.lineWidth = 3; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.moveTo(ih(i, 741) * W, -OY); ctx.lineTo(ih(i, 742) * W, H + OY); ctx.stroke(); }
+  // a SKEWED CHECKERBOARD floor, tilting away
+  ctx.save(); ctx.translate(W / 2, H * 0.9); ctx.transform(1, 0, -0.6 + Math.sin(T * 0.4) * 0.15, 0.35, 0, 0); for (let r = -2; r < 6; r++) for (let c = -12; c < 12; c++) { if ((r + c) & 1) continue; ctx.fillStyle = 'rgba(20,0,8,0.75)'; ctx.fillRect(c * 70, r * 70, 70, 70); } ctx.restore();
+  for (let i = 0; i < 6; i++) c7Spiral(ih(i, 743) * W, ih(i, 744) * H * 0.7, 30 + ih(i, 745) * 40, 'rgba(255,200,220,0.5)', T * (i % 2 ? 1 : -1), 3);   // SPIRALS turning
+  for (let i = 0; i < 5; i++) c7Eyeball(W * (0.1 + i * 0.2) + Math.sin(T + i) * 20, H * (0.15 + (i % 2) * 0.12), 18 + (i % 3) * 6, T, i * 3, 0.9);   // EYES watching
+}
 // a big blue cartoon SKY with spiral clouds
-function c7Sky(T) { iGrad([[0, '#2a7ae8'], [1, '#bde0ff']]); ctx.strokeStyle = '#1a3a7a'; ctx.lineWidth = 4; for (let i = 0; i < 8; i++) { const x = ((ih(i, 751) * SW + T * 60) % (SW + 300)) - OX - 150, y = ih(i, 752) * H, r = 50 + ih(i, 753) * 50;
+function c7Sky(T) { iGrad([[0, '#2a7ae8'], [1, '#bde0ff']]); c7Sun(W * 0.84, H * 0.2, 70, T); ctx.strokeStyle = '#1a3a7a'; ctx.lineWidth = 4; for (let i = 0; i < 8; i++) { const x = ((ih(i, 751) * SW + T * 60) % (SW + 300)) - OX - 150, y = ih(i, 752) * H, r = 50 + ih(i, 753) * 50;
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); for (let j = 0; j < 5; j++) ctx.arc(x + j * r * 0.6, y + Math.sin(j * 1.7) * r * 0.25, r * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); for (let a = 0; a < 9; a += 0.25) ctx.lineTo(x + r * 1.2 + Math.cos(a) * a * 3, y + Math.sin(a) * a * 3); ctx.stroke(); } }
 // THE RED EYES (the madness behind the director's credit): Colbalias's eyes, huge, in a red-black tunnel
 function c7EyesBG(T, a = 1) { iFill('#120406'); ctx.save(); ctx.globalAlpha = a; for (let i = 0; i < 30; i++) { const an = i / 30 * Math.PI * 2 + T * 0.2; ctx.strokeStyle = i % 2 ? '#3a0810' : '#5a0a14'; ctx.lineWidth = 30; ctx.beginPath(); ctx.moveTo(W / 2, H / 2); ctx.lineTo(W / 2 + Math.cos(an) * 1200, H / 2 + Math.sin(an) * 1200); ctx.stroke(); }
@@ -148,6 +236,36 @@ function c7EyesBG(T, a = 1) { iFill('#120406'); ctx.save(); ctx.globalAlpha = a;
 function c7Swirl(x, y, T, col = '#e8f4ff', a = 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; for (let i = 0; i < 6; i++) { ctx.strokeStyle = col; ctx.lineWidth = 26 - i * 3; ctx.shadowColor = col; ctx.shadowBlur = 30; ctx.beginPath(); for (let t = 0; t < 1; t += 0.02) { const an = t * 7 + T * 6 + i, r = 40 + t * 520; ctx.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r * 0.55); } ctx.stroke(); }
   ctx.restore(); iMotes(40, '#ffffff', 0.8 * a, T, 760, 0, -60, 4); }
 const c7Cred = (lines, x, y, a = 1) => c6Credits(lines, x, y, a);
+// THE INK PASS, over every shot: paper grain + halftone dots (multiplied in), and a ragged hand-inked FRAME round the edge that
+//  BOILS - three slightly different drawings of it swapped 8 times a second, like a line redrawn on every frame of cel animation.
+//  (all pre-rendered once into offscreen canvases: per frame it's two drawImages)
+let C7INK = null;
+function c7InkBuild() {
+  const mk = () => { const c = document.createElement('canvas'); c.width = Math.ceil(SW); c.height = Math.ceil(SH); return c; };
+  const paper = mk(), p = paper.getContext('2d');
+  p.fillStyle = '#ffffff'; p.fillRect(0, 0, paper.width, paper.height);
+  for (let i = 0; i < 9000; i++) { const v = 200 + Math.floor(ih(i, 771) * 55); p.fillStyle = `rgb(${v},${v - 6},${v - 16})`; p.fillRect(ih(i, 772) * paper.width, ih(i, 773) * paper.height, 1 + ih(i, 774) * 2, 1 + ih(i, 775) * 2); }   // grain
+  p.fillStyle = 'rgba(120,90,60,0.18)'; for (let y = 0; y < paper.height; y += 7) for (let x = (y / 7) % 2 ? 3.5 : 0; x < paper.width; x += 7) { const d = Math.hypot(x / paper.width - 0.5, y / paper.height - 0.5); p.beginPath(); p.arc(x, y, 0.4 + d * 2.2, 0, Math.PI * 2); p.fill(); }   // halftone, heavier at the edges
+  const frames = [0, 1, 2].map(n => { const c = mk(), q = c.getContext('2d'), w = c.width, h = c.height, m = 26;
+    q.fillStyle = '#0a0606'; q.beginPath(); q.rect(0, 0, w, h);
+    const edge = (x0, y0, x1, y1, inx, iny) => { const L = Math.hypot(x1 - x0, y1 - y0), k = Math.ceil(L / 22); for (let i = 0; i <= k; i++) { const t = i / k, j = m * (0.35 + 0.65 * ih(i * 3 + n * 101 + x0 + y0, 776)) + (ih(i + n * 57, 777) > 0.93 ? m * 1.4 : 0); q.lineTo(lerp(x0, x1, t) + inx * j, lerp(y0, y1, t) + iny * j); } };
+    q.moveTo(0, 0); edge(0, 0, w, 0, 0, 1); edge(w, 0, w, h, -1, 0); edge(w, h, 0, h, 0, -1); edge(0, h, 0, 0, 1, 0); q.closePath(); q.fill('evenodd');
+    for (let i = 0; i < 16; i++) { const side = i % 4, t = ih(i + n * 31, 778), x = side === 0 ? t * w : side === 1 ? w - m * 1.1 : side === 2 ? t * w : m * 1.1, y = side === 0 ? m * 1.1 : side === 1 ? t * h : side === 2 ? h - m * 1.1 : t * h;   // INK SPLATS off the frame
+      q.beginPath(); q.arc(x, y, 3 + ih(i, 779) * 7, 0, Math.PI * 2); q.fill(); for (let d = 0; d < 3; d++) { q.beginPath(); q.arc(x + (ih(i * 3 + d, 780) - 0.5) * 50, y + (ih(i * 3 + d, 781) - 0.5) * 50, 1.5 + ih(i + d, 782) * 3, 0, Math.PI * 2); q.fill(); } }
+    return c; });
+  // CUT each boil frame into its four EDGE STRIPS (+ the paper's halftone/grain under the ink there) - only the border is ever drawn,
+  //  never a full-screen sheet (a full-screen image pass costs ~6ms a frame here; the strips are a fraction of the pixels)
+  const E = 84, w = paper.width, h = paper.height, strip = (fr, sx, sy, sw, sh) => { const c = document.createElement('canvas'); c.width = sw; c.height = sh; const q = c.getContext('2d');
+    q.globalAlpha = 0.5; q.drawImage(paper, sx, sy, sw, sh, 0, 0, sw, sh); q.globalAlpha = 1; q.globalCompositeOperation = 'destination-in';   // (the grain fades out toward the middle)
+    const g = sy === 0 ? q.createLinearGradient(0, 0, 0, sh) : sy > 0 && sw === w ? q.createLinearGradient(0, sh, 0, 0) : sx === 0 ? q.createLinearGradient(0, 0, sw, 0) : q.createLinearGradient(sw, 0, 0, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, sw, sh);
+    q.globalCompositeOperation = 'source-over'; q.drawImage(fr, sx, sy, sw, sh, 0, 0, sw, sh); return c; };
+  // (paper isn't white-transparent: turn it into dark grain on clear, so it can sit over the picture with plain blending)
+  const pd = paper.getContext('2d'), img = pd.getImageData(0, 0, w, h), d = img.data; for (let i = 0; i < d.length; i += 4) { const v = d[i]; d[i + 3] = Math.max(0, 255 - v) * 2.2; d[i] = 60; d[i + 1] = 40; d[i + 2] = 20; } pd.putImageData(img, 0, 0);
+  C7INK = { E, w, h, sets: frames.map(fr => [strip(fr, 0, 0, w, E), strip(fr, 0, h - E, w, E), strip(fr, 0, E, E, h - 2 * E), strip(fr, w - E, E, E, h - 2 * E)]) };
+}
+function c7Ink(T) { if (!C7INK) c7InkBuild(); const { E, sets } = C7INK, [tp, bt, lf, rt] = sets[Math.floor(T * 8) % 3], kx = SW / C7INK.w, ky = SH / C7INK.h;
+  ctx.drawImage(tp, -OX, -OY, SW, E * ky); ctx.drawImage(bt, -OX, -OY + SH - E * ky, SW, E * ky); ctx.drawImage(lf, -OX, -OY + E * ky, E * kx, SH - 2 * E * ky); ctx.drawImage(rt, -OX + SW - E * kx, -OY + E * ky, E * kx, SH - 2 * E * ky); }
 // the SCYTHE on its own, big (close-ups) - its normal colours. o.ghost: Colbalias's face, faintly reflected in the steel
 function c7Blade(x, y, ang, L, T, o = {}) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.lineCap = 'round';
@@ -522,4 +640,4 @@ const I7_SCENES = [
     c7Blade(W * 0.42, H * 0.2, 0.35, 340, T, { ghost: 0.8 }); iLogo(W * 0.5, H * 0.72, 1, 1, 0.5); iFlash('#000', iseg(t, 0.8, 1.15)); }],
 ];
 const I7_SHAKE = [[25.2, 0.2, 8], [63.0, 1.6, 5], [82.2, 0.35, 16], [0.58, 0.2, 10], [1.17, 0.2, 10], [1.5, 0.9, 6], [13.7, 0.4, 14], [20.9, 0.5, 10], [33.0, 0.5, 6], [54.2, 1.2, 8], [80.15, 0.3, 10], [82.08, 0.4, 14], [85.1, 0.4, 16]];
-INTROS.push({ id: 'resonance', src: I7.src, len: I7.len, scenes: I7_SCENES, shake: I7_SHAKE });
+INTROS.push({ id: 'resonance', src: I7.src, len: I7.len, scenes: I7_SCENES.map(([a, b, f]) => [a, b, (t, u, T) => { f(t, u, T); c7Ink(T); }]), shake: I7_SHAKE });   // (every shot gets the ink pass)

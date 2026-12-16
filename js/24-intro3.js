@@ -27,7 +27,8 @@ function b3Bird(x, y, s, flap, face = 1, a = 1, glow = 1) {
   const k = Math.cos(flap * Math.PI), kt = Math.cos(Math.min(1, Math.max(0, flap * 1.15 - 0.075)) * Math.PI);   // (the tip swings a touch further than the arm: the wing bends)
   for (const [dx, sc, al] of [[5, 0.8, 0.65], [-2, 1, 1]]) {
     const ky = k * sc, ty = kt * sc;
-    ctx.save(); ctx.globalAlpha = a * al; ctx.translate(dx, -4); ctx.fillStyle = g; ctx.strokeStyle = '#0a3a8a'; ctx.lineWidth = 1.5;
+    ctx.save(); ctx.globalAlpha = a * al; ctx.translate(dx + 4, -4); ctx.scale(-1, 1); ctx.fillStyle = g; ctx.strokeStyle = '#0a3a8a';   // (mirrored: the leading edge faces the HEAD, the tip sweeps BACK toward the tail)
+    ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(-12, 0);                                           // the leading edge: shoulder > wrist > tip
     ctx.quadraticCurveTo(-8, -20 * ky, -2, -34 * ky);                               //  (the arm)
     ctx.quadraticCurveTo(4, -50 * ty, 16, -66 * ty);                                //  (the hand, lagging)
@@ -216,6 +217,11 @@ function b3Fireball(t, t0, t1, x0, y0, x1, y1) {
   iStreakTrail(x, y, x - (x1 - x0) * 0.25, y - (y1 - y0) * 0.25, '#ff8a1a', 0.9, 36);
   iGlow(x, y, 80, '#ff6a1a', 1); iGlow(x, y, 36, '#fff0a0', 1);
 }
+// the RIVALS split screen: two mid-air lunges at each other across the line
+const I3P_RIVALS = {
+  rivalL: pose({ lean: 0.3, bob: 0, armA: [1.75, -0.05], armB: [-1.35, -0.7], legA: [-0.25, 0.55], legB: [-0.85, 0.25] }),   // Lance: a FLYING PUNCH - the lead fist straight out, the other flung back, legs streaming behind
+  rivalC: pose({ lean: -0.25, bob: 0, armA: [2.5, -0.4], armB: [-0.8, -0.9], legA: [1.65, 0.05], legB: [-0.35, 1.3] }),   // Colby: a FLYING KICK - the lead leg shot straight out, the other tucked, arms thrown up and back
+};
 const b3Red = { glow: '#ff3a1a', blur: 30, tf: true };     // Lance with the red fox chakra round him
 
 // ---------------- THE SHOTS (seconds are the SONG's) ----------------
@@ -291,12 +297,15 @@ const I3_SCENES = [
     iGrad([[0, '#4a0a0a'], [1, '#c83a2a']]);
     ctx.save(); ctx.beginPath(); ctx.moveTo(W * 0.62, -OY); ctx.lineTo(W + OX, -OY); ctx.lineTo(W + OX, H + OY); ctx.lineTo(W * 0.42, H + OY); ctx.clip();
     iGrad([[0, '#0a1430'], [1, '#2a4a8a']]); iMotes(30, '#9fd0ff', 0.6, T, 123, -40, -120, 3);
-    iCloseUp('COLBY', 4.4, -1, { ...I3P.look, armA: [0.4, -0.4] }, W * 0.76, H * 0.36 + Math.sin(T) * 8, { noScythe: true, glow: '#3a6aff', blur: 30 });
+    { const d = iEase.io(u) * 40, cx = W * 0.78 - d, cy = H * 0.84 + Math.sin(T * 1.3) * 10;   // COLBY: diving in from the right, knee up, his fist drawn back - drifting at the line
+      iAura(cx, cy, 4, '#3a6aff', T, 0.7);
+      iFig('COLBY', cx, cy, 4, -1, I3P_RIVALS.rivalC, { noScythe: true, glow: '#3a6aff', blur: 30, rot: -0.1 + Math.sin(T * 1.3) * 0.04 }); }
     ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.moveTo(-OX, -OY); ctx.lineTo(W * 0.62, -OY); ctx.lineTo(W * 0.42, H + OY); ctx.lineTo(-OX, H + OY); ctx.clip();
     iMotes(30, '#ffb07a', 0.6, T, 124, 40, -120, 3);
-    const p = { ...IP.hurt, lean: -0.9 }; iAura(W * 0.24, H * 1.05, 4.2, '#ff3a1a', T, 0.7);
-    iFig('LANCE', W * 0.24, H * 1.05 + Math.sin(T) * 8, 4.2, 1, p, b3Red);
+    { const d = iEase.io(u) * 40, lx = W * 0.2 + d, ly = H * 0.88 + Math.sin(T) * 10;   // LANCE: lunging in from the left, reaching, the other fist cocked - the fox chakra streaming off him
+      iAura(lx, ly, 4, '#ff3a1a', T, 0.8);
+      iFig('LANCE', lx, ly, 4, 1, iMovePose('LANCE', 'dashAttack', 'strike'), { ...b3Red, rot: 0.12 + Math.sin(T) * 0.04 }); }
     ctx.restore();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(W * 0.62, -OY); ctx.lineTo(W * 0.42, H + OY); ctx.stroke();
     const k = iseg(t, 3.0, 3.6); for (let i = 0; i < 8 * k; i++) b3Bird(W * 0.9 - i * 90 * k, H * (0.2 + (i % 4) * 0.2), 0.8 + i * 0.1, b3Flap(T + i, 12), -1, 1);   // (the birds come)

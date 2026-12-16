@@ -3,9 +3,10 @@
 //   - THE WALLET: one pocket of DOODLE BUCKS for the whole game, kept on this computer. You start with NOTHING.
 //     Earn it in ARCADE: 500 for winning the tournament on EASY, doubling every difficulty up
 //     (NORMAL 1,000 - HARD 2,000 - MASTER 4,000 - IMPOSSIBLE 8,000) - and DOUBLED AGAIN if you beat the bonus boss.
+//     DOODLE HOLD'EM (MINIGAMES): clear the poker table = 100,000.
 //   - DOODLE BLACKJACK (MINIGAMES): bet your bucks against a dealer from the cast to win more.
 //     Blackjack pays 3:2, the dealer stands on all 17s, you can DOUBLE DOWN on your first two cards.
-//   - THE SHOP (home menu): spend them. The shelves are empty for now - SHOP_ITEMS is where new stuff goes.
+//   - THE SHOP (home menu): spend them. 8 SECTIONS (SHOP_CATS) - SKINS, VIDEOS, and room for more - each its own shelf.
 // =====================================================================
 const WALLET_KEY = 'db-wallet';
 const ARCADE_PAY = { base: 500, perDiff: 2, boss: 2 };
@@ -190,8 +191,15 @@ MINIGAMES.push({ id: 'blackjack', name: 'DOODLE BLACKJACK', desc: 'Bet your Dood
   open(dev) { openBlackjack(dev); } });
 
 // ---------------- THE SHOP ----------------
-// SHOP_ITEMS: { id, name, price, desc, color, draw(x, y, size) } - buy once, owned forever (see shopOwns). Empty for now.
-const SHOP_ITEMS = [];
+// THE SHOP is 8 SECTIONS (SHOP_CATS); each opens its own shelf of up to 8 things to buy.
+// An item: { id, name, price, desc, color, draw(x, y, size), video?: an intro-style def it plays once you own it }.
+// Buy once, owned forever (see shopOwns). Sections with no name yet show as COMING SOON.
+const SHOP_CATS = [
+  { id: 'skins', name: 'SKINS', color: '#ff8ad8', desc: 'NEW LOOKS FOR THE CAST', items: [] },
+  { id: 'videos', name: 'VIDEOS', color: '#6ab8ff', desc: 'ANIMATED SHORTS FROM THE DOODLE BROTHERS UNIVERSE', items: [] },
+  null, null, null, null, null, null,
+];
+const shopCat = id => SHOP_CATS.find(c => c && c.id === id);
 const SHOP_OWNED_KEY = 'db-shop-owned';
 let shopOwned = (() => { try { const v = JSON.parse(localStorage.getItem(SHOP_OWNED_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })();
 const shopOwns = id => shopOwned.includes(id);
@@ -201,42 +209,78 @@ function shopBuy(it) {
   shopOwned.push(it.id); try { localStorage.setItem(SHOP_OWNED_KEY, JSON.stringify(shopOwned)); } catch (e) {}
   if (it.onBuy) it.onBuy(); return 'bought';
 }
+// PLAY a video you own - through the intro player, and back to its shelf when it ends (or you skip it)
+function shopPlay(it) {
+  const back = shop ? { cat: shop.cat, sel: shop.sel, dev: shop.dev } : null;
+  shop = null; scene = 'home';
+  startIntro('shop', { ...it.video, onEnd: () => { openShop(back && back.dev); if (back) { shop.cat = back.cat; shop.sel = back.sel; } } });
+}
 const SHOP_GRID = { cols: 4, rows: 2, x0: 130, y0: 190, w: 240, h: 200, gap: 20 };
 const shopRect = k => ({ x: SHOP_GRID.x0 + (k % SHOP_GRID.cols) * (SHOP_GRID.w + SHOP_GRID.gap), y: SHOP_GRID.y0 + Math.floor(k / SHOP_GRID.cols) * (SHOP_GRID.h + SHOP_GRID.gap), w: SHOP_GRID.w, h: SHOP_GRID.h });
 let shop = null;
-function openShop(dev) { shop = { sel: 0, t: 0, msg: null, flash: 0, dev: dev || 'keyboard' }; scene = 'shop'; }
+function openShop(dev) { shop = { cat: null, sel: 0, catSel: 0, t: 0, msg: null, flash: 0, dev: dev || 'keyboard' }; scene = 'shop'; }
 function shopUpdate(dt) {
   const S = shop; if (!S) { scene = 'home'; return; } S.t += dt; S.flash = Math.max(0, S.flash - dt);
   if (S.msg) { S.msg.t -= dt; if (S.msg.t <= 0) S.msg = null; }
   const devs = menuDevices(dt), tap = k => devs.find(d => d.tap[k]), n = SHOP_GRID.cols * SHOP_GRID.rows;
-  const buy = k => { const it = SHOP_ITEMS[k]; if (!it) return; const r = shopBuy(it);
-    S.msg = { text: r === 'bought' ? 'BOUGHT ' + it.name + '!' : r === 'owned' ? 'YOU ALREADY OWN THAT' : 'NOT ENOUGH BUCKS', t: 2, good: r === 'bought' }; if (r === 'bought') S.flash = 1; menuSfx(r === 'bought' ? 'go' : 'back'); };
-  if (tap('left')) { S.sel = (S.sel + n - 1) % n; menuSfx('move'); }
-  if (tap('right')) { S.sel = (S.sel + 1) % n; menuSfx('move'); }
-  if (tap('up') || tap('down')) { S.sel = (S.sel + SHOP_GRID.cols) % n; menuSfx('move'); }
-  for (let k = 0; k < n; k++) if ((mouse.moved || mouse.click) && inRect(mouse, shopRect(k))) { if (S.sel !== k && mouse.moved) menuSfx('move'); S.sel = k; if (mouse.click) buy(k); }
-  if (tap('ok') || tap('start')) buy(S.sel);
-  if (tap('back') || tap('esc') || mouse.right) { shop = null; goHome(); }
+  const C = S.cat && shopCat(S.cat);
+  const pick = k => {
+    if (!C) {                                                                    // the SECTIONS: open one
+      const c = SHOP_CATS[k]; if (!c) { S.msg = { text: 'COMING SOON', t: 1.4 }; menuSfx('back'); return; }
+      S.catSel = k; S.cat = c.id; S.sel = 0; S.msg = null; menuSfx('go'); return;
+    }
+    const it = C.items[k]; if (!it) return;
+    if (it.video && shopOwns(it.id)) { menuSfx('go'); shopPlay(it); return; }     // (owned video: WATCH it)
+    const r = shopBuy(it);
+    S.msg = { text: r === 'bought' ? 'BOUGHT ' + it.name + '!' + (it.video ? '  -  OK TO WATCH' : '') : r === 'owned' ? 'YOU ALREADY OWN THAT' : 'NOT ENOUGH BUCKS', t: 2, good: r === 'bought' }; if (r === 'bought') S.flash = 1; menuSfx(r === 'bought' ? 'go' : 'back'); };
+  const key = C ? 'sel' : 'catSel';
+  if (tap('left')) { S[key] = (S[key] + n - 1) % n; menuSfx('move'); }
+  if (tap('right')) { S[key] = (S[key] + 1) % n; menuSfx('move'); }
+  if (tap('up') || tap('down')) { S[key] = (S[key] + SHOP_GRID.cols) % n; menuSfx('move'); }
+  for (let k = 0; k < n; k++) if ((mouse.moved || mouse.click) && inRect(mouse, shopRect(k))) { if (S[key] !== k && mouse.moved) menuSfx('move'); S[key] = k; if (mouse.click) pick(k); }
+  if (shop === S && (tap('ok') || tap('start'))) pick(S[key]);
+  if (shop === S && (tap('back') || tap('esc') || mouse.right)) { if (C) { S.cat = null; S.msg = null; menuSfx('back'); } else { shop = null; goHome(); } }
   mouse.click = mouse.right = mouse.moved = false;
+}
+function shopTile(r, on, dashed) {
+  ctx.fillStyle = on ? 'rgba(255,210,63,0.18)' : 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
+  ctx.strokeStyle = on ? '#ffd23f' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = on ? 3 : 1.5; if (dashed) ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
+}
+function shopSoon(r) { chText('?', r.x + r.w / 2, r.y + 108, 70, 'rgba(255,255,255,0.18)', 'center', false); chText('COMING SOON', r.x + r.w / 2, r.y + r.h - 22, 18, 'rgba(255,255,255,0.4)', 'center'); }
+// the little ICONS on the section tiles
+function shopCatIcon(id, x, y, col) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 6; ctx.lineJoin = ctx.lineCap = 'round';
+  if (id === 'skins') { ctx.beginPath(); ctx.moveTo(-40, -30); ctx.lineTo(-18, -44); ctx.quadraticCurveTo(0, -30, 18, -44); ctx.lineTo(40, -30); ctx.lineTo(30, -8); ctx.lineTo(22, -12); ctx.lineTo(22, 40); ctx.lineTo(-22, 40); ctx.lineTo(-22, -12); ctx.lineTo(-30, -8); ctx.closePath(); ctx.stroke(); }   // a shirt
+  else if (id === 'videos') { ctx.beginPath(); ctx.roundRect(-48, -34, 96, 68, 10); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-12, -18); ctx.lineTo(20, 0); ctx.lineTo(-12, 18); ctx.closePath(); ctx.fill(); }   // a play button
+  ctx.restore();
 }
 function drawShop() {
   const S = shop; if (!S) return;
+  const C = S.cat && shopCat(S.cat);
   withMenuDrawing(() => {
     drawCGBackground();
-    chText('THE SHOP', W / 2, 110, 72, '#ffd23f', 'center');
-    chText(SHOP_ITEMS.length ? 'SPEND YOUR DOODLE BUCKS' : 'THE SHELVES ARE BEING STOCKED  -  NEW STUFF IS ON THE WAY', W / 2, 150, 20, '#ffffff', 'center');
+    chText(C ? C.name : 'THE SHOP', W / 2, 110, 72, C ? C.color : '#ffd23f', 'center');
+    chText(C ? (C.items.length ? C.desc : 'THIS SHELF IS BEING STOCKED  -  NEW STUFF IS ON THE WAY') : 'SPEND YOUR DOODLE BUCKS  -  PICK A SECTION', W / 2, 150, 20, '#ffffff', 'center');
     drawWalletPill(W - 24, 34, 24, S.flash);
     for (let k = 0; k < SHOP_GRID.cols * SHOP_GRID.rows; k++) {
-      const r = shopRect(k), it = SHOP_ITEMS[k], on = k === S.sel, own = it && shopOwns(it.id);
-      ctx.fillStyle = on ? 'rgba(255,210,63,0.18)' : 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
-      ctx.strokeStyle = on ? '#ffd23f' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = on ? 3 : 1.5; if (!it) ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
-      if (!it) { chText('?', r.x + r.w / 2, r.y + 108, 70, 'rgba(255,255,255,0.18)', 'center', false); chText('COMING SOON', r.x + r.w / 2, r.y + r.h - 22, 18, 'rgba(255,255,255,0.4)', 'center'); continue; }
+      const r = shopRect(k);
+      if (!C) {                                                                  // THE SECTIONS
+        const c = SHOP_CATS[k], on = k === S.catSel; shopTile(r, on, !c); if (!c) { shopSoon(r); continue; }
+        shopCatIcon(c.id, r.x + r.w / 2, r.y + 84, c.color);
+        chText(c.name, r.x + r.w / 2, r.y + r.h - 40, 26, '#ffffff', 'center');
+        const own = c.items.filter(it => shopOwns(it.id)).length;
+        chText(c.items.length ? `${own} / ${c.items.length} OWNED` : 'COMING SOON', r.x + r.w / 2, r.y + r.h - 14, 15, c.items.length ? '#c9bfc4' : 'rgba(255,255,255,0.4)', 'center');
+        continue;
+      }
+      const it = C.items[k], on = k === S.sel, own = it && shopOwns(it.id);        // ONE SECTION's shelf
+      shopTile(r, on, !it); if (!it) { shopSoon(r); continue; }
       if (it.draw) it.draw(r.x + r.w / 2, r.y + 84, 60);
       chText(it.name, r.x + r.w / 2, r.y + r.h - 46, it.name.length > 14 ? 15 : 19, '#ffffff', 'center');
-      chText(own ? 'OWNED' : bucks(it.price), r.x + r.w / 2, r.y + r.h - 18, 20, own ? '#9ef08a' : wallet >= it.price ? '#ffd23f' : '#ff6a6a', 'center');
+      chText(own ? (it.video ? 'OWNED  -  WATCH' : 'OWNED') : bucks(it.price), r.x + r.w / 2, r.y + r.h - 18, 20, own ? '#9ef08a' : wallet >= it.price ? '#ffd23f' : '#ff6a6a', 'center');
     }
-    const it = SHOP_ITEMS[S.sel]; if (it && it.desc) chText(it.desc, W / 2, 650, 18, '#ffffff', 'center');
-    if (S.msg) chText(S.msg.text, W / 2, 620, 26, S.msg.good ? '#9ef08a' : '#ff6a6a', 'center');
-    chText('EARN BUCKS IN ARCADE  -  DOUBLE THEM AT BLACKJACK (MINIGAMES)    OK = BUY    BACK = HOME', W / 2, H - 22, 16, '#c9bfc4', 'center');
+    const it = C && C.items[S.sel], c = !C && SHOP_CATS[S.catSel];
+    if (it && it.desc) chText(it.desc, W / 2, 650, 18, '#ffffff', 'center'); else if (c && c.desc) chText(c.desc, W / 2, 650, 18, '#ffffff', 'center');
+    if (S.msg) chText(S.msg.text, W / 2, 620, 26, S.msg.good ? '#9ef08a' : S.msg.good === undefined ? '#c9bfc4' : '#ff6a6a', 'center');
+    chText(C ? 'OK = BUY / WATCH    BACK = SECTIONS' : 'EARN BUCKS IN ARCADE  -  DOUBLE THEM AT BLACKJACK (MINIGAMES)    OK = OPEN    BACK = HOME', W / 2, H - 22, 16, '#c9bfc4', 'center');
   });
 }

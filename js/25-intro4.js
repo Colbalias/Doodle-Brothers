@@ -71,6 +71,30 @@ function d4Eye(x, y, r, iris, T, open = 1, glow = 1) {
   ctx.restore();
   if (glow > 0) iGlow(x, y, r * 1.2, iris, 0.35 * glow, false);
 }
+// the THRONE, side-on (he faces right): a tall carved back behind him, the seat under his hip, an armrest, gold trim, carved legs
+//  (x, y) = where his feet go, s = his scale - so it always fits whoever's sat in it
+function d4Throne(x, y, s, T) {
+  const L = lookFor('FLAMEKING', 0), S = s * (L.scale || 1), hy = y + (-(LEG_UP + LEG_LOW - 1) + 34 * LEG_SCALE) * S;   // (his hip, in D4P.throne)
+  const RED = '#7a1414', DK = '#3a0606', GOLD = '#d8a838', bx = x - 26 * S;
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 60 * S, 6 * S, 0, 0, Math.PI * 2); ctx.fill();      // its shadow
+  // the BACK: tall, leaning back a touch, a pointed crown of flames at the top
+  ctx.fillStyle = DK; ctx.beginPath(); ctx.moveTo(bx - 10 * S, hy + 4 * S); ctx.lineTo(bx - 22 * S, hy - 92 * S); ctx.lineTo(bx - 14 * S, hy - 104 * S); ctx.lineTo(bx - 6 * S, hy - 96 * S);
+  ctx.lineTo(bx, hy - 114 * S); ctx.lineTo(bx + 4 * S, hy - 96 * S); ctx.lineTo(bx + 8 * S, hy - 100 * S); ctx.lineTo(bx + 6 * S, hy - 4 * S); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 2.2 * S; ctx.stroke();
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(bx - 6 * S, hy - 6 * S); ctx.lineTo(bx - 15 * S, hy - 84 * S); ctx.lineTo(bx + 1 * S, hy - 84 * S); ctx.lineTo(bx + 2 * S, hy - 6 * S); ctx.closePath(); ctx.fill();   // the cushion
+  ctx.fillStyle = GOLD; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(bx - 5 * S - k * 1.6 * S, hy - 22 * S - k * 24 * S, 2 * S, 0, Math.PI * 2); ctx.fill(); }   // (studs)
+  iGlow(bx - 2 * S, hy - 112 * S, 22 * S, '#ffb04a', 0.5 + 0.15 * Math.sin(T * 7));
+  // the SEAT + its front
+  ctx.fillStyle = DK; ctx.fillRect(bx - 10 * S, hy - 2 * S, 62 * S, 12 * S); ctx.strokeStyle = GOLD; ctx.lineWidth = 2 * S; ctx.strokeRect(bx - 10 * S, hy - 2 * S, 62 * S, 12 * S);
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.roundRect(bx - 6 * S, hy - 7 * S, 56 * S, 7 * S, 3 * S); ctx.fill();
+  // the LEGS: carved, clawed feet
+  for (const lx of [bx - 6 * S, bx + 44 * S]) { ctx.fillStyle = DK; ctx.fillRect(lx, hy + 10 * S, 7 * S, y - hy - 10 * S); ctx.fillStyle = GOLD; ctx.beginPath(); ctx.ellipse(lx + 3.5 * S, y - 2 * S, 6 * S, 3 * S, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(lx - 1 * S, hy + 26 * S, 9 * S, 3 * S); }
+  // the ARMREST (the far one, under his arm): a post and a scrolled rest
+  ctx.fillStyle = DK; ctx.fillRect(bx + 30 * S, hy - 26 * S, 5 * S, 26 * S); ctx.beginPath(); ctx.roundRect(bx - 4 * S, hy - 30 * S, 46 * S, 6 * S, 3 * S); ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1.6 * S; ctx.stroke(); ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(bx + 42 * S, hy - 27 * S, 4 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 // a CITY of towers - three layers, far ones hazed into the sky; each tower a 3D block with a window grid and rooftop kit
 function d4Tower(x, top, w, base, col, side, o, seed, T) {
   const sd = w * 0.22, ink = o.ink;
@@ -83,7 +107,10 @@ function d4Tower(x, top, w, base, col, side, o, seed, T) {
     if (!ink && ih(seed, 79) > 0.5) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(x, wy - 4, w, 2); } }
   ctx.fillStyle = side; ctx.fillRect(x - 2, top - 6, w + 4, 6);                                                                    // roof cap
   const kit = ih(seed, 80);
-  if (kit < 0.35) { ctx.fillStyle = side; ctx.fillRect(x + w * 0.5 - 1.5, top - 60, 3, 54); if (o.redTops !== false) iGlow(x + w * 0.5, top - 60, 8, '#ff2020', Math.sin(T * 3 + seed) > 0 ? 0.95 : 0.35); }   // antenna + beacon
+  if (kit < 0.35) {                                                 // ANTENNA: a steady mast (lit down one edge so it reads at night) + a softly PULSING beacon (never blinks out)
+    const mx = x + w * 0.5; ctx.fillStyle = side; ctx.fillRect(mx - 2, top - 60, 4, 54); ctx.fillRect(mx - 7, top - 34, 14, 2); ctx.fillRect(mx - 5, top - 48, 10, 2);
+    if (o.night) { ctx.fillStyle = 'rgba(160,180,230,0.55)'; ctx.fillRect(mx + 1, top - 60, 1, 54); }
+    if (o.redTops !== false) { const pul = 0.7 + 0.3 * Math.sin(T * 2.2 + seed); ctx.fillStyle = '#ff3030'; ctx.beginPath(); ctx.arc(mx, top - 62, 2.6, 0, Math.PI * 2); ctx.fill(); iGlow(mx, top - 62, 10, '#ff2020', pul); } }
   else if (kit < 0.6) { ctx.fillStyle = side; ctx.fillRect(x + w * 0.2, top - 26, w * 0.3, 20); ctx.fillRect(x + w * 0.24, top - 6, 3, 6); ctx.fillRect(x + w * 0.44, top - 6, 3, 6); }   // water tank
   else if (kit < 0.8) { ctx.fillStyle = side; ctx.fillRect(x + w * 0.15, top - 30, w * 0.7, 30); ctx.fillStyle = col; ctx.fillRect(x + w * 0.3, top - 52, w * 0.4, 22); }   // stepped crown
   if (ink) { ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = 2.5; ctx.strokeRect(x, top, w, base + OY - top); }
@@ -257,7 +284,9 @@ function d4GiantFront(cx, hy, r, T, k) {
     iGlow(ex, ey, R * 0.45, '#ff1a1a', 0.8 * k);
     ctx.fillStyle = '#0a0a10'; ctx.beginPath(); ctx.moveTo(ex - f * R * 0.24, ey - R * 0.02); ctx.quadraticCurveTo(ex, ey - R * 0.16, ex + f * R * 0.22, ey - R * 0.1); ctx.quadraticCurveTo(ex, ey + R * 0.1, ex - f * R * 0.24, ey - R * 0.02); ctx.fill();
     ctx.fillStyle = '#ff2020'; ctx.beginPath(); ctx.arc(ex + f * R * 0.01, ey - R * 0.04, R * 0.065, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0a0a10'; ctx.lineWidth = Math.max(2, R * 0.05); ctx.beginPath(); ctx.moveTo(ex - f * R * 0.26, ey - R * 0.2); ctx.lineTo(ex + f * R * 0.2, ey - R * 0.12); ctx.stroke(); }
+    // the BROWS: an even stroke that follows the eye's own slant (low at the inside, rising outward), sat just above it
+    ctx.strokeStyle = '#0a0a10'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, R * 0.055);
+    ctx.beginPath(); ctx.moveTo(ex - f * R * 0.24, ey - R * 0.13); ctx.quadraticCurveTo(ex, ey - R * 0.27, ex + f * R * 0.23, ey - R * 0.22); ctx.stroke(); }
 }
 const D4P = {
   crouch: pose({ lean: 0.0, bob: -46, legA: [1.75, 2.5], legB: [1.45, 2.4], armA: [1.1, -2.2], armB: [0.85, -2.3] }),   // the detective's perch: knees up, hands on knees
@@ -267,7 +296,7 @@ const D4P = {
   hold: pose({ lean: -0.02, bob: 0, armA: [1.1, -1.4], armB: [0.1, -0.1], legA: [0.2, 0.05], legB: [-0.2, 0.05] }),
   write: pose({ lean: 0.35, bob: -30, armA: [1.0, -1.2], armB: [0.7, -1.4], legA: [1.4, 1.6], legB: [1.2, 1.7] }),
   sit: pose({ lean: 0.05, bob: -36, legA: [1.6, 1.9], legB: [1.4, 2.0], armA: [0.5, -0.6], armB: [0.3, -0.5] }),
-  throne: pose({ lean: -0.15, bob: -36, legA: [1.5, 1.6], legB: [1.2, 1.5], armA: [0.9, -0.3], armB: [0.7, -0.4] }),
+  throne: pose({ lean: -0.24, bob: -34, legA: [1.55, 1.5], legB: [1.4, 1.55], armA: [0.55, -1.35], armB: [1.15, -0.5] }),   // (sat BACK in it: thighs on the seat, shins down, one arm on the armrest, a hand on his knee)
   fall: pose({ lean: -0.3, bob: 0, armA: [2.4, 0.3], armB: [-2.2, -0.2], legA: [0.5, 0.6], legB: [-0.3, 0.3] }),
 };
 
@@ -489,8 +518,8 @@ const I4_SCENES = [
   [44.2, 46.2, (t, u, T) => {
     iGrad([[0, '#3a2414'], [1, '#0a0604']]);
     for (let i = 0; i < 6; i++) { const x = W * (0.1 + i * 0.16); ctx.fillStyle = '#2a1a0a'; ctx.fillRect(x - 6, H * 0.2, 12, 90); iGlow(x, H * 0.18, 30 + 4 * Math.sin(T * 9 + i), '#ffb04a', 0.9); }
-    ctx.fillStyle = '#6a1010'; ctx.beginPath(); ctx.roundRect(W * 0.38, H * 0.3, W * 0.24, H * 0.6, 30); ctx.fill(); ctx.fillStyle = '#3a0808'; ctx.fillRect(W * 0.36, H * 0.7, W * 0.28, H * 0.06);
-    iFig('FLAMEKING', W * 0.5, H * 0.86, 3.4, 1, D4P.throne, { still: true }); iEyes(iHead('FLAMEKING', W * 0.5, H * 0.86, 3.4, 1, D4P.throne), 1, '#ffb04a', 0.8);
+    d4Throne(W * 0.5, H * 0.8, 3.4, T);
+    iFig('FLAMEKING', W * 0.5, H * 0.8, 3.4, 1, D4P.throne, { still: true }); iEyes(iHead('FLAMEKING', W * 0.5, H * 0.8, 3.4, 1, D4P.throne), 1, '#ffb04a', 0.8);
     d4Grade('#6a3a1a', 0.35); iVignette(0.6); d4Grain(T);
   }],
   // 46.2 - 47.3  THE GODS gather - a wall of Colbalias clones, every one different, crammed in, leering

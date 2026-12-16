@@ -46,6 +46,12 @@ function c6Boom(x, y, r, k, T) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
 // credits - small white lines, centred
+// a roster 1v1 for the shots WITHOUT Colten (intro 7's duel engine): A opens with string a, B answers with string b, back and forth
+//  (figA: A's look - Hunter's rage form, Hailie's psychic glow)
+function c6Fight(A, B, x, y, s, T, t0, a = 0, b = 0, figA = {}) {
+  if (typeof c7Duel !== 'function' || !K7[A] || !K7[B]) return;
+  c7Duel({ ch: A, fig: figA }, { ch: B }, x, y, s, T, t0, [[0, K7[A][a % K7[A].length]], [1, K7[B][b % K7[B].length]]], { gap: 96 });
+}
 function c6Credits(lines, x, y, a = 1) { ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
   lines.forEach((l, i) => { ctx.fillStyle = '#fff'; ctx.font = i % 2 ? `900 22px ${C6F}` : `bold 13px ${C6F}`; ctx.fillText(l, x, y + Math.floor(i / 2) * 50 + (i % 2) * 17); }); ctx.restore(); }
 // the PLANET from orbit, the sun cresting the rim
@@ -341,16 +347,19 @@ const I6_SCENES = [
     if (t > 2.3) { iFill('#e8fff8'); for (let i = 0; i < 30; i++) { ctx.fillStyle = '#1a3a1a'; ctx.beginPath(); ctx.ellipse(ih(i, 121) * W, ih(i, 122) * H, 30, 18, ih(i, 123) * 3, 0, Math.PI * 2); ctx.fill(); } c6Colten(W * 0.5, H * 0.7, 2.0, 1, C6P.upper, T, { wind: 2 }); }
     c6Credits(['MUSIC PRODUCER', 'COLBY', 'OPENING THEME', '"THE HERO!!"', 'PERFORMED BY', 'THE DOODLE BROTHERS'], W / 2, H * 0.12, 0.85);
   }],
-  // 66.57 - 68.65  deep blue - the rival flexes in the dark
-  [66.57, 68.65, (t, u, T) => { iGrad([[0, '#0a1a5a'], [1, '#1a3ab0']]); const pz = C6P.flex; iFig('HUNTER', W * 0.45, H * 1.0, 3.4, 1, pz, { still: true, hForm: 1 }); c6Credits(['MUSIC PRODUCER', 'COLBY', 'OPENING THEME', '"THE HERO!!"', 'PERFORMED BY', 'THE DOODLE BROTHERS'], W / 2, H * 0.12, 0.85); }],
-  // 68.65 - 72.07  THE DISCIPLE (Lance) at sunset - his palm lights up and FIRES; the ninja (Sevon) slides in beside him, blade out
-  [68.65, 72.07, (t, u, T) => { iGrad([[0, '#c86a2a'], [0.5, '#f0a860'], [1, '#3a2a2a']]);
-    const pz = { ...IP.palm, lean: 0.2 }; iFig('LANCE', W * 0.45, H * 1.05, 3.6, 1, pz, { still: true }); const h = iHand('LANCE', W * 0.45, H * 1.05, 3.6, 1, pz); iGlow(h.x + 20, h.y, 60 + 20 * Math.sin(T * 9), '#ffb040', 1);
-    if (t > 1.0) { const k = iEase.out(iseg(t, 1.0, 1.4)); iFig('SEVON', W * (0.95 - 0.2 * k), H * 1.05, 3.4, -1, { ...IP.ready, lean: 0.25 }, { still: true }); }
-    c6Credits(['ANIMATION PRODUCER', 'LANCE', 'ANIMATION', 'DOODLE HOUSE'], W * 0.5, H * 0.4, 0.9); }],
-  // 72.07 - 74.54  THE PSYCHIC (Hailie) - green light, hand thrust at us, the air bending
-  [72.07, 74.54, (t, u, T) => { iGrad([[0, '#0a2a3a'], [1, '#0a6a6a']]); for (let i = 0; i < 4; i++) { ctx.strokeStyle = `rgba(80,255,200,${0.4 - i * 0.08})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(W * 0.58, H * 0.5, 80 + i * 60 + (T * 80) % 60, 0, Math.PI * 2); ctx.stroke(); }
-    const pz = { ...IP.palm, armA: [1.7, 0] }; iFig('HAILIE', W * 0.42, H * 1.1, 3.8, 1, pz, { still: true, glow: '#5affc8', blur: 30 }); const h = iHand('HAILIE', W * 0.42, H * 1.1, 3.8, 1, pz); iGlow(h.x, h.y, 80, '#5affc8', 1); c6Credits(['ANIMATION PRODUCER', 'LANCE', 'ANIMATION', 'DOODLE HOUSE'], W * 0.75, H * 0.1, 0.9); }],
+  // 66.57 - 68.65  deep blue - THE RIVAL (Hunter, raging) brawls the Flame King in the dark
+  [66.57, 68.65, (t, u, T) => { iGrad([[0, '#0a1a5a'], [1, '#1a3ab0']]); iStreaks(0, 18, '#7fa8ff', 0.2, T, 66, 300, 2);
+    c6Fight('HUNTER', 'FLAMEKING', W * 0.5, H * 0.98, 2.8, T, 66.57, 0, 0, { hForm: 1 });
+    c6Credits(['MUSIC PRODUCER', 'COLBY', 'OPENING THEME', '"THE HERO!!"', 'PERFORMED BY', 'THE DOODLE BROTHERS'], W / 2, H * 0.12, 0.85); }],
+  // 68.65 - 72.07  THE DISCIPLE (Lance) vs THE NINJA (Sevon) at sunset - ki and steel, trading strings
+  [68.65, 72.07, (t, u, T) => { iGrad([[0, '#c86a2a'], [0.5, '#f0a860'], [1, '#3a2a2a']]); iGlow(W * 0.5, H * 0.55, 260, '#ffd890', 0.5);
+    ctx.fillStyle = '#2a1a1a'; ctx.fillRect(-OX, H * 0.93, SW, H);   // (the ground they fight on)
+    c6Fight('LANCE', 'SEVON', W * 0.5, H * 0.95, 2.8, T, 68.65, 2, 0);
+    c6Credits(['ANIMATION PRODUCER', 'LANCE', 'ANIMATION', 'DOODLE HOUSE'], W * 0.5, H * 0.14, 0.9); }],
+  // 72.07 - 74.54  THE PSYCHIC (Hailie), green light round her, takes on the Old Man
+  [72.07, 74.54, (t, u, T) => { iGrad([[0, '#0a2a3a'], [1, '#0a6a6a']]); for (let i = 0; i < 4; i++) { ctx.strokeStyle = `rgba(80,255,200,${0.4 - i * 0.08})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(W * 0.5, H * 0.6, 80 + i * 60 + (T * 80) % 60, 0, Math.PI * 2); ctx.stroke(); }
+    c6Fight('HAILIE', 'OLDMAN', W * 0.5, H * 0.98, 2.8, T, 72.07, 0, 0, { glow: '#5affc8', blur: 18 });
+    c6Credits(['ANIMATION PRODUCER', 'LANCE', 'ANIMATION', 'DOODLE HOUSE'], W * 0.75, H * 0.1, 0.9); }],
   // 74.54 - 75.91  THE HERO ASSOCIATION - everybody, packed in
   [74.54, 75.91, (t, u, T) => { iGrad([[0, '#1a2a5a'], [1, '#0a0a1a']]); const row = ['AIDEN', 'HUNTER', 'SEVON', 'HAILIE', 'LANCE', 'FLAMEKING', 'OLDMAN', 'COLBY'];
     row.forEach((ch, i) => iFig(ch, W * (0.06 + i * 0.125), H * (i % 2 ? 0.98 : 0.9), 2.2, i < 4 ? 1 : -1, IP.cross, { still: true, noScythe: true }));

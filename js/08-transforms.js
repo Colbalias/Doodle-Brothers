@@ -8,7 +8,7 @@ CHARACTERS.OLDMAN.transformName = 'MAX POWER';                             // TH
 CHARACTERS.OLDMAN.transformStats = { power: OM_MAX.power, speed: OM_MAX.speed, drain: TRANSFORM.drain };
 CHARACTERS.FLAMEKING.transformStats = { power: 1.35, speed: TRANSFORM.speed, drain: TRANSFORM.drain };   // FLAME KING: +35% (everyone else +20%) - and see fkTfStep   // (+40% damage)
 // Some characters' transformations are tuned differently (Lance's Super Saiyan: less power, more speed)
-const tfStats = f => (f.lanceForm && LANCE_FORMS[f.lanceForm]) || (f.ui ? UI_STATS : null) || (f.char && CHARACTERS[f.char] && CHARACTERS[f.char].transformStats) || TRANSFORM;
+const tfStats = f => (f.demonForm ? COLBY_DEMON.stats : null) || (f.lanceForm && LANCE_FORMS[f.lanceForm]) || (f.ui ? UI_STATS : null) || (f.char && CHARACTERS[f.char] && CHARACTERS[f.char].transformStats) || TRANSFORM;
 // BALANCE: per-fighter damage (round robin, Nov 2026: Colten 85% and Sevon 60% wins - both are meant to sit UNDER Colbalias)
 const AIDEN_REACH = 1.12;   // CAPTAIN HEEL: every move's hitboxes 12% bigger (he felt stubby)
 const CHAR_POWER = { COLTEN: 0.93, SEVON: 0.95, COLBY: 0.98, HAILIE: 1.06 };   // (COLBY: 0.9 -> 0.98, +8% - he dealt plenty of damage but needed foes at ~272% to KO them, and sat at 31%)   // (HAILIE: 1.18 -> 1.06 - she still hits harder than most, but she topped every round robin)   // (Aiden's old -8% is gone - he'd dropped to the bottom; HYPE already cuts his power when it's low)   (Colten: 0.883 -> 0.93 - he was down at 36%)
@@ -59,6 +59,7 @@ function drawGodSpeedArcs(p) {
 }
 function startTransform(f) {
   if (CHAR_ULT[f.char] && CHAR_ULT[f.char].oncePerStock && f.tfUsedStock && !f.minion) { f.ultBuf = 0; return; }   // (HUNTER: ONE transformation a stock - however the meter got full again)
+  if (f.char === 'COLBY' && !f.minion && !f.mirror && !f.strikeClone) colbyToDemon(f);   // COLBY: he BECOMES COLBALIAS (see COLBY -> COLBALIAS)
   f.transformed = true; f.ultBuf = 0;
   if (CHAR_ULT[f.char] && CHAR_ULT[f.char].oncePerStock) f.tfUsedStock = true;   // (Hunter: that's his one transformation this stock)
   if (f.char === 'HAILIE') f.phaseDodges = 3;                     // (Hailie: three automatic phase-outs)
@@ -67,7 +68,7 @@ function startTransform(f) {
   heelSay(f, 'roar');                                        // (Captain Heel roars as the cage drops)
   f.baseStats = f.stats;
   f.stats = { ...f.stats, runSpeed: f.stats.runSpeed * tfStats(f).speed, airSpeed: f.stats.airSpeed * tfStats(f).speed };
-  ultBanner = { t: 1.0, title: 'TRANSFORM', name: (CHARACTERS[f.char].transformName || 'POWER UP'), color: f.color, who: f };
+  ultBanner = { t: 1.0, title: 'TRANSFORM', name: f.demonForm ? 'COLBALIAS' : (CHARACTERS[f.char].transformName || 'POWER UP'), color: f.color, who: f };
   hitstop = Math.max(hitstop, 0.25);
   impactFrame = 0.08; impactAt = { x: f.x, y: f.y - 50, ang: 0, all: true, focus: true };
   shake = Math.max(shake, 12);
@@ -2533,6 +2534,47 @@ function endTransform(f, ko = false) {
   f.baseStats = null;
   f.ui = false;
   stopUiSong(f);                                   // (Ultra Instinct's theme fades out with the form)
+  if (f.demonForm) { f.demonEnd = true; demonLetGo(f, ko); }   // (COLBY: the demon lets go of him - he's Colby again, once he's done what he's doing)
+}
+
+// ---------------- COLBY -> COLBALIAS ----------------
+// Colby's transformation: a full meter + I and he BECOMES COLBALIAS - the whole character: Colbalias's moves, clones,
+// grabs and throws, his speed and his look (plain Colbalias with his red aura - not Sage Mode). Becoming him IS the
+// power-up, so there's no extra transformation buff on top. He keeps COLBY's one meter (not Colbalias's two bars): it
+// drains like anyone's, and I while transformed = COLBALIAS's ultimate (holding the ULT BALL too). When the meter runs
+// out - or he's KO'd - the demon lets go and he's Colby again. (God Speed, his old transformation, is still in the code.)
+const COLBY_DEMON = { stats: { power: 1, speed: 1, drain: TRANSFORM.drain }, color: '#ff1a1a' };
+function colbyToDemon(f) {
+  if (f.demonForm) return;
+  const c = CHARACTERS.COLBALIAS;
+  f.colbyBase = { char: f.char, alt: f.alt, moveset: f.moveset, stats: f.stats, look: f.look, w: f.w, h: f.h, weapon: f.weapon, noScythe: f.noScythe };
+  f.demonForm = true;
+  f.char = 'COLBALIAS'; f.moveset = c.moves; f.alt = 0; f.weapon = null; f.noScythe = false;
+  f.stats = { ...DEFAULT_STATS, ...c.stats };
+  const L = lookFor('COLBALIAS', 0);
+  f.look = { ...L, sage: false, doubleUlt: false, transformAura: L.bossAura || COLBY_DEMON.color };   // (one meter; no Sage Mode on top)
+  f.w = 26 * (f.look.scale || 1); f.h = 90 * (f.look.scale || 1);
+  f.tfFloor = 0;
+  f.demonEnd = false; if (f.action && f.action.type === 'attack') f.action = null;   // (whatever move Colby was in the middle of is gone)
+  demonFreshMind(f);
+  ring(f.x, f.y - 45); burst(f.x, f.y - 50, ['#ff1a1a', '#2a0000', '#ffffff'], 40, 0, Math.PI * 2, 700, { grav: 0 });
+}
+// (the switch back waits for him to finish what he's doing - an ultimate above all - unless he's been KO'd)
+const DEMON_LETGO = ['land', 'hitstun', 'ledge', 'parried', 'reparry', 'attack', 'dodge', 'airDodge', 'roll', 'tumble', 'shieldstun'];
+function demonLetGo(f, now = false) { if (f.demonEnd && (now || f.respawnTimer > 0 || !f.action || DEMON_LETGO.includes(f.action.type))) { f.demonEnd = false; colbyFromDemon(f); } }
+// THE CPU: it already plays whoever he IS right now (its choices go by his character and look - so transformed it's
+// Colbalias's game: clones, the clone string, Red Chidori, Hellfire Shots, the gaze-swap, his ultimates). What it mustn't do
+// is carry a half-finished plan ACROSS the switch (a scythe fetch or mirror plan into Colbalias - or Colbalias's jump off the
+// stage for the gaze-swap into Colby), so each switch starts it thinking fresh.
+function demonFreshMind(f) { if (f.ai) f.ai = null; f.gazeFoe = false; f.atkBuf = f.spcBuf = f.grabBuf = f.ultBuf = 0; }
+function colbyFromDemon(f) {
+  const B = f.colbyBase; f.demonForm = false; f.colbyBase = null;
+  if (!B) return;
+  Object.assign(f, { char: B.char, alt: B.alt, moveset: B.moveset, stats: B.stats, look: B.look, w: B.w, h: B.h, weapon: B.weapon, noScythe: B.noScythe });
+  f.formBase = null; f.tfFloor = undefined;
+  if (f.action && f.action.type === 'attack') f.action = null;   // (a Colbalias move can't carry on as Colby)   (his clones just run out on their own)
+  demonFreshMind(f);
+  if (f.respawnTimer <= 0) { burst(f.x, f.y - 50, ['#ffffff', '#ff8a8a', '#7a0a1a'], 30, 0, Math.PI * 2, 520, { grav: 0 }); ring(f.x, f.y - 45); }
 }
 
 // ---------------- ULTRA INSTINCT (Lance: DOWN + I on a full meter, instead of Super Saiyan) ----------------

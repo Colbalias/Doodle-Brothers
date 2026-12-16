@@ -19,7 +19,7 @@ let intro = null;                 // { t, el, ok, from, def }
 const INTROS = [];
 const INTRO_LAST_KEY = 'db-intro-last';
 // the names shown in OPTIONS > INTRO
-const INTRO_NAMES = { soul: 'DRAGON SOUL', chala: 'CHA-LA HEAD-CHA-LA', bluebird: 'BLUE BIRD', theworld: 'THE WORLD', tank: 'TANK!', thehero: 'THE HERO', resonance: 'RESONANCE' };
+const INTRO_NAMES = { soul: 'DRAGON SOUL', chala: 'CHA-LA HEAD-CHA-LA', bluebird: 'BLUE BIRD', theworld: 'THE WORLD', tank: 'TANK!', thehero: 'THE HERO', resonance: 'RESONANCE', rockdragon: 'ROCK THE DRAGON' };
 const introName = id => !id || id === 'RANDOM' ? 'RANDOM' : INTRO_NAMES[id] || id.toUpperCase();
 function pickIntro() {
   const forced = /[?&]intro=(\w+)/.exec(location.search);                 // (?intro=<id>: that one - for testing)
@@ -60,6 +60,7 @@ function endIntro(quiet = false) {
   const I = intro; intro = null;
   if (I.el) { try { I.el.pause(); } catch (e) {} }
   scene = 'home'; menuTime = 0; introIdleT = 0;
+  if (I.def.onEnd) { I.def.onEnd(); return; }                      // (a SHOP VIDEO: back to where you watched it from)
   if (quiet) { home.phase = 'title'; return; }                     // (it never really started)
   home.phase = 'menu'; home.sel = 0; menuSfx('go');
 }
@@ -309,6 +310,7 @@ const iIdle = ch => { const L = lookFor(ch, 0); return (L && L.idle) || IP.stand
 // draw a fighter: ch at (x, y = feet) scale s facing face, in pose pz. o: tf (transformed), lf (Lance's form), hForm,
 // glow (colour), alpha, tint (a flat silhouette), rot (round the hip), noScythe, max (the Old Man at MAX POWER)
 function iFig(ch, x, y, s, face, pz, o = {}) {
+  if (ch === 'COLBY' && o.noScythe && pz === iIdle('COLBY')) pz = OM_STANCE;   // (no scythe: COLBY stands in the Old Man's karate stance)
   if (!CHARACTERS[ch]) return;
   let look = lookFor(ch, 0);
   if (o.hForm && look.rage) look = hunterFormLook(look, o.hForm);

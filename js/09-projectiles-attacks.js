@@ -891,7 +891,7 @@ function equipWeapon(f, w) {
   const R = w && w !== nativeWeapon(f) ? RIVAL_WIELD[f.char] : null;    // holding the rival's weapon
   f.weaponSpeed = R ? R.speed : 1; f.weaponPower = R ? R.power : 1;
   const base = lookFor(f.char, f.alt);                                            // (keeps their alt skin)
-  if (!w) { f.noScythe = true; f.moveset = C.moves; f.look = base; return; }      // empty-handed: his own kicks + bare-handed string
+  if (!w) { f.noScythe = true; f.moveset = C.moves; f.look = f.char === 'COLBY' ? { ...base, idle: OM_STANCE } : base; return; }      // empty-handed: his own kicks + bare-handed string (COLBY: the Old Man's karate stance, no scythe to hold)
   f.noScythe = false;
   if (w === nativeWeapon(f)) { f.moveset = f.char === 'COLTEN' && f.colMelee === 'axe' ? coltenAxeMoves() : coltenPS(f) ? coltenPSMoves() : coltenFist(f) ? coltenFistMoves() : C.moves; f.look = coltenPS(f) ? coltenPSLook(base) : coltenFist(f) ? coltenFistLook(base) : base; }   // (COLTEN with the POWER AXE: its own J string)             // his own weapon: his own kit
   else { f.moveset = WEAPONS[w].kit || CHARACTERS[WEAPONS[w].owner].moves; f.look = { ...base, ...weaponLook(w) }; }   // someone else's weapon: THEIR moveset
