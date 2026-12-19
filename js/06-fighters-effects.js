@@ -268,7 +268,7 @@ function playBufClip(buf, from, dur, vol) {                        // one shot o
 }
 // he LETS IT GO: "...HAAAA!" + the blast
 function kameRelease(f) {
-  if (!f || f.char !== 'LANCE') return;
+  if (!lanceKin(f)) return;
   playBufClip(kameVoiceBuf, KAME_VOICE.ha, 0, KAME_VOICE.vol);
   playBufClip(kameBlastBuf, 0, 0, KAME_BLAST.vol);
 }
@@ -279,7 +279,7 @@ function kaiokenSfx(lv) {                                          // (going up 
 }
 function startKameCharge(f) {
   if (!soundOn || !actx || f.kameSnd) return;
-  if (f.char === 'LANCE' && kameVoiceBuf) {                        // "Ka... me... ha... me..." - and it waits there for the release
+  if (lanceKin(f) && kameVoiceBuf) {                        // "Ka... me... ha... me..." - and it waits there for the release
     const h = playBufClip(kameVoiceBuf, 0, KAME_VOICE.ha, KAME_VOICE.vol);
     if (h) { f.kameSnd = h; regHeld(f.kameSnd, 'kameSnd'); }
     return;
@@ -1072,7 +1072,7 @@ const unstoppable = t => !!(t && t.action && (t.action.type === 'cruelSun' || t.
 // one of COLBALIAS'S SHADOW CLONES while his 100-Type Guanyin is up (their hits don't stun - see applyHit / canBeGrabbed)
 const guanyinClone = c => !!(c && c.minion && c.owner && typeof ult !== 'undefined' && ult && ult.def && ult.def.statue && ult.user === c.owner);
 function isIntangible(f) {
-  if (ultHitCtx && f.action && TF_HITTABLE.includes(f.action.type) && (f.char === 'LANCE' || f.char === 'HUNTER') && !(f.invuln > 0)) return false;   // (an ultimate / comeback gets through)
+  if (ultHitCtx && f.action && TF_HITTABLE.includes(f.action.type) && (lanceKin(f) || f.char === 'HUNTER') && !(f.invuln > 0)) return false;   // (an ultimate / comeback gets through)
   if (f.invuln > 0) return true;
   if (f.phaseT > 0) return true;                                  // (Hailie, incorporeal: nothing touches her)
   if (sceneHeld(f)) return true;                                // (Lance's Endless Ki Blade: him and the one he's caught)

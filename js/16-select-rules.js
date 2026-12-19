@@ -3,7 +3,7 @@
 // The last tile after these is RANDOM.
 // ROOM FOR 16 FIGHTERS: the empty slots (null) show as COMING SOON on the select screen until someone's added there
 const ROSTER_SLOTS = 16;
-const ROSTER = ['COLBY', 'LANCE', 'AIDEN', 'COLBALIAS', 'COLTEN', 'SEVON', 'HUNTER', 'HAILIE', 'FLAMEKING', 'OLDMAN'];
+const ROSTER = ['COLBY', 'LANCE', 'AIDEN', 'COLBALIAS', 'COLTEN', 'SEVON', 'HUNTER', 'HAILIE', 'FLAMEKING', 'OLDMAN', 'LANCEJR'];
 while (ROSTER.length < ROSTER_SLOTS) ROSTER.push(null);
 const RANDOM_TILE = ROSTER.length;                 // tile index of the RANDOM tile
 const GRID_TILES = ROSTER.length + 1;
@@ -14,6 +14,7 @@ const CHAR_INFO = {
   AIDEN:  { title: 'STONE COLD SWASHBUCKLER', a: '#b8410f', b: '#1c0b05', name: 'CAPTAIN HEEL' },
   COLBY:    { title: 'THE REAPER',   a: '#7e1c1c', b: '#1a0b0b' },
   LANCE:    { title: 'LAST STAND',   a: '#1f5fa8', b: '#0b1626' },
+  LANCEJR:  { title: 'THE HEIR', a: '#5546bd', b: '#12102a', name: 'LANCE JR' },
   STICKMAN: { title: 'THE ORIGINAL', a: '#52525c', b: '#141418' },
   HUNTER:   { title: 'TRIPLE H', a: '#8a4a12', b: '#1a0c04' },
   HAILIE:   { title: 'THE VOICES', a: '#a8141c', b: '#120405' },
@@ -1261,7 +1262,7 @@ function drawPortrait(charName, x, y, scale, slotColor, t = menuTime, face = 1, 
 }
 // Smash-style roster tile: a zoomed-in look at the fighter's face + shoulders, name plate along the bottom.
 // FACE_TUNE nudges the crop per character (x / y in tile pixels, z = zoom) if someone's face sits off-centre.
-const FACE_ZOOM = 2.3, FACE_H = 77, FACE_TUNE = { LANCE: { y: -52 }, COLBALIAS: { y: -12 }, AIDEN: { x: -14, y: -6 } };
+const FACE_ZOOM = 2.3, FACE_H = 77, FACE_TUNE = { LANCE: { y: -52 }, LANCEJR: { y: -14 }, COLBALIAS: { y: -12 }, AIDEN: { x: -14, y: -6 } };
 function drawRosterTile(r, ch, isRandom, i, hoverCol) {
   const grow = hoverCol ? 4 : 0;                                   // hovered tiles pop out a little
   const x = r.x - grow, y = r.y - grow, w = r.w + grow * 2, h = r.h + grow * 2;

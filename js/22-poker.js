@@ -16,13 +16,14 @@ const PK_STYLE = {
   COLBY: { tight: 0.05, aggr: 0.65, bluff: 0.12 }, LANCE: { tight: -0.1, aggr: 0.35, bluff: 0.06 }, AIDEN: { tight: -0.05, aggr: 0.55, bluff: 0.22 },
   COLBALIAS: { tight: 0.25, aggr: 0.55, bluff: 0.1 }, COLTEN: { tight: -0.15, aggr: 0.8, bluff: 0.18 }, SEVON: { tight: 0.1, aggr: 0.45, bluff: 0.08 },
   HUNTER: { tight: 0.0, aggr: 0.7, bluff: 0.2 }, HAILIE: { tight: 0.1, aggr: 0.5, bluff: 0.16 }, FLAMEKING: { tight: -0.1, aggr: 0.75, bluff: 0.12 },
-  OLDMAN: { tight: 0.3, aggr: 0.3, bluff: 0.05 } };
+  OLDMAN: { tight: 0.3, aggr: 0.3, bluff: 0.05 }, LANCEJR: { tight: 0.15, aggr: 0.5, bluff: 0.08 } };
 const PK_STYLE_DEF = { tight: 0.05, aggr: 0.5, bluff: 0.1 };
 const PK_LINES = {
   COLBY: { win: ["That's how it's done.", 'Reaped.'], allin: ['All of it. Right now.'], fold: ['Not this one.'], out: ["...I'll be back for that."] },
   LANCE: { win: ['YEAH! Did you see that?!', 'Ha! Lucky? No way!'], allin: ["Let's GO! All in!"], fold: ['Aw, man...'], out: ["Ugh! I'll train harder!"] },
   AIDEN: { win: ["A pirate's share!", 'Har! Into the hold it goes!'], allin: ['Every last doubloon!'], fold: ['Abandon ship...'], out: ["Sunk... ye've sunk me."] },
   COLBALIAS: { win: ['As calculated.', 'Predictable.'], allin: ['You have already lost.'], fold: ['Patience.'], out: ['...This changes nothing.'] },
+  LANCEJR: { win: ['I\'ve seen how this one ends.', 'Better than my timeline.'], allin: ['I didn\'t come back here to fold. All in.'], fold: ['Not worth the risk.'], out: ['So this timeline goes the same way...'] },
   COLTEN: { win: ['FOR THE EMPEROR!', 'Victory is mine!'], allin: ['CHARGE! All in!'], fold: ['A tactical retreat.'], out: ['I... have failed.'] },
   SEVON: { win: ['Clean cut.', 'Read you like a book.'], allin: ["I'm all in."], fold: ['Hm. Pass.'], out: ["Well played. I'm done."] },
   HUNTER: { win: ['Too easy.', "Hah! That's mine."], allin: ['Try and call this.'], fold: ['Tch.'], out: ["Whatever. I wasn't trying."] },

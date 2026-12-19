@@ -350,7 +350,7 @@ function iEyes(hd, face, col, a = 1, size = 1) {
   iGlow(ex, ey, hd.r * 0.9 * size, col, a);
   ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(ex, ey, hd.r * 0.16 * size, hd.r * 0.07 * size, -0.15 * face, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
-const IKI = { COLBY: '#ff3b3b', LANCE: '#7fd8ff', HAILIE: '#ff4d6d', COLTEN: '#46e05a', SEVON: '#ff8a1a', COLBALIAS: '#b0001a', HUNTER: '#4dff6a', AIDEN: '#ff6a1a', FLAMEKING: '#ffb01a', OLDMAN: '#8fe3ff', STICKMAN: '#d0d0d8' };
+const IKI = { COLBY: '#ff3b3b', LANCE: '#7fd8ff', LANCEJR: '#ffe066', HAILIE: '#ff4d6d', COLTEN: '#46e05a', SEVON: '#ff8a1a', COLBALIAS: '#b0001a', HUNTER: '#4dff6a', AIDEN: '#ff6a1a', FLAMEKING: '#ffb01a', OLDMAN: '#8fe3ff', STICKMAN: '#d0d0d8' };
 const iName = c => (typeof charName === 'function' ? charName(c) : c);
 function iLogo(cx, cy, k, a = 1, sc = 1) {          // DOODLE BROTHERS (the title's own letters)
   if (a <= 0) return;

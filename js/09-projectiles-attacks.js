@@ -41,12 +41,12 @@ function spawnBeam(f, mult, c, over = 0, aim = 0) {
   }
   const s = {
     owner: f, kind: 'beam', x: f.x + f.face * 30, y: f.y - 62, dir: f.face, vdir: aim, len: 0, grow: 3400 * big,
-    maxLen: f.char === 'LANCE' ? 1e5 : (640 + 160 * c) * big * 1.05, w: (18 + 28 * c) * big * 1.05 * (f.char === 'LANCE' ? 1.15 : 1), life: 0.5, max: 0.5,   // (+5% size)   (LANCE: no range cap - it keeps going till it fades - and 15% thicker)
+    maxLen: lanceKin(f) ? 1e5 : (640 + 160 * c) * big * 1.05, w: (18 + 28 * c) * big * 1.05 * (lanceKin(f) ? 1.15 : 1), life: 0.5, max: 0.5,   // (+5% size)   (LANCE: no range cap - it keeps going till it fades - and 15% thicker)
     tickT: 0, mult: mult * powerOf(f), color: over >= 1 ? '#ffffff' : kiColor(f), over, hit: new Set(), trail: [],
     kx3: (f.kaioken || 0) >= 3,               // (fired in KAIOKEN x10: it goes THROUGH people - worth the damage he takes for it)
     // (aimed UP it launches them straight up; aimed DOWN it spikes them)
-    tick:  { dmg: 1.9 * (f.char === 'LANCE' ? LANCE_KAME_DMG : 1), base: 85, growth: 0, angle: aim < 0 ? 88 : aim > 0 ? -80 : 20, noStop: true },
-    final: { dmg: 5 * (f.char === 'LANCE' ? LANCE_KAME_DMG : 1), base: 320, growth: 4.3 / (1 + 0.15 * over) * (f.char === 'LANCE' ? 0.95 : 1), angle: aim < 0 ? 88 : aim > 0 ? -75 : 33 },   // (the knockback grows slower at full / over charge)
+    tick:  { dmg: 1.9 * (lanceKin(f) ? LANCE_KAME_DMG : 1), base: 85, growth: 0, angle: aim < 0 ? 88 : aim > 0 ? -80 : 20, noStop: true },
+    final: { dmg: 5 * (lanceKin(f) ? LANCE_KAME_DMG : 1), base: 320, growth: 4.3 / (1 + 0.15 * over) * (lanceKin(f) ? 0.95 : 1), angle: aim < 0 ? 88 : aim > 0 ? -75 : 33 },   // (the knockback grows slower at full / over charge)
   };
   Object.assign(s, beamOrigin(f, s));
   projectiles.push(s);
@@ -60,6 +60,8 @@ function updateBeam(s, dt) {
   if (s.vdir) { s.dir = o.face; Object.assign(s, beamOrigin(o, s)); }
   else if (s.mouth) Object.assign(s, hunterMouth(o));        // Hunter's Gigantic Roar: out of his mouth
   else { s.x = o.x + s.dir * 30; s.y = o.y - 62; }
+  const lap = stageDef.chamber && !s.vdir ? CHAMBER.r - CHAMBER.l : 0;   // (TIME CHAMBER: out one side and in the other - all the way round to just behind him)
+  if (lap) s.maxLen = Math.min(s.maxLen, lap - 60);
   const tip0 = s.len;
   s.len = Math.min(s.maxLen, s.len + (s.grow || 3400) * dt);
   // A NORMAL beam (not an ultimate's) can't go THROUGH people: its end stops at the first one it reaches, and stays ON them
@@ -74,7 +76,7 @@ function updateBeam(s, dt) {
         return s.vdir < 0 ? [s.y - t.y, s.y - t.y + hurtH(t)] : [t.y - hurtH(t) - s.y, t.y - s.y];
       }
       if (t.y < s.y - s.w / 2 || t.y - hurtH(t) > s.y + s.w / 2) return null;
-      const along = (t.x - s.x) * s.dir; return [along - t.w / 2, along + t.w / 2];
+      let along = (t.x - s.x) * s.dir; if (lap && along + t.w / 2 < 0) along += lap; return [along - t.w / 2, along + t.w / 2];
     };
     const into = t => Math.min(14, t.w * 0.4);
     if (s.blocker) {                                                 // locked onto someone: stay on them while they're in its path
@@ -117,7 +119,8 @@ function updateBeam(s, dt) {
         if (t.x + t.w / 2 < s.x - s.w / 2 || t.x - t.w / 2 > s.x + s.w / 2) continue;
         if (t.y < y0 || t.y - hurtH(t) > y1) continue;
       } else {
-        if (t.x + t.w / 2 < x0 || t.x - t.w / 2 > x1) continue;
+        const inX = x => x + t.w / 2 >= x0 && x - t.w / 2 <= x1;
+        if (!inX(t.x) && !(lap && inX(t.x + s.dir * lap))) continue;   // (TIME CHAMBER: ...or the part that came round the other side)
         if (t.y < s.y - s.w / 2 || t.y - hurtH(t) > s.y + s.w / 2) continue;   // (crouching can duck a thin beam)
       }
       // LANCE'S ULT: a guaranteed KO if they were already at KAME_KO_AT% when it caught them - jump it, get out of its line
@@ -143,7 +146,7 @@ function updateBeam(s, dt) {
 // =====================================================================
 const BEAM_CLASH = { round: 0.62, rounds: 11, need: 3, edge: 0.08, winMul: 1.08, minGap: 70 };   // (winMul: the winner's attack only a LITTLE stronger - it was KOing from 40-60%)
 const BC_PUSH = pose({ lean: 0.25, bob: -10, armA: [1.57, -0.05], armB: [1.45, -0.15], legA: [0.85, 0.7], legB: [-0.8, 0.25] });   // (both hands out, straining)
-const bcSaiyan = f => !!f && (f.char === 'LANCE' || f.char === 'HUNTER');
+const bcSaiyan = f => !!f && (lanceKin(f) || f.char === 'HUNTER');
 const bcIsBall = s => s.kind !== 'beam';
 function bcClashable(s) {
   if (!s.owner || s.clash || s.bcDone || s.owner.minion) return false;
@@ -467,7 +470,7 @@ function updateProjectiles(dt, only = null) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (s.fkBolt && (s.run += Math.hypot(s.vx, s.vy) * dt) >= FK_BOLT.range) s.life = 0;   // (FIRE BOLT: the end of its range)
     s.trail.push({ x: s.x, y: s.y }); if (s.trail.length > (s.trailLen || 6)) s.trail.shift();
-    let dead = s.life <= 0 || ((s.steer || s.cBolt || stageDef.absolute) ? (s.x < BLAST.left || s.x > BLAST.right || s.y < BLAST.top || s.y > BLAST.bottom) : (s.x < -150 || s.x > W + 150 || s.y < -150 || s.y > H + 150));   // (a STEERED bolt can loop way up high and come back)
+    let dead = s.life <= 0 || ((s.steer || s.cBolt || s.noRange || stageDef.absolute || stageDef.chamber) ? (s.x < BLAST.left || s.x > BLAST.right || s.y < BLAST.top || s.y > BLAST.bottom) : (s.x < -150 || s.x > W + 150 || s.y < -150 || s.y > H + 150));   // (a STEERED bolt can loop way up high and come back)
     // Hit the solid stage
     if (s.kind !== 'wave' && s.x > STAGE.x && s.x < STAGE.x + STAGE.w && s.y > STAGE.y && s.y < STAGE.y + STAGE.h && !stageHoles().some(h => s.x > h[0] && s.x < h[1])) {   // (not down a SHAFT: it's open)
       burst(s.x, s.y, [s.color, '#ffffff'], 8, Math.PI / 2, 1, 300);
@@ -503,7 +506,9 @@ function updateProjectiles(dt, only = null) {
             if (s.reflected) { s.reflected = false; s.run = 0; break; }      // perfect-blocked: it's flying back now
             if (s.owner && s.owner.look && s.owner.look.timeStop && !frozen0) s.owner.timeMeter = Math.min(100, (s.owner.timeMeter || 0) + TIME_STOP.gain);   // (Colby's shots fill his TIME meter too)
             // STUN (Colbalias's Hell Missile): frozen in place for a moment
-            if (s.stun && !(s.owner && s.owner.minion) && t.action && t.action.type === 'hitstun' && !t.action.crit) {   // (a CLONE's never stuns)
+            if (s.stun && !(s.burnAtk && time < (t.burnSafe ?? -9)) && !(s.owner && s.owner.minion) && t.action && t.action.type === 'hitstun' && !t.action.crit) {   // (a CLONE's never stuns)
+              if (s.burnAtk) t.burnSafe = time + s.stun + BURN_ATK.again;   // (BURNING ATTACK: can't be stunned by it again straight after)
+              if (s.stunHang) t.action.hang = true;                  // (...and they hang there, even in the air)
               if (s.stunKeep) t.action.offDur = t.action.dur;         // (it sends them flying: knocked OFF the stage, only the normal hitstun counts - see stepAction)
               t.action.dur = Math.max(t.action.dur, s.stun); t.action.locked = true;   // (locked: landing doesn't end it)
               const keep = s.stunKeep ?? 0.15;
@@ -511,7 +516,7 @@ function updateProjectiles(dt, only = null) {
               painTexts.push({ x: t.x, y: t.y - 130, t: 0.5, max: 0.5, text: 'STUNNED', big: false });
               for (let k = 0; k < 4; k++) bolt(t.x, t.y - 50, Math.random() * Math.PI * 2, 40, 0.12, s.stunColor || '#ff2a2a');
             }
-            s.hit.add(t);
+            s.hit.add(t); if (s.burnAtk) markKi(s.owner, t, s);
             if (s.electric) {                                     // Thunder Bolt: bursts in a crackle of lightning
               for (let k = 0; k < 6; k++) bolt(s.x, s.y, Math.random() * Math.PI * 2, 40 + Math.random() * 40, 0.14, k % 2 ? '#ffffff' : s.color);
               burst(s.x, s.y, ['#ffffff', s.color], 16, 0, Math.PI, 520, { grav: 0 }); sfx.clash(false);
@@ -522,7 +527,7 @@ function updateProjectiles(dt, only = null) {
       }
     }
     s.breech = 0;
-    if (dead) { if (s.eraser) eraserBlast(s); if (s.fkBolt) fkBoltBlast(s); if (s.fkTrap && (s.hit.size || s.fkFloor)) fkPillar(s); if (s.fkRain && (s.hit.size || s.fkFloor)) fkPatch(s); if (s.cShell) coltenShellBlast(s); if (s.cBolt) burst(s.x, s.y, ['#ffd23f', '#ff8a1a', '#ffffff'], 8, 0, Math.PI, 300, { grav: 0 }); projectiles.splice(i, 1); }   // (the Eraser Cannon goes off where it ends)
+    if (dead) { if (s.eraser) eraserBlast(s); if (s.fkBolt) fkBoltBlast(s); if (s.burnAtk && (s.hit.size || s.y > STAGE.y - 60)) burnAttackPop(s); if (s.fkTrap && (s.hit.size || s.fkFloor)) fkPillar(s); if (s.fkRain && (s.hit.size || s.fkFloor)) fkPatch(s); if (s.cShell) coltenShellBlast(s); if (s.cBolt) burst(s.x, s.y, ['#ffd23f', '#ff8a1a', '#ffffff'], 8, 0, Math.PI, 300, { grav: 0 }); projectiles.splice(i, 1); }   // (the Eraser Cannon goes off where it ends)
   }
   // Projectile clash: two shots from different fighters meet and cancel out
   for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -623,7 +628,7 @@ function startDodge(f, dir, down, up) {
   if (f.odm) odmBreak(f);                         // Sevon: any dodge / Z vanish while tethered cuts the ODM line (ready to re-fire)
   f.dodgeBuf = 0; f.jumpBuf = 0; f.flip = 0; f.squat = 0;
   // LANCE, TRANSFORMED: every Z vanish dot is good for TWO Z vanishes in the air (his forms cost him so much to get to)
-  const lanceTwo = f.char === 'LANCE' && !f.minion && !f.ground && (f.transformed || (f.lanceForm || 0) > 0);
+  const lanceTwo = lanceKin(f) && !f.minion && !f.ground && (f.transformed || (f.lanceForm || 0) > 0);
   if (lanceTwo && !f.zHalf) f.zHalf = true;                                     // (the first of the pair: free)
   else { f.zHalf = false; f.dodgeCount = Math.min(airDodgeMax(f) + FATIGUE_MAX, f.dodgeCount + 1); }
   f.dodgeRecover = DODGE_RECOVER;

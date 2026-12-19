@@ -632,7 +632,7 @@ function drawShipSeaFront() {                                          // (the s
   ctx.restore();
 }
 function updateFighter(f, inp, dt) {
-  if (f.char === 'LANCE' && !f.minion) {                          // LANCE: out of the end of EVERY transformation cutscene with ALL his Z vanishes back
+  if (lanceKin(f) && !f.minion) {                          // LANCE: out of the end of EVERY transformation cutscene with ALL his Z vanishes back
     const cut = !!(f.action && ['ss1Cut', 'ssj2Cut', 'uiTransform', 'sgCut'].includes(f.action.type));
     if (f.lanceInCut && !cut) { f.dodgeCount = 0; f.dodgeRecover = 0; f.airDodges = AIR_DODGES; }
     f.lanceInCut = cut;
@@ -824,7 +824,7 @@ function updateFighter(f, inp, dt) {
   const floating = (f.fkBurn && !f.ground) || (a && (a.type === 'amaterasu' || a.type === 'madCb' || a.type === 'madVictim')) || (f.flight && !(a && a.type === 'hitstun')) || (a && (a.type === 'fallSun' || a.type === 'fsVictim' || a.type === 'kiBlade' || a.type === 'kiBladeVictim' || a.type === 'cruelSun' || a.type === 'sunFrozen' || a.type === 'hakai' || a.type === 'hakaiVictim' || a.type === 'rgVictim' || a.type === 'omKameCb' || a.type === 'rgEcho' || (a.type === 'reaperGod' && a.ph !== 'fly'))) || a && ((a.type === 'air' && a.t < a.floatTime) || a.type === 'clash' || a.type === 'grabbed' || a.type === 'thrown' || a.type === 'whipped' ||
     (a.type === 'attack' && a.move.floatWhile && a.move.floatWhile(f, a)) ||
     a.type === 'flydash' || a.type === 'ultBeam' || a.type === 'flameDragon' || a.type === 'uiTransform' || a.type === 'ssj2Cut' || a.type === 'hL3Cut' || a.type === 'ss1Cut' || a.type === 'tsukuyomi' || a.type === 'tsukuVictim' || a.type === 'sgCut' || a.type === 'sgVictim' || a.type === 'sgWait' || a.type === 'fxSac' || a.type === 'fxFrozen' || a.type === 'leeUlt' || a.type === 'leeVictim' || a.type === 'hGrindCut' || a.type === 'shipUlt' || a.type === 'kiBarrage' || a.type === 'impaled' || a.type === 'ledge' || a.type === 'gazeSwap' || a.type === 'swapped' || (a.type === 'hitstun' && a.crit) || a.type === 'timeStop' ||
-    (a.type === 'hitstun' && (a.impaled || (a.flat && a.t < a.flat))) ||
+    (a.type === 'hitstun' && (a.impaled || a.hang || (a.flat && a.t < a.flat))) ||
     (a.type === 'timeStop' && a.bind) ||                                    // held in Lance's God Bind   // skewered on the Red Chidori / launched dead flat (Hundred Clone Rush)
     a.type === 'odmReel' || a.type === 'odmSpin' || a.type === 'odmLedge' ||   // Sevon flying on his ODM gear
     (a.type === 'attack' && a.phase === 'active' && a.move.hover && !f.ground) ||      // Shuriken Kick holds its height
@@ -1244,6 +1244,25 @@ function stageHoles() {
 function inStageHole(f) { const hw = f.w / 2; return stageHoles().some(h => f.x - hw >= h[0] - 0.5 && f.x + hw <= h[1] + 0.5); }
 
 
+// ...and so is everything THROWN or SHOT: out one side, in the other, still going (a shot gets CHAMBER_LAPS times through before it
+// fades). Beams come round too - see updateBeam / drawBeam. (Sevon's Flame Dragon doesn't: he's riding it.)
+const CHAMBER_LAPS = 3;
+function chamberWrapShots() {
+  const L = CHAMBER.l, R = CHAMBER.r, wrap = s => {
+    if (s.x >= L && s.x <= R) return false;
+    const x0 = s.x, d = s.x < L ? R - L : L - R;
+    s.x += d;
+    if (s.ox !== undefined) s.ox += d;                             // (the Destructo Disc comes back the way it went: through the side again)
+    if (s.trail) s.trail.length = 0;
+    for (const x of [x0, s.x]) burst(x, s.y, ['#ffffff', '#bfe6ff', '#ffe28a'], 7, 0, Math.PI, 240, { grav: 0 });
+    return true;
+  };
+  for (const s of projectiles) {
+    if (s.kind === 'beam' || s.kind === 'dragon' || s.kind === 'fkBurn' || s.kind === 'fkArc' || s.phase === 'hold' || s.clash || s.stuck || s.scyProxy || !Number.isFinite(s.x)) continue;
+    if (wrap(s) && (s.laps = (s.laps || 0) + 1) > CHAMBER_LAPS) s.life = 0;
+  }
+  for (const s of scythes) if (s.state === 'fly' || s.state === 'hover' || s.state === 'fall') wrap(s);
+}
 // TIME CHAMBER: the left and right edges are LINKED - go out one side and you come back in the other, still flying the same
 // way (the void just goes on and on). There are no side KOs here: the only way out is UP (or down, if you somehow get under).
 function chamberWrap(f) {

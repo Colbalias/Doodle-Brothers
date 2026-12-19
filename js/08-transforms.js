@@ -21,7 +21,7 @@ const coltenKit = f => f.char !== 'COLTEN' || (f.action && COLTEN_ULTS.includes(
 // FLAME KING'S BURNING RAGE: the more hurt he is, the harder he hits - +1% damage per 4% he's on, up to +50% (at 200%). DAMAGE only
 const FK_RAGE = { per: 1 / 400, max: 0.5 };
 const fkRage = f => f && f.char === 'FLAMEKING' && !f.minion ? 1 + Math.min(FK_RAGE.max, Math.max(0, f.damage || 0) * FK_RAGE.per) : 1;
-const CHAR_DMG = { COLBY: 0.9, LANCE: 0.93, FLAMEKING: 0.82 };   // (FLAME KING: -18% - his +15% went with the rework - his new kit topped the round robin with it)   // (FLAME KING: +15% damage on everything - he was bottom of the round robin)   // (LANCE: -7% damage - he topped the 3-stock round robin)   // (Colby: -10% damage - he topped the round robin; his knockback's untouched)   // (Hailie: she hits HARD - she's made of glass)   // (Colby: -10%)
+const CHAR_DMG = { COLBY: 0.9, LANCE: 0.93, LANCEJR: 0.93, FLAMEKING: 0.82 };   // (FLAME KING: -18% - his +15% went with the rework - his new kit topped the round robin with it)   // (FLAME KING: +15% damage on everything - he was bottom of the round robin)   // (LANCE: -7% damage - he topped the 3-stock round robin)   // (Colby: -10% damage - he topped the round robin; his knockback's untouched)   // (Hailie: she hits HARD - she's made of glass)   // (Colby: -10%)
 function powerOf(f) {
   if (!f) return 1;
   if (f.mirror) return powerOf(f.owner);                           // (Colby's mirror hits with his power)
@@ -2500,7 +2500,7 @@ function lanceTransform(f) {
     sfx.parry(); sfx.beam(0.8);
     return;
   }
-  const next = Math.min(3, (f.lanceForm || 0) + 1);
+  const next = Math.min(CHARACTERS[f.char].lanceCap || 3, (f.lanceForm || 0) + 1);   // (LANCE JR: no Ultra Instinct - he powers up again at Super Saiyan 2)
   if (next >= 3) { startUiDash(f); return; }                 // the third: ULTRA INSTINCT - a dash he has to land (see startUiDash)
   if (next === 1 && !f.ss1Seen) { startSs1Cut(f); return; }      // the first: SUPER SAIYAN - its moment plays the FIRST time each match only
   if (next === 2 && !f.ss2Seen) { startSsj2Cut(f); return; }   // the second: SUPER SAIYAN 2 - its cutscene plays the FIRST time each match only (after that: an instant power-up, keeps the match moving)

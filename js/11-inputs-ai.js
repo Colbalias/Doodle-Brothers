@@ -943,7 +943,7 @@ function aiInput(f, level) {
   aiShipParry(f, ai, level);                                  // Aiden's PIRATE SHIP SLAM coming down: perfect block it (or jump)
   aiDodgeMeteors(f, ai, level);                               // Colbalias's comeback: off the stage, or up the middle
   if (!f.minion && !f.fkBurn) {                               // FLAME KING'S FIRE BOLT aura: don't walk into it
-    const fb = projectiles.find(q => q.kind === 'fkBurn' && q.owner !== f && !allies(q.owner, f) && !q.hit.has(f) && Math.abs(f.y - 50 - q.y) < 210 && Math.abs(f.x - q.x) < 270);
+    const fb = projectiles.find(q => q.kind === 'fkBurn' && q.owner !== f && !allies(q.owner, f) && !(q.fromThrow && q.hit.has(f)) && Math.abs(f.y - 50 - q.y) < 210 && Math.abs(f.x - q.x) < 270);
     if (fb && !(time < (f.fkSafe ?? -9)) && ({ EASY: 0, FERAL: 0 }[level] ?? 1)) {
       const dx = f.x - fb.x, side = Math.sign(dx) || 1;
       if (Math.abs(dx) < FK_BOLT.R + 50) { ai.dir = side; ai.run = false; ai.tapAtk = ai.tapSpc = ai.tapGrab = false; ai.holdBtn = null; }
@@ -1313,6 +1313,7 @@ function aiDecide(f, o, ai, L) {
   if (f.look && f.look.hype && f.ground && (f.hype || 0) < 60 && adx > 420 && !(oa && oa.type === 'attack') && Math.random() < 0.04) {
     ai.tapTaunt = 1 + Math.floor(Math.random() * 3); return;
   }
+  if (jrAI(f, ai, o, adx, dy, toward, oa)) return;                // (LANCE JR: Burning Attack)
   // LANCE: safely far away and his meter isn't full = hold down K for the KI CHARGE (it lets go when the hold runs out,
   // and the shield reflex still pops him out of it if something's coming)
   const cbCharge = aiCbLive(f) && aiCbHold(f);                   // (a comeback stock: charging toward the meter it needs - more eagerly, with less room)

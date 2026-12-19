@@ -2,7 +2,8 @@
 // The DBZ power-up: he plants his feet and SCREAMS, his aura swelling out round him bit by bit, and it slowly fills his
 // ultimate meter (a decent rate, not a fast one) so he can transform. Only while his meter isn't in use (not transformed).
 // He's WIDE OPEN while he does it: any hit knocks him out of it. The only ways out are letting go, or BLOCK / Z VANISH.
-const KI_CHARGE = { rate: 8.3, holdFor: 0.22, loopFrom: 2.0, vol: 0.8, airFall: 90 };   // airFall: how fast he sinks charging in the air  // rate = meter per second (full in ~12s)
+const KI_CHARGE = { rate: 14, holdFor: 0.22, loopFrom: 2.0, vol: 0.8, airFall: 90 };   // airFall: how fast he sinks charging in the air  // rate = meter per second (full in ~7s; 8.3 -> 14)
+const lanceKin = f => !!f && (f.char === 'LANCE' || f.char === 'LANCEJR');   // (Lance, or LANCE JR: his son has his kit)
 let kiChargeBuf = null;
 function startKiCharge(f) {
   f.action = { type: 'kiCharge', t: 0 };
@@ -5100,6 +5101,7 @@ const LEGION_KITS = {
               ['upRanged', 'up', 'slam'], ['@throw', 'arc', 'grab'], ['roundhouse', 'mid', 'kick'], ['jab4', 'slide', 'slam'], ['fair', 'up', 'kick'], ['turnbuckle', 'flat', 'slam']],
   LANCE:     [['kick1', 'mid', 'kick'], ['jab4', 'slide', 'ki'], ['highKick', 'up', 'kick'], ['kick2', 'far', 'kick'], ['dashAttack', 'far', 'kick'],
               ['uair', 'up', 'ki'], ['counter', 'mid', 'ki'], ['dair', 'flat', 'kick'], ['jab2', 'mid', 'kick'], ['upRanged', 'up', 'kick'], ['bair', 'far', 'ki']],
+  get LANCEJR() { return this.LANCE; },
   STICKMAN:  [['jab', 'mid', 'kick'], ['sideGround', 'far', 'kick'], ['upGround', 'up', 'kick'], ['downGround', 'flat', 'slam'], ['nair', 'mid', 'kick'],
               ['fair', 'far', 'kick'], ['counter', 'slide', 'ki'], ['uair', 'up', 'kick'], ['@throw', 'arc', 'grab']],
   COLBALIAS: [['hellCross', 'far', 'hell'], ['hookKick', 'mid', 'kick'], ['upGround', 'up', 'hell'], ['bair', 'far', 'kick'], ['dashAttack', 'slide', 'kick'],

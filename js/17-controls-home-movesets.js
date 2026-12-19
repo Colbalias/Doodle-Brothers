@@ -452,7 +452,7 @@ const MOVESETS = {
       ['SIDE K', 'Destructo Disc', 'A spinning disc of ki that flies out and comes back like a boomerang - it cuts on the way out AND back (and can nick him).'],
       ['UP K', 'Rising Axe Kick', 'His recovery: flips upward driving his heel up - carries them up with him, then pops them higher to keep the combo going.'],
       ['DOWN K (TAP)', 'Kaioken', 'Toggles KAIOKEN: x1 > x3 > x10 > off. More damage at each level (+5 / +10 / +16%), but it strains him (0.8% / 1.3% / 2.2% damage every second). At x10 his KAMEHAMEHA goes straight THROUGH people - it hits everyone in its line.'],
-      ['DOWN K (HOLD, GROUND)', 'Ki Charge', 'The DBZ power-up scream: his aura swells out round him and slowly fills his ultimate meter (full in about 12 seconds) so he can transform. He is wide open - any hit knocks him out of it, and only letting go, BLOCK or Z VANISH gets him out. Not while his meter is in use.'] ] },
+      ['DOWN K (HOLD, GROUND)', 'Ki Charge', 'The DBZ power-up scream: his aura swells out round him and slowly fills his ultimate meter (full in about 7 seconds) so he can transform. He is wide open - any hit knocks him out of it, and only letting go, BLOCK or Z VANISH gets him out. Not while his meter is in use.'] ] },
     { title: 'GRAB (L)', rows: [
       ['GRAB + SIDE', 'Bakuretsu Masho', 'A gut kick - they hang folded over his foot for a second while his aura blazes out behind him, then the kick drives them away.'],
       ['GRAB + DOWN', 'Special Beam Cannon', 'Shoves them off, hops back charging two fingers at his forehead, then fires the drilling spiral beam straight through them.'],
@@ -508,7 +508,7 @@ const MOVESETS = {
       ['J, J, J', 'Uppercut > Low Kick > Headbutt', 'The headbutt drives them into the ground - BURIED, stuck in place (longer the more damage they have). Any hit pops them out.'] ] },
     { title: 'K (FIRE)', rows: [
       ['K (HOLD)', 'Fireball', 'Charge it up. BLOCK while charging to store the charge for later - a full charge stores itself. K again fires it.'],
-      ['SIDE K', 'Fire Bolt', 'A short-range bolt. Where it hits someone - or where its range runs out - it EXPLODES into a burning aura that lasts about 2 seconds. Anyone it hits, or who touches the aura, is STUCK in it till it burns out (about 2 seconds - and it burns hard) - or until a hit launches them hard enough to knock them out of it. Light hits just hurt them, and the more damage they have, the easier they are to knock out. A shield keeps you out, a perfect block sends the bolt back. One at a time, and it can\'t catch the same person again for 2 seconds.'],
+      ['SIDE K', 'Fire Bolt', 'A short-range bolt. Where it hits someone - or where its range runs out - it EXPLODES into a burning aura that lasts a bit over a second - and it burns HARD. Anyone it hits, or who touches the aura at ANY point, is STUCK in it till it burns out, armor or not (touch it late and it flares back up, so it always holds you for most of a second) - or until a hit launches them hard enough to knock them out of it. Light hits just hurt them, and the more damage they have, the easier they are to knock out. A shield keeps you out, a perfect block sends the bolt back. One at a time, and it can\'t catch the same person again for about a second.'],
       ['UP K', 'Flame Dash', 'Burns in place for a moment, then rockets him a long way whichever way you hold. His recovery - and a way in to chase them down.'],
       ['DOWN K', 'Flame Bomb', 'Drops a fire bomb right where he is - on the floor it sits, in the air it floats slowly down - and a second later it BLOWS UP. Quick: lay as many as you like (up to 6 out at once).'] ] },
     { title: 'GRABS + THROWS', rows: [
@@ -737,6 +737,15 @@ const MOVESETS = {
       'SAMURAI FLOW: once a sword move LANDS, cut its follow-through short with any DIFFERENT move - e.g. J J J > side J > up K. Each move once per chain.',
       'FIRE: his hits burst into flames, and every swing leaves a crescent of flame behind the blade.' ] } ] },
 };
+// LANCE JR: his father's move list, with his own side K - and without the parts he doesn't have
+MOVESETS.LANCEJR = { blurb: 'Lance\'s son from an alternate timeline: his father\'s kit for now, with both arms - and a Burning Attack that stuns from any distance.', sections: MOVESETS.LANCE.sections.map(S => {
+  if (S.notes) return S;
+  const rows = S.rows.filter(r => r[1] !== 'ULTRA INSTINCT').map(r =>
+    r[0] === 'SIDE K' ? ['SIDE K', 'Burning Attack', 'A blur of hand signs, fists crossed - then both palms thrown open and a ball of golden ki shot out of them. It has NO range limit. In the AIR he fires it diagonally DOWN below him. Whoever it hits is STUNNED for 1.5 seconds, armor or not (block it, jump it or Z vanish) - then it can\'t stun them again for 2 seconds.'] :
+    r[0] === 'J x6' ? [r[0], r[1], r[2].replace('thrown with one arm and both legs', 'of fists and feet')] :
+    r[1] === 'SUPER SAIYAN 2' ? [r[0], r[1], r[2] + ' This is as far as he goes: every full meter after that powers him up at Super Saiyan 2 again, ready for an ultimate.'] : r);
+  return { ...S, rows };
+}) };
 const MS_TABS = () => ['BASICS', ...ROSTER.filter(c => c && MOVESETS[c])];
 const ms = { tab: 1, scroll: 0, maxScroll: 0 };
 function openMovesets(dev) { scene = 'movesets'; ms.scroll = 0; ms.dev = dev || 'keyboard'; }

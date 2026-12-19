@@ -109,7 +109,7 @@ function movementPose(p) {
 }
 
 // The pose a fighter is AIMING for right now (the drawn pose eases toward this - see tickPose).
-function getPose(p) { return withCarry(p, basePose(p)); }
+function getPose(p) { const ps = withCarry(p, basePose(p)); return p.look && p.look.jrFit ? jrArms(p, ps) : ps; }   // (LANCE JR: his second arm - see jrArms)
 
 function basePose(p) {
   const a = p.action;
@@ -418,6 +418,27 @@ function tickPose(f, dt) {
   if (f.disp.sc && target.sc) f.disp.sc.hands = target.sc.hands;   // which hands hold the weapon switches instantly
 }
 
+// ANTENNAE (Lance's dark blue skin in the orange gi): a Namekian's, like Piccolo's - a pair growing out of his forehead side by
+// side. Drawn BEFORE his hair, so they come out from under the fringe: thick at the root, tapering as they arch up and forward,
+// and the tips droop. They bob a little, and stream back when he moves.
+function drawAntennae(head, f, fig, look, opts, ink) {
+  const base = sketch ? PAPER : opts.tint || shade(look.headColor || look.body || fig.color, 1.45);
+  const line = ink || '#0c1626';
+  const wind = clamp((fig.vx || 0) * f / 900, -1, 1) * 6, lift = clamp((fig.vy || 0) / 1400, -1, 1) * 4;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // [root x, y (on his forehead), first pull x, y, second pull x, y, tip x, y]
+  for (const [i, q] of [[0, [6, -8, 8, -22, 14, -33, 23, -27]], [1, [10, -5, 15, -16, 23, -25, 30, -16]]]) {   // the far one (higher), then the near one
+    const bob = Math.sin(time * 4 + i * 1.1) * 0.8;
+    const p = [q[0], q[1], q[2] - wind * 0.2, q[3], q[4] - wind * 0.7, q[5] - lift * 0.5, q[6] - wind + bob * 0.5, q[7] - lift + bob];
+    const at = t => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+      return [head.x + f * (a * p[0] + b * p[2] + c * p[4] + d * p[6]), head.y + a * p[1] + b * p[3] + c * p[5] + d * p[7]]; };
+    const pts = []; for (let k = 0; k <= 14; k++) pts.push(at(k / 14));
+    const stroke = (col, extra) => { ctx.strokeStyle = col; for (let k = 0; k < 14; k++) { ctx.lineWidth = lerp(3.4, 1.7, k / 13) + extra; ctx.beginPath(); ctx.moveTo(...pts[k]); ctx.lineTo(...pts[k + 1]); ctx.stroke(); } };
+    if (!opts.tint) stroke(line, 1.8);
+    stroke(sketch || opts.tint || i ? base : shade(base, 0.8), 0);
+  }
+  ctx.restore();
+}
 // Hunter in a rage form: his hair turns gold (Super Saiyan) / pale green-gold (Legendary) - and grows long down his back (Legendary 3)
 const _hFormLooks = new WeakMap();
 function hunterFormLook(L, n) {
@@ -649,9 +670,13 @@ function drawFigure(fig, opts = {}) {
   ctx.strokeStyle = back;
   const GI = look.gi && !opts.tint && !sketch ? look.gi : null;   // Lance's gi (not on outline / sketch passes)
   if (GI) ctx.strokeStyle = GI.dark;                          // far pant leg
+  const JF = look.jrFit && !opts.tint && !sketch ? look.jrFit : null;   // LANCE JR's clothes (see drawJrBody)
+  if (look.jrFit) drawJrSword(hip, shoulder, f, opts, look.jrFit);
+  if (JF) { ctx.strokeStyle = JF.pantsD; ctx.lineWidth = LW + 2; }
   if (look.muscle && !look.skeleton) ctx.lineWidth = LW + 2;  // thick legs
   limb(hip, pz.legB, LEG_UP, LEG_LOW, f);
   if (GI) giBoot(hip, pz.legB, f, GI);
+  if (JF) { ctx.lineWidth = LW + 1; jrBoot(hip, pz.legB, f, JF, true); }
   ctx.lineWidth = LW;
   // SAIYAN TAIL (Lance): a furry brown tail out of the small of his back, curling up at the end and
   // swaying as he moves. Super Saiyan: it turns GOLD and glows.
@@ -739,6 +764,7 @@ function drawFigure(fig, opts = {}) {
   const EDGE = MUS && !opts.tint ? shade(fig.color, 0.5) : null;   // dark edge on arms in front of the body
   ctx.lineWidth = ARM_W;
   // Far arm: grips the opponent, or holds the lower part of the shaft (two hands) / the whole scythe (one hand)
+  if (JF) ctx.strokeStyle = JF.jacketD;
   // ONE ARM (Future Gohan): he lost his LEFT arm. Facing right, that's the far side (nothing there); facing LEFT it's the
   // near side - so his one arm (the right) is drawn here, behind his body, and the near side is left empty
   if (look.oneArm) { if (f < 0) { if (grip) ikArm(shoulder, grip); else limb(shoulder, pz.armA, 16, 15, f); } }
@@ -749,6 +775,7 @@ function drawFigure(fig, opts = {}) {
   else if (pz.freeB || look.bolter || fig.rifle) limb(shoulder, pz.armB, 16, 15, f);   // both hands on the greatsword (Colten / a borrowed katana: spaced along the grip)
   else if (MUS) muscleLimb(shoulder, pz.armB, AL, AL2, f, ARM_W, back, null);
   else limb(shoulder, pz.armB, 16, 15, f);
+  if (JF) { jrHand(shoulder, pz.armB, f, grip && { x: grip.x - f * 3, y: grip.y + 7 }, shade(fig.color, 0.84)); ctx.strokeStyle = back; }
   if (look.hunter && !grip) { drawHunterDelt(shoulder, pz.armB, f, back, null); drawHunterBracer(shoulder, pz.armB, f, opts); }   // (the far arm's delt + bracer)
   if (look.roshi && !look.roshiMax && !grip && !opts.tint) drawRoshiSleeve(shoulder, pz.armB, f, true);
   if ((look.bolter || fig.rifle) && !grip && !opts.tint) ((fig.rifle ?? fig.transformed) ? drawSniper50 : fig.colGun === 'flamer' ? drawHandFlamer : fig.colGun === 'plasma' ? drawPlasmaPistol : drawBolter)(shoulder, pz.armB, f, !!fig.muzzle, fig.plCharge || 0, fig.plHot || 0);   // COLTEN: the BOLTER, always in his other hand (TRANSFORMED: the .50 cal)
@@ -872,6 +899,8 @@ function drawFigure(fig, opts = {}) {
     ctx.strokeStyle = main; ctx.lineWidth = look.skeleton ? LW : LW + 2;
     limb(hip, pz.legA, LEG_UP, LEG_LOW, f);
     ctx.lineWidth = LW;
+  } else if (JF) {
+    drawJrBody(hip, shoulder, pz, f, LW, JF); ctx.strokeStyle = main;
   } else if (GI) {
     // GI: orange top, blue undershirt showing at the neck, orange pants, blue sash, blue boots
     ctx.strokeStyle = GI.main; ctx.lineWidth = LW + 3;
@@ -1015,7 +1044,9 @@ function drawFigure(fig, opts = {}) {
     ctx.fillStyle = Math.sin(time * 9) > -0.3 ? '#ff6a1a' : '#ffb02e';
     ctx.fillRect(head.x + f * 19 - 1.5, head.y + 5.5, 3, 3);
   }
-  if (look.ssjHair && !fig.ui && !fig.ssg && (fig.transformed || fig.lanceForm)) {   // (Ultra Instinct = his NORMAL bowl cut, just white - below; SUPER SAIYAN GOD too, just red)
+  if (look.antennae) drawAntennae(head, f, fig, look, opts, ink);   // (before his hair: the roots are tucked under it)
+  if (look.jrHair && !fig.ssg && (fig.transformed || fig.lanceForm)) drawJrSsjHair(head, f, fig, look, opts, ink);   // (LANCE JR: his own)
+  else if (look.ssjHair && !fig.ui && !fig.ssg && (fig.transformed || fig.lanceForm)) {   // (Ultra Instinct = his NORMAL bowl cut, just white - below; SUPER SAIYAN GOD too, just red)
     // SUPER SAIYAN HAIR (Goku style), drawn in LAYERS: tall darker spikes at the back sweeping up and back, a gold middle
     // layer fanning over the crown, and bright forelocks falling over his forehead - every spike curved, ink-outlined and
     // lit with a streak. It's ALIVE: each spike sways on its own, the whole mane pulses with his energy and it blows back
@@ -1078,6 +1109,8 @@ function drawFigure(fig, opts = {}) {
       ctx.beginPath(); ctx.ellipse(X(6), Y(-9), 7, 3, 0, 0, Math.PI * 2); ctx.fill();
     }
     layer(FRONT, lite, null, 20);                                       // 3) bright forelocks over his forehead
+  } else if (look.jrHair) {
+    drawJrHair(head, f, fig, look, opts, ink);
   } else if (look.bowl) {
     // Blonde BOWL CUT - drawn as HAIR, not a helmet: a soft, slightly shaggy mop with a choppy fringe of separate
     // locks across the forehead, longer locks hanging down over the ear at the back, strand lines, a shine and a
@@ -1295,12 +1328,14 @@ function drawFigure(fig, opts = {}) {
     ctx.fillStyle = EDGE || main; ctx.beginPath(); ctx.arc(shoulder.x + f * 2, shoulder.y + 3, 9, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = main; ctx.beginPath(); ctx.arc(shoulder.x + f * 2, shoulder.y + 3, 7.5, 0, Math.PI * 2); ctx.fill();
   }
+  if (JF) { ctx.strokeStyle = JF.jacket; ctx.lineWidth = LW + 1; }
   if (look.oneArm && f < 0) { /* (facing left: the near side is his missing arm - see the far arm) */ }
   else if (grip) { if (MUS) edgedIk(shoulder, grip); else ikArm(shoulder, grip); }
   else if (S && S.hands === 2) ikArm(shoulder, S.g);
   else if ((look.bolter || fig.rifle) && (fig.rifle ?? fig.transformed) && !fig.noScythe && sniperFore && !opts.tint) ikArm(shoulder, sniperFore);   // COLTEN, SNIPER MODE: both hands on the rifle
   else if (MUS) muscleLimb(shoulder, pz.armA, AL, AL2, f, ARM_W, main, EDGE);
   else limb(shoulder, pz.armA, 16, 15, f);
+  if (JF) { jrHand(shoulder, pz.armA, f, grip, main); ctx.strokeStyle = main; ctx.lineWidth = LW; }
   if (look.hunter && !grip) { drawHunterDelt(shoulder, pz.armA, f, main, EDGE); drawHunterBracer(shoulder, pz.armA, f, opts); }   // (the near arm's delt + bracer, on top of it)
   if (look.roshi && !look.roshiMax && !grip && !opts.tint) drawRoshiSleeve(shoulder, pz.armA, f, false);
   if (look.astartes) drawAstartesPauldron(shoulder, f, astartesTint(look.astartes, opts.tint));   // COLTEN: the pauldron, OVER his near arm
@@ -2751,6 +2786,11 @@ function drawFkBeam(s) {                                           // PROMINENCE
   ctx.restore();
 }
 function drawBeam(s) {
+  if (stageDef.chamber && !s.vdir && !s.lapped && (s.x + s.dir * s.len < CHAMBER.l || s.x + s.dir * s.len > CHAMBER.r)) {   // TIME CHAMBER: out one side, in the other
+    ctx.save(); ctx.beginPath(); ctx.rect(CHAMBER.l, -4000, CHAMBER.r - CHAMBER.l, 9000); ctx.clip();
+    for (const dx of [0, -s.dir * (CHAMBER.r - CHAMBER.l)]) drawBeam({ ...s, x: s.x + dx, lapped: true });
+    ctx.restore(); return;
+  }
   if (s.vdir) {                                                     // aimed up / down: draw it as a straight beam, turned
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.vdir * Math.PI / 2);
     const turned = { ...s, x: 0, y: 0, dir: 1, vdir: 0 };
@@ -2820,6 +2860,7 @@ function drawProjectiles() {
   for (const s of projectiles) {
     if (s.kind === 'fkBurn' || s.kind === 'fkPillar' || s.kind === 'fkPatch' || s.kind === 'fkBomb' || s.kind === 'fkArc' || s.kind === 'beam' || s.kind === 'disc' || s.kind === 'dragon' || s.kind === 'tiger' || s.kind === 'batarang' || s.kind === 'tile' || s.kunai) continue;
     if (s.fkWave || s.kind === 'amaShot' || s.scyProxy) continue;   // (Flame King's floor fire: it's drawn as the fire itself)
+    if (s.burnAtk) { drawBurnAttack(s); continue; }
     if (s.electric) { drawThunderBolt(s); continue; }
     if (s.cBolt || s.cShell) { drawColtenRound(s); continue; }   // (Colten's bolts, .50 cal rounds and artillery shells: real ammo, not energy)
     if (s.plasma) {                                                // COLTEN's PLASMA: a blue-white ball with a hot glow and a fading streak

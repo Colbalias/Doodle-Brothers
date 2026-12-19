@@ -406,6 +406,7 @@ function updateSim(dt) {
   if (!cutNow) updateUltBall(dt);                          // (ULT BALL mode)                       // (Colten's gunship)
   ultHitCtx = false;
   updateScythes(dt);
+  if (stageDef.chamber && !cutNow) chamberWrapShots();     // (TIME CHAMBER: shots come out of the other side)
   updatePortals(dt);                                       // Hailie's portals
   weaponWatchdog(dt);
   if (!RB.resim) updateAuraWaves(dt);

@@ -849,6 +849,23 @@ const camZ = () => cam.z * (1 + 0.09 * camPunch);
 // against CPUs keeps the lively one.) Ultimates / cutscenes still get their own camera work.
 const STEADY_CAM = { follow: 0.3, followY: 0.25, zMin: CAM_ZOOM_MIN, zMax: 0.88, speed: 1.6 };
 const steadyCam = () => (typeof netActive === 'function' && netActive()) || players.filter(p => !p.off && !p.cpu).length >= 2;
+// SKY SANCTUM goes a long way DOWN (the cave, the lower island): the usual camera hangs round the main floor, which left anyone
+// down there behind the damage cards. Here it goes down with the fight, pulls out further, and always keeps everyone inside the
+// part of the screen you can actually see: under the top edge, ABOVE the cards, in from the sides.
+const SANCTUM_CAM = { top: 46, bottom: H - 96 - 34, side: 90, zMin: 0.5, zMax: 1.1, floor: 1130, body: 120, deep: 140, speed: 3.2 };   // (top / bottom / side: the clear part of the screen; floor: how far down it follows someone; deep: this far under the main floor = following all the way)
+function sanctumCam(alive, steady) {
+  const C = SANCTUM_CAM, xs = alive.map(f => clamp(f.x, BLAST.left + 200, BLAST.right - 200)), ys = alive.map(f => clamp(f.y, CAM_CEIL + 90, C.floor));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys) - C.body, y1 = Math.max(...ys);   // (heads to feet)
+  const z = clamp(Math.min(W / (x1 - x0 + CAM_PAD.x), (C.bottom - C.top) / (y1 - y0 + 150)), C.zMin, steady ? STEADY_CAM.zMax : C.zMax);
+  const midY = (y0 + y1) / 2 + (H / 2 - (C.top + C.bottom) / 2) / z;      // (the middle of the CLEAR part of the screen, not of the whole screen)
+  const down = clamp((y1 - STAGE.y) / C.deep, 0, 1);                      // (up top it's as calm as anywhere else - below the floor it goes with them)
+  let x = lerp(STAGE.x + STAGE.w / 2, (x0 + x1) / 2, lerp(steady ? STEADY_CAM.follow : 0.8, 0.9, down));
+  let y = lerp(STAGE.y - 90, midY, lerp(steady ? STEADY_CAM.followY : 0.6, 1, down));
+  const keep = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);  // (too spread out to fit: the middle of them)
+  x = keep(x, x1 - (W / 2 - C.side) / z, x0 + (W / 2 - C.side) / z);
+  y = keep(y, y1 - (C.bottom - H / 2) / z, y0 + (H / 2 - C.top) / z);
+  return { x, y, z };
+}
 function updateCamera(dt) {
   camPunch = Math.max(0, camPunch - dt * 4.5);
   const steady = steadyCam();
@@ -865,6 +882,7 @@ function updateCamera(dt) {
     if (steady && wideFloor()) tx = clamp(tx, stageL() + 300, stageR() - 300);   // (the walk-off stage: stays over the playable part)
   }
   let speed = steady ? STEADY_CAM.speed : 4;
+  if (stageDef.sanctum && alive.length) { const S = sanctumCam(alive, steady); tx = S.x; ty = S.y; tz = S.z; if (steady) speed = SANCTUM_CAM.speed; }
   // CLASH teleports: pull out to the whole arena (floor to sky) so you can see them zip all over it - and WIDE enough to keep
   // EVERYONE else in view too (multiplayer: a fight going on up on the skyscraper's roof doesn't drop out of shot)
   if (alive.some(f => f.action && f.action.type === 'clash' && f.action.t > 0.06)) {

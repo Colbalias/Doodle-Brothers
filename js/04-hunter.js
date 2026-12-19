@@ -2014,9 +2014,12 @@ function fkBuryStep(f, dt) {
 // aura, is STUCK in it, in hitstun, till it burns out - or till something hits them HARD enough to knock them out of it (a
 // launch of FK_BOLT.breakAt or more: light hits just hurt them, and the more damage they have, the easier they're knocked
 // out). Ultimates, KO hits and anything that takes hold of them always do. A shield keeps you out of it.
-// After that the fire can't hold them again for a moment, and he only gets one out at a time - so it can't go on forever.
-const FK_BOLT = { speed: 1050, range: 560, r: 13, up: -62, dmg: 8, life: 2.2, R: 105, every: 0.25, tick: 1.5, touch: 2,   // (life 4 -> 2.2, dmg 5 -> 8, tick 0.8 -> 1.5: shorter, but it hurts more)
-                  again: 0.4, blocked: 0.9, safe: 2, pop: 420,
+// Touch it at ANY point while it's burning and you're caught, for at least FK_BOLT.hold seconds - armor or not (only a shield, a
+// dodge, or a move that can't be stopped gets you through). After that the fire can't hold them again for a moment (safe), and he
+// only gets one out at a time - so it can't go on forever.
+const FK_BOLT = { speed: 1050, range: 560, r: 13, up: -62, dmg: 10, life: 1.3, R: 105, every: 0.25, tick: 3, touch: 4,   // (life 4 -> 2.2 -> 1.3, dmg 5 -> 8 -> 10, tick 0.8 -> 1.5 -> 3, touch 2 -> 4: shorter, but it hurts more)
+                  hold: 0.8,                                       // (whoever touches it LATE is still held this long: the fire flares back up for them)
+                  again: 0.1, blocked: 0.5, safe: 0.9, pop: 420,
                   breakAt: 500 };                                  // (how hard a hit has to launch them to knock them out of it)
 const fkBoltOut = f => projectiles.some(q => q.owner === f && (q.fkBolt || (q.kind === 'fkBurn' && !q.fromThrow)));   // (a throw's aura doesn't count)
 function fkBoltBlast(s) {
@@ -2034,7 +2037,9 @@ function fkBoltBlast(s) {
 }
 function fkCatch(A, t) {
   const a = t.action;
-  if (t.fkBurn || A.hit.has(t) || !a || a.type !== 'hitstun' || !fkHoldable(a) || time < (t.fkSafe ?? -9)) return;
+  if (t.fkBurn || (A.fromThrow && A.hit.has(t)) || !a || a.type !== 'hitstun' || !fkHoldable(a) || time < (t.fkSafe ?? -9)) return;
+  if (!A.fromThrow && !A.hit.has(t) && A.life < FK_BOLT.hold) { const d = FK_BOLT.hold - A.life; A.life += d; A.max += d; }   // (caught late: it flares back up - once per person)
+  t.fkTill = A.fromThrow ? Infinity : time + A.life;              // (someone else getting caught after them doesn't keep them in there longer)
   A.hit.add(t); t.fkBurn = A; t.buryT = 0;
   t.fkHX = lerp(t.x, A.x, 0.4); t.fkHY = t.ground ? t.y : lerp(t.y, A.y + 50, 0.4); t.fkAir = !t.ground;
   painTexts.push({ x: t.x, y: t.y - 130, t: 0.6, max: 0.6, text: 'ENGULFED!', big: true });
@@ -2043,7 +2048,7 @@ function fkCatch(A, t) {
 const fkHoldable = a => !(a.crit || a.impaled || a.opBy || a.downed || (a.flat && a.t < a.flat));   // (a KO hit, or a move that's got its own hold on them)
 function fkHold(t) {
   const A = t.fkBurn, a = t.action;
-  a.dur = Math.max(a.t + A.life + 0.05, a.dur); a.locked = true; a.offDur = 0; t.shielding = false;
+  a.dur = Math.max(a.t + Math.min(A.life, t.fkTill - time) + 0.05, a.dur); a.locked = true; a.offDur = 0; t.shielding = false;
   t.vx = clamp((t.fkHX - t.x) * 12, -900, 900);                    // (drawn back to where they're held, after any hit that isn't hard enough)
   t.vy = t.ground ? 0 : clamp((t.fkHY - t.y) * 12, -900, 900);
 }
@@ -2056,7 +2061,7 @@ function fkBurnStep(t) {
   if (!A) return;
   if (!a || a.type !== 'hitstun' || !fkHoldable(a)) { fkFree(t); return; }   // (KO'd, grabbed, taken into a scene... a hard hit has already freed them - see knock)
   t.buryT = 0;
-  if (A.life <= 0 || !projectiles.includes(A)) {                   // IT'S BURNED OUT: they drop out of it
+  if (A.life <= 0 || time >= t.fkTill || !projectiles.includes(A)) {                   // IT'S BURNED OUT: they drop out of it
     fkFree(t);
     t.action = { type: 'hitstun', t: 0, dur: 0.15 }; t.vx = (Math.sign(t.x - A.x) || -t.face) * 120; t.vy = -FK_BOLT.pop; t.ground = false; t.onPlatform = null; t.y -= 2;
     return;
@@ -2085,17 +2090,17 @@ function updateFkBurn(s, dt) {
       fkFlames(t.x, t.y - 40, 4, 0.8, 240);
       continue;
     }
-    if (s.hit.has(t) || time < (t.fkSafe ?? -9) || time < (t.fkNext ?? -9) || isIntangible(t) || cloneShielded(o, t)) continue;
+    if ((s.fromThrow && s.hit.has(t)) || time < (t.fkSafe ?? -9) || time < (t.fkNext ?? -9) || isIntangible(t) || cloneShielded(o, t)) continue;
     if (t.action && ['grabbed', 'thrown', 'whipped', 'timeStop', 'ultVictim'].includes(t.action.type)) continue;   // (someone else has got them)
-    if (!circleHitsFighter(s.x, s.y, (s.R || B.R) * 0.86, t)) continue;
+    if (!circleHitsFighter(s.x, s.y, s.fromThrow ? s.R * 0.86 : B.R, t)) continue;   // (the bolt's: right out to the edge of the flames)
     t.fkNext = time + B.again;                                     // TOUCHED IT (blocked, armored or dodged: it tries again in a moment)
     const hadShield = t.shielding;
-    if (applyHit(t, { dmg: B.touch, base: 20, growth: 0, angle: 0, noStop: true }, Math.sign(t.x - s.x) || o.face, s.mult, t.x, t.y - 50, { by: o }) && !hadShield) fkCatch(s, t);
+    if (applyHit(t, { dmg: B.touch, base: 20, growth: 0, angle: 0, noStop: true, burnThrough: !s.fromThrow }, Math.sign(t.x - s.x) || o.face, s.mult, t.x, t.y - 50, { by: o }) && !hadShield) fkCatch(s, t);
   }
   return false;
 }
 function drawFkBurn(s) {
-  const B = FK_BOLT, age = s.max - s.life, k = Math.min(1, age / 0.12) * Math.min(1, s.life / 0.35), now = time;
+  const B = FK_BOLT, age = s.max - s.life, k = Math.min(1, age / 0.12) * Math.min(1, s.life / (s.fromThrow ? 0.35 : 0.15)), now = time;   // (the bolt's goes out quickly: if you can see it, it can catch you)
   if (!(k > 0.02)) return;
   const R = (s.R || B.R) * (0.4 + 0.6 * k) * (1 + 0.35 * Math.max(0, 1 - age / 0.22)), n = sketch ? 16 : 40;
   ctx.save();
@@ -3413,6 +3418,15 @@ const CHARACTERS = {
     },
   },
 };
+// LANCE JR: Lance's son from an alternate timeline - his father's kit and build for now (see 36-lance-jr.js), but with BOTH arms
+CHARACTERS.LANCEJR = {
+  moves: { ...LANCE_MOVES },
+  stats: { ...CHARACTERS.LANCE.stats },
+  look: { ...CHARACTERS.LANCE.look, oneArm: false, bowl: undefined, gi: undefined, ki: '#ffe066',
+    jrHair: '#b7a3e0',        // lavender curtains (Super Saiyan: they lift into gold layers - see drawJrSsjHair)
+    jrFit: { jacket: '#5546bd', jacketD: '#33297a', tank: '#17171c', pants: '#33333d', pantsD: '#222229', boot: '#f0bc2c', bootD: '#b5861a', strap: '#4fb3c9', buckle: '#e0452c', steel: '#c9d2dc' },
+    idle: pose({ lean: 0.05, bob: -8, legA: [0.6, 0.45], legB: [-0.55, 0.12], armA: [0.75, -1.35], armB: [0.25, -1.75] }) },
+};
 const CHAR_NAMES = Object.keys(CHARACTERS);
 // ALT SKINS (Smash-style): one alternate look per fighter, picked with the SKIN button on your card on the select
 // screen. Only the LOOK changes - same moves, same stats. (lookFor() merges the alt over the fighter's normal look.)
@@ -3473,6 +3487,7 @@ for (const A of CHAR_ALTS.FLAMEKING) {
 }
 { const L = CHAR_ALTS.LANCE, d = L.find(A => A.name === 'DARK');      // ...and the dark blue skin in the CLASSIC orange gi, as its own skin
   if (d) L.push({ name: 'DARK CLASSIC', swatch: shade(d.swatch, 1.25), look: { body: d.look.body, gi: { ...CHARACTERS.LANCE.look.gi } } }); }
+for (const A of CHAR_ALTS.LANCE) if (A.name === 'DARK CLASSIC') A.look.antennae = true;   // (his dark BLUE skin in the orange gi: a Namekian's two antennae, like Piccolo's - see drawAntennae)
 // ...and two with real SKIN: the orange gi and a purple gi on flesh-coloured arms, hands and face (added last, so saved skin numbers don't move)
 CHAR_ALTS.LANCE.push({ name: 'ORANGE GI', swatch: '#f2761e', look: { body: '#e3b088', gi: { ...CHARACTERS.LANCE.look.gi } } },
                      { name: 'PURPLE GI', swatch: '#7b3fd1', look: { body: '#e3b088', ki: '#5cf07a', gi: { main: '#7b3fd1', dark: '#55279a', blue: '#8fe38a' } } });   // (purple gi: GREEN ki, light green sash, undershirt + boots)
@@ -3495,7 +3510,7 @@ function addPowerJab(m, dmg) {
   m.chargedHit = { min: 0.25, lunge: 560,
     hitboxes: m.hitboxes.map(h => ({ ...h, x: h.x + 8, r: h.r + 8, dmg, base: 470, growth: 7, angle: 38, xray: undefined })) };
 }
-for (const name of CHAR_NAMES) if (!CHARACTERS[name].moves.jab.cloneStrike) addPowerJab(CHARACTERS[name].moves.jab, name === 'LANCE' ? 9 : 11);   // Lance hits softer (Colbalias's clone string has no power jab)
+for (const name of CHAR_NAMES) if (name !== 'LANCEJR' && !CHARACTERS[name].moves.jab.cloneStrike) addPowerJab(CHARACTERS[name].moves.jab, name === 'LANCE' ? 9 : 11);   // Lance hits softer (Colbalias's clone string has no power jab)
 addPowerJab(COLBY_PUNCHES.p1, 11);       // bare-handed: the first hit of the string (kick or punch) can be charged too
 for (const h of AIDEN_MOVES.jab.chargedHit.hitboxes) { h._truck = false; truckHit(h); }   // Aiden's charged chop hits like a truck too
 addPowerJab(COLBY_PUNCHES.k1, 11);
