@@ -1,18 +1,24 @@
-// ---------------- ARCADE MODE: a 32-fighter TOURNAMENT, then a BONUS ROUND against the boss Colbalias ----------------
-// Pick your fighter and a difficulty. You're dropped into a random spot in a 32-fighter single-elimination bracket of
+// ---------------- ARCADE MODE: a 64-fighter TOURNAMENT, then a BONUS ROUND against the boss Colbalias ----------------
+// Pick your fighter and a difficulty. You're dropped into a random spot in a 64-fighter single-elimination bracket of
 // random opponents (a fresh draw every run). Win your match and you go through; every OTHER match in that round is
 // fought out in the background, so who you meet next is whoever won theirs. Win the FINAL and you're champion - then
 // the BONUS ROUND: the arcade-only BOSS Colbalias on HELLFIRE (one more shadow clone allowed out at once, and an extra
 // clone joining every exchange of his Shadow Clone Rush). Lose any tournament match and it all starts over - new draw.
-const ARCADE_SIZE = 32;
-const ARCADE_ROUND_NAMES = ['ROUND OF 32', 'ROUND OF 16', 'QUARTERFINAL', 'SEMIFINAL', 'FINAL', 'BONUS ROUND'];
-const ARCADE_FINAL = 4, ARCADE_BONUS = 5;                     // (round indexes: the final, then the bonus round)
+const ARCADE_SIZE = 64;
+const ARCADE_ROUND_NAMES = ['ROUND OF 64', 'ROUND OF 32', 'ROUND OF 16', 'QUARTERFINAL', 'SEMIFINAL', 'FINAL', 'BONUS ROUND'];
+const ARCADE_COL_NAMES = ['ROUND OF 64', 'ROUND OF 32', 'ROUND OF 16', 'QUARTERS', 'SEMIS', 'FINAL'];   // (over the bracket's columns)
+const ARCADE_FINAL = 5, ARCADE_BONUS = 6;                     // (round indexes: the final, then the bonus round)
 const ARCADE_DIFFS = ['EASY', 'NORMAL', 'HARD', 'MASTER', 'IMPOSSIBLE'];
 const ARCADE_STOCKS = 3;
 // WATCH CPU: the whole tournament played out by a CPU (your fighter + difficulty) - no stars, just a show. Each screen moves
 // itself on after a moment, and a finished tournament (won or lost) rolls straight into a brand new one. ESC = leave.
 const ARCADE_WATCH = { vs: 2.6, lose: 4, win: 7 };
-const ARCADE_NO_REPEAT = 0.99;                                 // (the chance a character you've already fought this run gets swapped out of your next match)
+// NO REPEAT OPPONENTS (almost never) - RIGGED INTO THE DRAW, so the bracket never changes once it's made: whoever you meet in
+// round r can only come out of ONE block of the bracket (the 1, 2, 4, 8, 16 then 32 slots beside yours), so each block is
+// filled from its OWN little group of characters, no character in two groups. Whoever comes through to face you is someone
+// new every round. (ARCADE_LEAK: the small chance any one slot gets a random fighter from outside its group instead -
+// so a repeat CAN happen, just very rarely.)
+const ARCADE_LEAK = 0.005;
 // THE TITLE you're chasing: the arcade tournament is THE BIGGEST RICHARD: LEGENDS COLLIDE - win it and the belt is yours
 const ARCADE_TITLE = 'THE BIGGEST RICHARD', ARCADE_SUB = 'LEGENDS COLLIDE';
 // COLTEN's loadout in ARCADE (and BOSS PRACTICE): picked on its fighter screen, and remembered
@@ -105,20 +111,32 @@ function drawArcadeStars(th) {
     });
   });
 }
-const ARCADE_OUT = ['STICKMAN', 'OLDMAN'];   // (not in arcade - to play or to fight: Stickman, and the Old Man until he's ready)   (Flame King: IN)
+const ARCADE_OUT = ['STICKMAN'];   // (not in arcade - to play or to fight: Stickman)   (Flame King, the Old Man and Lance Jr: IN)
 const arcadePicks = () => ROSTER.filter(c => c && !ARCADE_OUT.includes(c));
 function openArcade(dev, practice = false) {   // (practice = MINIGAMES > BOSS PRACTICE: straight to the boss, no stars)
   arcade = { phase: 'pick', sel: 0, diff: 1, round: 0, t: 0, dev: dev || 'keyboard', active: false, saved: null, br: null, watch: false, practice };
   scene = 'arcade';
 }
-// A NEW BRACKET: you + 31 random fighters, shuffled into the 32 slots. br.rounds[r] = who's still in at round r
-// (rounds[0] = all 32, rounds[1] = the 16 who won their first match... rounds[5] = the champion).
+// A NEW BRACKET: you + 63 fighters, in the 64 slots. br.rounds[r] = who's still in at round r
+// (rounds[0] = all 64, rounds[1] = the 32 who won their first match... rounds[6] = the champion).
+// Your opponent in round r comes out of the block of 2^r slots next to yours (see ARCADE_LEAK): the foes are shuffled and
+// dealt out into one group per block - the bigger blocks get more of them - and each block is filled from its own group.
 function arcadeNewBracket(A) {
   const pool = arcadePicks(), me = pool[A.sel] || pool[0];
-  const field = [{ c: me, me: true }];
   const foes = pool.filter(c => c !== 'COLBALIAS');            // (Colbalias is saved for the BONUS ROUND - he never turns up in the bracket)
-  for (let i = 1; i < ARCADE_SIZE; i++) field.push({ c: foes[Math.floor(realRandom() * foes.length)], me: false });
-  for (let i = field.length - 1; i > 0; i--) { const j = Math.floor(realRandom() * (i + 1)); [field[i], field[j]] = [field[j], field[i]]; }
+  const deck = foes.slice();
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(realRandom() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  const groups = Array.from({ length: ARCADE_FINAL + 1 }, () => []);
+  deck.forEach((c, i) => groups[i < groups.length ? i : groups.length - 1 - ((i - groups.length) % (groups.length - 1))].push(c));   // (one each, then the rest to the biggest blocks first)
+  const slot = Math.floor(realRandom() * ARCADE_SIZE), field = new Array(ARCADE_SIZE);
+  field[slot] = { c: me, me: true };
+  for (let r = 0; r <= ARCADE_FINAL; r++) {                       // block r: the 2^r slots you'd meet in round r
+    const n = 1 << r, start = ((slot >> r) ^ 1) << r, G = groups[r].length ? groups[r] : foes;
+    for (let i = start; i < start + n; i++) {
+      const from = realRandom() < ARCADE_LEAK ? foes : G;
+      field[i] = { c: from[Math.floor(realRandom() * from.length)], me: false };
+    }
+  }
   A.br = { rounds: [field] };
   A.round = 0; A.bonusLost = false; A.lostTo = null; A.following = null;
 }
@@ -141,17 +159,7 @@ function arcadeAdvance(A) {
     const a = R[i], b = R[i + 1];
     next.push(a.me ? a : b.me ? b : (realRandom() < 0.5 ? a : b));
   }
-  // NO REPEAT OPPONENTS IN ONE RUN (almost never): if whoever comes through to face you next is a character you've
-  // ALREADY fought this tournament, the OTHER one from their match goes through instead - and if that one's a repeat
-  // too, the one coming through turns out to be someone you haven't fought yet
-  const fought = new Set();
-  for (let r = 0; r <= A.round; r++) { const Rr = A.br.rounds[r], k = Rr ? Rr.findIndex(e => e.me) : -1; if (k >= 0 && Rr[k ^ 1]) fought.add(Rr[k ^ 1].c); }
-  const mi = next.findIndex(e => e.me), ni = mi ^ 1;
-  if (next[ni] && fought.has(next[ni].c) && realRandom() < ARCADE_NO_REPEAT) {
-    const a = R[ni * 2], b = R[ni * 2 + 1], other = next[ni] === a ? b : a;
-    if (other && !other.me && !fought.has(other.c)) next[ni] = other;
-    else { const pool = arcadePicks().filter(c => c !== 'COLBALIAS' && !fought.has(c)); if (pool.length) next[ni].c = pool[Math.floor(realRandom() * pool.length)]; }
-  }
+  // (no swapping anyone about here: the draw itself keeps repeats away - see ARCADE_LEAK - so the bracket stays as it was drawn)
   A.br.rounds[A.round + 1] = next;
 }
 // (your normal couch setup is put away while you play arcade, and put back when you leave)
@@ -323,9 +331,11 @@ function drawArcade() {
     // meeting in the centre - and the champion's box (+ the bonus round) above them.
     // top = y of the first box, sp = the gap between the first-round boxes
     const bracket = (top, sp) => {
-      const br = A.br, bw = 104, bh = Math.min(22, sp - 2), colX = [10, 130, 250, 370, 490], half = ARCADE_SIZE / 2;
+      // (THE ROUND OF 64 is packed in at half the spacing - from the round of 32 on, everything sits where it always did)
+      const br = A.br, bw = 90, bh = Math.min(22, sp - 2), colX = [6, 104, 202, 300, 398, 496], half = ARCADE_SIZE / 2, u = sp / 2;
+      const bhOf = r => r === 0 ? Math.max(6, u - 1.5) : bh;
       const R = r => (br && br.rounds[r]) || null;
-      const yOf = (r, i) => { const n = half >> r, k = i % n, span = (1 << r); return top + (k * span + (span - 1) / 2) * sp; };   // (each box sits midway between the two it came from)
+      const yOf = (r, i) => { const n = half >> r, k = i % n, span = (1 << r); return top + (k * span + (span - 1) / 2) * u - (r === 0 ? 0 : (bh - bhOf(0)) / 2); };   // (each box sits midway between the two it came from)
       const xOf = (r, i) => { const n = half >> r; return i < n ? colX[r] : W - colX[r] - bw; };
       const cur = A.round, live = A.phase === 'vs' || A.phase === 'pick';
       // the connector lines first
@@ -333,7 +343,7 @@ function drawArcade() {
       for (let r = 0; r < ARCADE_FINAL; r++) {
         const n = ARCADE_SIZE >> r;
         for (let i = 0; i < n; i++) {
-          const x = xOf(r, i), y = yOf(r, i) + bh / 2, left = i < n / 2, j = i >> 1;
+          const x = xOf(r, i), y = yOf(r, i) + bhOf(r) / 2, left = i < n / 2, j = i >> 1;
           const nx = xOf(r + 1, j), ny = yOf(r + 1, j) + bh / 2;
           const ex = left ? x + bw : x, tx = left ? nx : nx + bw, mx = (ex + tx) / 2;
           const nxt = R(r + 1), went = nxt && R(r) && nxt[j] === R(r)[i];
@@ -346,6 +356,7 @@ function drawArcade() {
         sctx.beginPath(); sctx.moveTo(W / 2, ly); sctx.lineTo(W / 2, ly - sp * 2.2); sctx.stroke(); }
       // the boxes
       const drawBox = (x, y, e, opts = {}) => {
+        const bh = opts.bh || bhOf(1);
         const me = e && e.me, out = opts.out, now = opts.now, glow = now ? 0.65 + 0.35 * Math.sin(menuTime * 6) : 1;
         if (!sk) {
           sctx.fillStyle = 'rgba(8,6,8,0.85)'; sctx.fillRect(x, y, bw, bh);
@@ -358,7 +369,7 @@ function drawArcade() {
         }
         if (!e) return;
         const name = (me ? (A.watch ? 'CPU - ' : 'YOU - ') : '') + charName(e.c);
-        sctx.textAlign = 'left'; sctx.font = F(bh > 18 ? 12 : 10, true);
+        sctx.textAlign = 'left'; sctx.font = F(bh > 18 ? 12 : bh > 10 ? 10 : 7, true);
         sctx.fillStyle = out ? (sk ? 'rgba(29,27,42,0.35)' : 'rgba(255,255,255,0.3)') : me ? (sk ? INK : '#ffffff') : opts.boss ? (sk ? MARKERS[0] : '#ff8a8a') : (sk ? INK : '#e8e0e4');
         let txt = name; while (sctx.measureText(txt).width > bw - 10 && txt.length > 3) txt = txt.slice(0, -1);
         sctx.fillText(txt, x + 5, y + bh / 2 + 4);
@@ -369,12 +380,12 @@ function drawArcade() {
         for (let i = 0; i < n; i++) {
           const e = ent && ent[i], out = !!(e && nxt && nxt[i >> 1] !== e);
           const now = live && br && r === cur && e && (e.me || (ent[i ^ 1] && ent[i ^ 1].me)) && A.phase === 'vs';
-          drawBox(xOf(r, i), yOf(r, i), e, { out, now });
+          drawBox(xOf(r, i), yOf(r, i), e, { out, now, bh: bhOf(r) });
         }
       }
       // round names over the columns
       sctx.textAlign = 'center'; sctx.font = F(10, true); sctx.fillStyle = dim;
-      ['ROUND OF 32', 'ROUND OF 16', 'QUARTERS', 'SEMIS', 'FINAL'].forEach((nm, r) => { sctx.fillText(nm, colX[r] + bw / 2, top - 8); sctx.fillText(nm, W - colX[r] - bw / 2, top - 8); });
+      ARCADE_COL_NAMES.forEach((nm, r) => { sctx.fillText(nm, colX[r] + bw / 2, top - 8); sctx.fillText(nm, W - colX[r] - bw / 2, top - 8); });
       // the CHAMPION's box + the trophy, and the BONUS ROUND beside it
       const cy = yOf(ARCADE_FINAL, 0) - sp * 2.2 - bh, cx = W / 2 - bw / 2, champ = R(ARCADE_FINAL + 1) && R(ARCADE_FINAL + 1)[0];
       drawBox(cx, cy, champ, { now: false });
@@ -404,7 +415,7 @@ function drawArcade() {
     } else if (A.phase === 'pick') {
       belt(W / 2, 52, 1.05);
       sctx.font = F(15); sctx.fillStyle = dim; sctx.textAlign = 'center';
-      sctx.fillText('32 legends. ONE belt. Win 5 in a row to be crowned ' + ARCADE_TITLE + ' - then defend it against the BONUS BOSS.', W / 2, 104);
+      sctx.fillText('64 legends. ONE belt. Win 6 in a row to be crowned ' + ARCADE_TITLE + ' - then defend it against the BONUS BOSS.', W / 2, 104);
       bracket(146, 16);
     }
     if (A.phase === 'pick') {
@@ -491,7 +502,7 @@ function drawArcade() {
     } else if (A.phase === 'lose') {
       title('KNOCKED OUT', 92, 72, '#ff2a2a');
       sctx.textAlign = 'center'; sctx.font = F(22); sctx.fillStyle = ink;
-      sctx.fillText('Out in the ' + ARCADE_ROUND_NAMES[A.round].toLowerCase() + ' to ' + charName(A.lostTo || '') + ' - ' + ARCADE_TITLE + ' slips away. A new tournament starts from the round of 32.', W / 2, 136);
+      sctx.fillText('Out in the ' + ARCADE_ROUND_NAMES[A.round].toLowerCase() + ' to ' + charName(A.lostTo || '') + ' - ' + ARCADE_TITLE + ' slips away. A new tournament starts from the round of 64.', W / 2, 136);
       bracket(176, 16);
       sctx.font = F(20); sctx.fillStyle = dim;
       if (A.watch) sctx.fillText('WATCH CPU - A NEW TOURNAMENT STARTS IN A MOMENT   -   ESC = LEAVE', W / 2, H - 30);
@@ -1195,10 +1206,15 @@ function drawDoodleTitle(cx, y, size) {
 const TITLE_CAST = [
   // the back row: up in the AIR, leaping in over the front row
   { ch: 'SEVON',     key: 'fair',          which: 'strike', x: 100,  y: 470, s: 1.25, face: 1,  fx: 'flame', air: true },
-  { ch: 'HAILIE',    key: 'neutralRanged', which: 'strike', x: 310,  y: 445, s: 1.25, face: 1,  fx: 'rasengan', air: true, hand: 'b',
+  { ch: 'HAILIE',    key: 'neutralRanged', which: 'strike', x: 1176, y: 300, s: 1.25, face: -1, fx: 'rasengan', air: true, hand: 'b',   // (the RIGHT side: up in the top corner, facing in)
     pz: { armA: [-0.7, -0.9], armB: [1.45, -0.2] } },   // (Rasengan in her back hand, thrust forward - the kunai in her front one)
   { ch: 'COLBALIAS', key: 'sideGround',    which: 'strike', x: 1180, y: 470, s: 1.3,  face: -1, fx: 'demon', air: true },
   { ch: 'AIDEN',     key: 'fair',          which: 'strike', x: 965,  y: 450, s: 1.15, face: -1, fx: 'fire', air: true },
+  // the top row: up in the corners beside the title, flying in highest of all
+  { ch: 'LANCEJR',   key: 'fair', which: 'strike', x: 96, y: 300, s: 1.3, face: 1, fx: 'jrslash', air: true, blade: true,
+    pz: pose({ lean: 0.55, bob: -4, legA: [1.75, 2.05], legB: [-1.05, 0.45], armA: [1.2, 0.12], armB: [-1.35, -0.55], sw: 1.0 }) },   // (leaping IN: lead knee driven up, back leg kicked out behind, the blade cut down through in front and the free arm flung back)   // (his SIDE SLASH: the sword out, swung through in front of him mid-leap)
+  { ch: 'OLDMAN',    key: 'jab', which: 'strike', x: 760, y: 156, s: 1.3, face: 1, air: true,   // (in the MIDDLE, stood up on top of the title, looking off to the right)
+    pz: pose({ lean: -0.04, bob: -2, legA: [0.12, 0.05], legB: [-0.12, 0.05], armA: [-0.45, -1.3], armB: [-0.35, -1.25] }) },   // (the old master, CALM: stood straight, hands clasped behind his back)
   // the front row: on the floor
   { ch: 'COLBY',     key: 'uair', move: () => COLBY_REAPERS_ARC, which: 'strike', x: 150,  y: 706, s: 1.8,  face: 1,  fx: 'reap', pz: { lean: -0.3, bob: 0, legA: [0.3, 0.3], legB: [-0.45, 0.35] } },
   { ch: 'LANCE',     key: 'neutralRanged', which: 'strike', x: 318,  y: 706, s: 1.7,  face: 1,  fx: 'kame',
@@ -1313,6 +1329,17 @@ function tcFront(c, pz, look, theme) {
     if (theme !== 'sketch') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; }
     tcFlames(h.x, h.y + 10 * S, 34 * S, 40 * S, theme === 'sketch' ? [MARKERS[2], MARKERS[0]] : ['#ff8a3c', '#ffd23f', '#ff4a20'], theme, 7, 0.9);
     if (theme !== 'sketch') ctx.restore();
+  } else if (c.fx === 'jrslash') {                                 // LANCE JR: the trail his sword leaves, swept down from over his head into the cut
+    const h = titleHand(c, pz, look, 'a'), sx = h.chest.x, sy = h.chest.y - 14 * S;
+    const sw = pz.sw !== undefined ? pz.sw : 1.57, tx = h.x + Math.sin(sw) * 58 * S * c.face, ty = h.y + Math.cos(sw) * 58 * S;   // (the blade's TIP: the trail ends right on it)
+    const end = Math.atan2(ty - sy, (tx - sx) * c.face), r = Math.hypot(tx - sx, ty - sy), start = end - 1.9;
+    const A = q => c.face > 0 ? q : Math.PI - q;                    // (mirrored when he faces left)
+    ctx.lineCap = 'round'; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 6; k++) {
+      ctx.strokeStyle = `rgba(220,230,255,${0.3 - k * 0.045})`; ctx.lineWidth = (10 - k * 1.4) * S / 1.3;
+      ctx.beginPath(); ctx.arc(sx, sy, r - k * 3 * S, A(start + k * 0.1), A(end - 0.04), c.face < 0); ctx.stroke();
+    }
+    ctx.restore();
   } else if (c.fx === 'flame') {                                   // SEVON: Flame Draw - fire trailing off the blade
     const h = titleHand(c, pz, look, 'a');
     if (theme !== 'sketch') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; }
@@ -1337,7 +1364,7 @@ function drawTitleCast(theme) {
     tcBehind(c, pz, look, theme);
     ctx.save(); ctx.translate(c.x, c.y); ctx.scale(S, S);
     if (theme === 'cg') { ctx.shadowColor = (CHAR_INFO[c.ch] && CHAR_INFO[c.ch].a) || '#ffffff'; ctx.shadowBlur = 18; }
-    drawFigure({ x: 0, y: 0, vx: 0, vy: 0, face: c.face, pose: pz, squash: 0, color: look.body || '#e8e8e8', ink: theme === 'sketch' ? INK : '#1b1b1b', look, transformed: false });
+    drawFigure({ x: 0, y: 0, vx: 0, vy: 0, face: c.face, pose: pz, squash: 0, color: look.body || '#e8e8e8', ink: theme === 'sketch' ? INK : '#1b1b1b', look, transformed: false, jrBlade: !!c.blade });
     ctx.restore();
     tcFront(c, pz, look, theme);
   }

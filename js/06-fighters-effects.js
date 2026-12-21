@@ -306,6 +306,7 @@ function stopKameCharge(f) {
 function isKameCharging(f) {
   const a = f.action;
   if (a && a.type === 'attack' && a.move.chargeSfx === 'kame' && (a.phase === 'startup' || a.phase === 'charge')) return true;
+  if (a && a.type === 'attack' && a.move.kameRocket && a.can !== false && (a.fx === 'wind' || (a.fx === 'rise' && a.t < 0.35))) return true;   // (the Old Man's Kamehameha Rocket: his Kamehameha's sound, on into the blast)
   if (a && a.type === 'ultBeam' && a.phase === 'charge' && !CHARACTERS[f.char].ult.fkBeam) return true;   // Final Kamehameha charge (not Flame King's fire)
   if (ult && ult.user === f && ult.def.chargeSfx === 'kame' && ult.phase === 'final' && !ult.slashed) return true;
   return false;

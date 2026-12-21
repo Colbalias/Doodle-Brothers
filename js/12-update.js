@@ -127,6 +127,7 @@ function updateEffects(dt) {
   }
   for (let i = stains.length - 1; i >= 0; i--) { stains[i].life -= dt; if (stains[i].life <= 0) stains.splice(i, 1); }
   for (let i = ghosts.length - 1; i >= 0; i--) { ghosts[i].life -= dt; if (ghosts[i].life <= 0) ghosts.splice(i, 1); }
+  if (typeof updateOmDecoys === 'function') updateOmDecoys(dt);   // (THE OLD MAN's Z vanish smoke doubles - see 37-evil-containment.js)
   for (let i = koFlashes.length - 1; i >= 0; i--) { koFlashes[i].t -= dt; if (koFlashes[i].t <= 0) koFlashes.splice(i, 1); }
   shake = Math.max(0, shake - dt * 30);
 
@@ -207,9 +208,12 @@ function updateSim(dt) {
   for (const f of fighters.slice()) {
     if (f.uiFrozen) continue;
     if (ult && ult.locked && ult.locked.has(f)) { tickPose(f, dt); continue; }   // (a LIVE ultimate is moving these two itself)
-    const inp = readyT > 0 && !demo ? emptyInput() : demo && !f.minion ? demoInput(f) : inputFor(f);   // (frozen till the countdown's done)
+    const inp0 = readyT > 0 && !demo ? emptyInput() : demo && !f.minion ? demoInput(f) : inputFor(f);   // (frozen till the countdown's done)
+    if (f.jarred) jarStep(f, dt);
+    const inp = f.jarred ? jarInput(f, inp0) : inp0;                // (in the Old Man's jar: a shuffle and one hop)
     ultHitCtx = isUltSource(f);
     updateFighter(f, inp, dt);
+    if (f.jarred) jarAfter(f);
     ultHitCtx = false;
     tickPose(f, dt);
     updateSmear(f, dt);                                    // white attack smears

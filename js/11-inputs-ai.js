@@ -898,7 +898,7 @@ function aiInput(f, level) {
   // Keep a combo going once the first hit lands
   const act = f.action;
   // COLTEN's CROSS SLASH (side K): one press per cut - press again as each cut lands, all the way to the 4th
-  if (act && act.type === 'attack' && act.move && act.move.ckSlash && act.fx === 'slash' && act.struck && act.n < CK.strokes - 1 && act.t >= CK.hitAt + 0.02 &&
+  if (act && act.type === 'attack' && act.move && act.move.ckSlash && act.fx === 'slash' && act.struck && act.n < (act.move.ckN || CK.strokes) - 1 && act.t >= CK.hitAt + 0.02 &&
       Math.random() < 0.55 + 0.45 * L.combo) ai.tapSpc = true;
   // (Colbalias: his CLONES land the hits in his string - so it counts as landed when they're stunned in front of him)
   const cloneLanded = f.look && f.look.demonMeter && o && o.action && o.action.type === 'hitstun' && Math.abs(o.x - f.x) < 260;
@@ -1719,6 +1719,7 @@ function aiUltFits(f, def, o, adx, dy, oa) {
   if (def.amaterasu) return adx < 950 && Math.abs(dy) < 60 && !o.amaBurn;
   if (def.kiBlade) return adx < 480 && lined && !dodging;
   if (def.rush) return adx < 450 && lined && !dodging;
+  if (def.ecw) return adx < 520 && Math.abs(dy) < 80 && !dodging && !o.jarred;   // (the wave rolls along the floor)
   if (def.godChidori) return adx < 520 && lined && !dodging;
   if (def.reaperGod) return adx < 320 && lined && !dodging;                                      // (a dash catch)
   if (def.dragon || def.megazord || def.cAirStrike || def.hKunaiUlt || def.statue || def.legion) return adx < 1000;   // (reach them anywhere)

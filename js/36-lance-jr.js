@@ -10,8 +10,8 @@ const JR = CHARACTERS.LANCEJR;
 for (const k in CHARACTERS.LANCE) if (!(k in JR)) JR[k] = CHARACTERS.LANCE[k];   // (his father's ultimates, throws and forms)
 // his skins: the same outfit in other colours (not the usual DARK one - that only shaded his skin, the clothes stayed the same)
 CHAR_ALTS.LANCEJR = [{ name: 'CLASSIC', swatch: '#ecbf95', look: { body: '#ecbf95' } }, ...[                    // (his default is his father's BLUE; this one has real skin)
-  ['CRIMSON', '#b3262e', '#6d1219', '#b7a3e0'], ['SKY BLUE', '#3f9fe0', '#22618f', '#b7a3e0', '#ecbf95'],
-  ['FOREST', '#2f8a4c', '#1a5230', '#b7a3e0'], ['MIDNIGHT', '#2b2f45', '#171a29', '#8f7fd0'], ['WHITE', '#e4e7ee', '#a3a9ba', '#b7a3e0'],
+  ['CRIMSON', '#b3262e', '#6d1219', '#cf4a24'], ['SKY BLUE', '#3f9fe0', '#22618f', '#cf4a24', '#ecbf95'],
+  ['FOREST', '#2f8a4c', '#1a5230', '#cf4a24'], ['MIDNIGHT', '#2b2f45', '#171a29', '#a83a1c'], ['WHITE', '#e4e7ee', '#a3a9ba', '#cf4a24'],
 ].map(([name, jacket, jacketD, jrHair, body]) => ({ name, swatch: jacket, look: { jrHair, ...(body ? { body } : {}), jrFit: { ...JR.look.jrFit, jacket, jacketD } } }))];
 JR.lanceCap = 2;                                                   // (the top of his ladder: SUPER SAIYAN 2)
 
@@ -207,7 +207,7 @@ JR_STRING.uair = { name: 'Up Swipe', startup: 0.07, active: 0.14, endlag: 0.18, 
   fire(f) { sfx.slash(0.7); } };
 // AIR DOWN J: DOWN THRUST (young Link's) - the sword pointed straight down under him and he DROPS onto them. Every hit POGOS him
 // back up off them (up to POGO.max a time), and it can hit again on the way back down. Landing ends it.
-const POGO = { fall: 820, hang: 0.12, hangVy: 90, bounce: -1080, again: 0.16, max: 4 };   // (hang: a moment poised over them first, then the drop builds up)
+const POGO = { fall: 820, hang: 0.12, hangVy: 90, bounce: -1080, again: 0.16, max: 4, drop: 1200, dropT: 0.18, ease: 5000 };   // (drop / dropT: the first PLUNGE off the hang - as fast as anything falls - then it eases back down to the normal fall)   // (hang: a moment poised over them first, then the drop builds up)
 JR_STRING.dair = { name: 'Down Thrust', startup: 0.1, active: 2.5, endlag: 0.2, landLag: 0.2, whiffLag: 0.08, jrSword: true,
   hitboxes: [{ x: 6, y: 20, r: 26, dmg: 6, base: 300, growth: 3, angle: 72 }],
   wind: pose({ lean: -0.1, legA: [0.9, 1.9], legB: [0.6, 1.7], armA: [2.6, -0.4], armB: [0.8, -1.6], sw: 3.1 }),           // sword raised...
@@ -221,7 +221,9 @@ JR_STRING.dair = { name: 'Down Thrust', startup: 0.1, active: 2.5, endlag: 0.2, 
     }
     if (a.pogoT !== undefined && a.t - a.pogoT > POGO.again) { a.hit.clear(); a.pogoT = undefined; }   // (it can hit again on the way back down)
     if (a.t < POGO.hang && a.pogoT === undefined && !a.pogo) f.vy = Math.min(f.vy, POGO.hangVy);   // (poised for a moment...)
-    f.vy = Math.min(f.vy, POGO.fall);                                // (...then gravity takes him down, sword first, up to a fast drop)
+    const plunge = !a.pogo && a.pogoT === undefined && a.t >= POGO.hang && a.t < POGO.hang + POGO.dropT;
+    if (plunge) f.vy = Math.max(f.vy, POGO.drop);                     // (...then he PLUNGES - a hard first drop, sword first...)
+    else if (f.vy > POGO.fall) f.vy = approach(f.vy, POGO.fall, POGO.ease * dt);   // (...easing back to his normal fall after it)
     return false;
   } };
 JR.moves = { ...LANCE_MOVES, ...JR_STRING,
@@ -265,7 +267,100 @@ JR.moves.neutralRanged = { ...BURN_MOVE, name: 'Burning Attack', charge: true, s
     }
     return BURN_MOVE.step.call(this, f, a, dt);
   } };
-JR.moves.sideRanged = LANCE_MOVES.sideRanged;
+// ---------------- SIDE K: JUSTICE SLASH (Colten's old Cross Slash, made his) ----------------
+// A string of sword cuts, ONE PER PRESS of side K. Every cut STUNS them for a moment and brushes one stroke of the kanji
+// 正 (JUSTICE) in the air beside him - indigo ink with a burning GOLD edge; the 5th cut completes it, the kanji FLASHES and
+// that last cut hits much harder and launches. The stun only just lasts until the next cut IF he presses straight away -
+// be slow at all and they're free to get out of the way. Like his ki, it MARKS whoever it catches (once a string), so his
+// next Z vanish can blink him straight behind them.
+const JRK = { strokes: 5, slashT: 0.14, hitAt: 0.06, window: 0.45, stun: 0.34, lunge: 300, reach: 62, r: 50, endlag: 0.28,
+              hit: { dmg: 2.4, base: 60, growth: 0, angle: 45 }, final: { dmg: 7, base: 440, growth: 5.2, angle: 38 } };
+const JRK_GROUND = { legA: [0.9, 0.9], legB: [-0.7, 0.2] };
+const JRK_POSES = () => [                                           // the five cuts: down, across, up, across, and DOWN through
+  { wind: JR_STRING.jab.wind, strike: JR_STRING.jab.strike },
+  { wind: JR_STRING.jab2.wind, strike: JR_SPIN[0] },
+  { wind: pose({ ...JR_STRING.uair.wind, ...JRK_GROUND }), strike: pose({ ...JR_STRING.uair.strike, ...JRK_GROUND, armA: [3.3, 0.05], sw: 3.4 }) },
+  { wind: pose({ ...JR_STRING.fair.wind, ...JRK_GROUND }), strike: pose({ ...JR_STRING.fair.strike, ...JRK_GROUND }) },
+  { wind: JR_STRING.jab.wind, strike: pose({ ...JR_GUARD, lean: 0.55, bob: -18, legA: [1.15, 1.2], legB: [-0.95, 0.15], armA: [1.0, 0.1], sw: 0.55 }) }];
+JR.moves.sideRanged = { name: 'Justice Slash', startup: 0.05, active: 0.1, endlag: JRK.endlag, landLag: 0.12, ckSlash: true, ckN: JRK.strokes, jrSword: true,
+  wind: JR_STRING.jab.wind, strike: JR_STRING.jab.strike,
+  step(f, a, dt) {
+    const P = JRK_POSES(), sc = (figureOf(f).look.scale || 1);
+    if (a.fx === undefined) { a.fx = 'slash'; a.n = 0; a.t = 0; a.phase = 'active'; a.struck = false; f.jrk = { n: 0, t: 0, flashT: 0, life: 1 }; f.spcBuf = 0; sfx.whoosh(); }
+    if (a.fx === 'slash') {
+      const Q = P[a.n]; a.poseOverride = { ...lerpPose(Q.wind, Q.strike, easeOut(clamp(a.t / JRK.slashT, 0, 1))), raw: true };
+      if (f.ground) f.vx = a.t < JRK.hitAt + 0.03 ? f.face * JRK.lunge : approach(f.vx, 0, FRICTION * dt); else f.vy = Math.min(f.vy, 60);
+      if (a.t >= JRK.hitAt && !a.struck) {                             // THE CUT - and a stroke of the kanji
+        a.struck = true; f.jrk.n = a.n + 1; f.jrk.t = 0;
+        const last = a.n === JRK.strokes - 1, g = 's' + a.n;
+        fxHit(f, a, f.x + f.face * JRK.reach * sc, f.y - 60 * sc, JRK.r * sc, last ? JRK.final : JRK.hit, f.face, g);
+        for (const t of (a.hitG && a.hitG[g]) || []) {
+          markKi(f, t, a);                                             // (MARKED - once a string)
+          if (!last && t.action && t.action.type === 'hitstun') {        // STUNNED - just long enough for the next cut, if he's quick
+            t.action.dur = t.action.t + JRK.stun; t.action.locked = true; t.vx = 0; t.vy = t.ground ? 0 : -20;
+            for (let k = 0; k < 3; k++) bolt(t.x, t.y - 50, Math.random() * Math.PI * 2, 30, 0.1, BURN_ATK.color);
+          }
+        }
+        if (last) {                                                    // 正 COMPLETE: it FLASHES - and this one sends them flying
+          f.jrk.flashT = 0.6; shake = Math.max(shake, 16); hitstop = Math.max(hitstop, 0.1); sfx.huge ? sfx.huge() : sfx.slam();
+          impactFrame = Math.max(impactFrame, 0.07); impactAt = { x: f.x + f.face * JRK.reach * sc, y: f.y - 60 * sc, ang: 0, all: false, focus: true };
+          burst(f.x + f.face * JRK.reach * sc, f.y - 60 * sc, ['#ffd94a', '#fff3b0', '#ffffff', '#8f7bff'], 30, 0, Math.PI, 700, { grav: 0 });
+        } else sfx.slash(1.1);
+      }
+      if (a.t >= JRK.slashT) { if (a.n >= JRK.strokes - 1) { a.fx = 'end'; a.phase = 'end'; a.t = 0; } else { a.fx = 'wait'; a.t = 0; } }
+      return true;
+    }
+    if (a.fx === 'wait') {                                             // waiting for the next press of side K
+      a.poseOverride = { ...P[a.n].strike, raw: true };
+      if (f.ground) f.vx = approach(f.vx, 0, FRICTION * dt); else f.vy = Math.min(f.vy, 120);
+      if (f.spcBuf > 0) { f.spcBuf = 0; a.n++; a.fx = 'slash'; a.t = 0; a.struck = false; ghosts.push({ fig: figureOf(f), life: 0.16, max: 0.16, color: '#ffd94a' }); sfx.whoosh(); return true; }
+      if (a.t >= JRK.window) { a.fx = 'end'; a.phase = 'end'; a.t = 0; }
+      return true;
+    }
+    a.poseOverride = null;
+    if (a.t >= JRK.endlag) f.action = null;
+    return true;
+  } };
+// THE KANJI 正 - five brush strokes in a 100 x 100 box (top bar, the centre stroke down, the short bar off it, the short
+// left stroke, then the long bottom bar), drawn with Colten's brush (ckBrushPoly)
+const JRK_BRUSH = [
+  { pts: [[16, 13], [50, 10], [84, 13]], w: t => 10 - 4 * t },
+  { pts: [[50, 13], [50, 50], [50, 88]], w: t => 11 - 3 * t },
+  { pts: [[52, 50], [66, 48], [80, 51]], w: t => 9 - 4 * t },
+  { pts: [[27, 52], [27, 70], [27, 88]], w: t => 9 - 2 * t },
+  { pts: [[7, 91], [50, 88], [95, 91]], w: t => t < 0.85 ? 8 + 6 * t : 13 * (1 - (t - 0.85) / 0.15) + 2 },
+];
+function drawJrKanji() {
+  for (const f of fighters) {
+    const K = f.jrk; if (!K) continue;
+    if (f.respawnTimer > 0) { f.jrk = null; continue; }
+    K.t += 1 / 60;
+    const live = f.action && f.action.type === 'attack' && f.action.move === JR.moves.sideRanged && f.action.fx !== 'end';
+    if (K.flashT > 0) K.flashT -= 1 / 60; else if (!live) { K.life -= 1 / 60 * 1.8; if (K.life <= 0) { f.jrk = null; continue; } }
+    const sc = (figureOf(f).look.scale || 1), S = 80 * sc, fl = Math.max(0, K.flashT) / 0.6, k = (1 + 0.3 * fl) * S / 100;
+    const cx = f.x - f.face * 92 * sc, cy = f.y - 170 * sc, al = Math.max(0, Math.min(1, K.life));
+    const toW = (x, y) => ({ x: cx + (x - 50) * k, y: cy + (y - 50) * k });
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-50, -50); ctx.globalAlpha = al;
+    const fillPoly = poly => { ctx.beginPath(); ctx.moveTo(poly[0][0], poly[0][1]); for (const q of poly) ctx.lineTo(q[0], q[1]); ctx.closePath(); };
+    const g = ctx.createRadialGradient(50, 50, 4, 50, 50, 70); g.addColorStop(0, 'rgba(255,210,60,' + (0.22 + 0.4 * fl) + ')'); g.addColorStop(1, 'rgba(140,110,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(-25, -25, 150, 150);
+    for (let i = 0; i < JRK_BRUSH.length; i++) {
+      const st = JRK_BRUSH[i], done = i < K.n, frac = !done ? 1 : i === K.n - 1 ? clamp(K.t / 0.1, 0.02, 1) : 1;
+      const { poly, c } = ckBrushPoly(st, frac);
+      if (!done) { fillPoly(poly); ctx.fillStyle = 'rgba(10,8,30,0.28)'; ctx.fill(); continue; }   // (still to come: a faint shadow)
+      ctx.shadowColor = fl > 0 ? '#fffbe0' : '#ffc21a'; ctx.shadowBlur = 14 + 26 * fl;           // GOLD EDGE glowing round it...
+      fillPoly(poly); ctx.strokeStyle = fl > 0.35 ? '#fffbe0' : '#ffd94a'; ctx.lineWidth = 4.5 + Math.sin(time * 18 + i) * 1.2; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.shadowBlur = 0;
+      const ink = ctx.createLinearGradient(0, 0, 100, 100); ink.addColorStop(0, fl > 0.35 ? '#fff3b0' : '#2a2370'); ink.addColorStop(1, fl > 0.35 ? '#ffc21a' : '#120d3a');   // ...the indigo ink on top
+      fillPoly(poly); ctx.fillStyle = ink; ctx.fill();
+      if (al > 0.2 && Math.random() < (fl > 0 ? 0.9 : 0.35) * frac) {   // golden ki sparks drifting up off it
+        const q = c[Math.floor(Math.random() * c.length)], w = toW(q.x, q.y - q.w * 0.3);
+        particles.push({ x: w.x, y: w.y, vx: (Math.random() - 0.5) * 40, vy: -60 - Math.random() * 80, life: 0.3, max: 0.3, size: 2, color: Math.random() < 0.4 ? '#ffffff' : '#ffd94a', type: 'bit', grav: 0 });
+      }
+    }
+    ctx.restore();
+  }
+}
 function burnAttackShot(f, mult, c = 0) {
   const B = BURN_ATK, air = !f.ground, an = air ? B.airAngle : 0, R = lerp(B.r, B.rFull, clamp(c, 0, 1));   // (c: how charged - a bigger ball)
   if (f.action) f.action.burnAir = air;

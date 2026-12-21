@@ -635,6 +635,7 @@ function startDodge(f, dir, down, up) {
   if (f.ground) {
     if (dir && !down) {
       f.action = { type: 'roll', t: 0, ...fatigued(f, ROLL), dx: dir, ghostT: 0 };
+      if (typeof omDecoy === 'function') omDecoy(f);          // (THE OLD MAN: a smoke double left where he was)
       dust(f.x, f.y, 6, 1);
     } else {
       f.action = { type: 'spot', t: 0, ...fatigued(f, SPOT_DODGE), ghostT: 0 };
@@ -652,6 +653,7 @@ function startDodge(f, dir, down, up) {
     f.action = { type: 'air', t: 0, ...fatigued(f, AIR_DODGE, airDodgeMax(f)), dx, dy, ghostT: 0 };
     if (dx || dy) { f.vx = dx * f.action.speed; f.vy = dy * f.action.speed; }
     else { f.vx *= 0.3; f.vy = 0; }
+    if (typeof omDecoy === 'function') omDecoy(f);            // (THE OLD MAN: a smoke double of him left hanging there)
     // Z VANISH: leave an after-image where you were and blink out
     ghosts.push({ fig: figureOf(f), life: 0.35, max: 0.35, color: '#ffffff' });
     burst(f.x, f.y - 45, [f.energy, '#ffffff'], 14, 0, Math.PI, 420, { grav: 0 });

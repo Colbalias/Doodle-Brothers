@@ -581,6 +581,7 @@ function render() {
       drawShipUlts(true);                               // Aiden's pirate ship crashing down on them
       if (ult && ult.statue) drawGuanyinFront(ult);    // the statue's palms flying in + the Zero Hand beam
       if (ult && ult.def && ult.def.legion) drawLegionFront(ult);   // the clone rush: their eyes lighting up
+      drawEcw();                                                    // the Old Man's Evil Containment Wave + anyone stuck in a jar
       if (ult && ult.def && ult.def.raijin) drawRaijin(ult);        // Hailie's Flying Raijin: the kunai ring
       drawHailieFx();                                               // Hailie: the Rasengan in her hand
       drawHailieKunaiUlt();                                         // Hailie's Kunai Barrage: the kunai

@@ -424,9 +424,14 @@ function freeControl(f, inp, dt) {
   }
   // (CONTROLLER: a light tilt = walk, pushed all the way = the normal JOG. Running is a DOUBLE-TAP, same as the keyboard
   //  - the stick no longer starts a run by itself.)
-  // AUTO-RUN: once a double-tap starts the run, he keeps running on his own (you can let go of the
-  // direction) until you turn around, crouch, shield, jump, attack, or run out of ground
-  if (f.running && (inp.dir === -f.runDir || inp.down || inp.blockHeld || !f.ground)) f.running = false;
+  // THE RUN: once a double-tap starts it, he keeps RUNNING for as long as you hold a direction - turning round keeps the
+  // run going the other way. It only ends when you LET GO (stick back to the middle) - then the next press is a walk
+  // again - or crouch, shield, jump, attack, or run out of ground.
+  // (A quick switch of direction passes through the middle for a moment - and through a bit of DOWN on a stick: neither ends it.
+  //  Only the stick left in the middle for longer than RUN_RELEASE does - or holding straight down to crouch.)
+  if (f.running && !f.runByKey && f.ground && inp.dir === -f.runDir) { f.runDir = inp.dir; f.face = inp.dir; }
+  f.runIdle = f.running && !inp.dir ? (f.runIdle || 0) + dt : 0;
+  if (f.running && ((f.runIdle > RUN_RELEASE && !f.runByKey) || (inp.down && !inp.dir) || inp.blockHeld || !f.ground)) f.running = false;
   f.runOff = 0;
 
   // ULT BALL mode: holding the ULT BALL (and not transformed) = I is your ULTIMATE. Transformed = no ultimate at all (just
@@ -505,6 +510,7 @@ function freeControl(f, inp, dt) {
   }
   freeMove(f, dir, inp, dt);
 }
+const RUN_RELEASE = 0.15;   // (seconds the stick has to sit in the middle before a double-tap run ends)
 function freeMove(f, dir, inp, dt) {
   if (f.mirror && f.ground && dir && !wideFloor()) {                // COLBY's MIRROR: walking, it stops at the LEDGE (it only goes over by jumping)
     const S = f.onPlatform || STAGE, ahead = f.x + dir * 26;
@@ -922,7 +928,7 @@ function updateFighter(f, inp, dt) {
   if (f.ground) {
     f.airJumps = AIR_JUMPS;
     f.airDodges = AIR_DODGES;
-    f.upSpecialUsed = false;
+    f.upSpecialUsed = false; f.omFlipTp = false;
     f.ledgeUsed = false;                                   // (ledge invincibility is back)
     if (!wasGround) {
       f.squash = 0.35; dust(f.x, f.y, 10, 1.3); f.flip = 0;
@@ -1113,7 +1119,7 @@ function tryLedgeGrab(f, inp) {
     f.ledgeUsed = true;
     f.action = { type: 'ledge', t: 0, side, ex, phase: 'hang', heldUp: !!inp.up };   // (still holding up from the recovery: doesn't count)
     f.face = -side; f.vx = f.vy = 0;
-    f.airJumps = AIR_JUMPS; f.airDodges = AIR_DODGES; f.upSpecialUsed = false; f.flyUsed = false;
+    f.airJumps = AIR_JUMPS; f.airDodges = AIR_DODGES; f.upSpecialUsed = false; f.flyUsed = false; f.omFlipTp = false;   // (omFlipTp: the Old Man's up-air teleport, once a jump)
     if (fresh) f.invuln = Math.max(f.invuln || 0, LEDGE.invuln);
     f.shielding = false;
     dust(ex, STAGE.y, 4, 0.6); sfx.grab();

@@ -148,7 +148,8 @@ function knock(t, h, dirSign, mult, hx, hy, src = {}) {
   const kbMult = h.ultFinal ? ULT_KB.power * (ULT_KB.minMeter + (1 - ULT_KB.minMeter) * mult) : mult;
   let speed = (h.base + h.growth * t.damage) * kbMult * ramp / (t.stats.weight * hypeWeight(t)) * (t.arcadeBoss ? ARCADE_BOSS.kb : 1);   // heavier = flies less (Aiden: lighter at low HYPE)
   // GLASS JAW (Colbalias - he's broken, so this is his price): the MOST base knockback in the game when he's hit
-  if (t.look && t.look.glassJaw && !t.minion && speed > 0 && !h.noGlassJaw) speed = speed * GLASS_JAW.mult + GLASS_JAW.add;   // (noGlassJaw: Colten's One Punch - the same KO point for everyone)
+  if (t.look && t.look.glassJaw && !t.minion && speed > 0 && !h.noGlassJaw) speed = speed * GLASS_JAW.mult + GLASS_JAW.add;
+  if (t.jarred) { const ja = h.angle * Math.PI / 180; jarHit(t, Math.cos(ja) * speed * dirSign, -Math.sin(ja) * speed, hx, hy, dmg); return true; }   // (SEALED IN THE OLD MAN'S JAR: the knockback is stored - see jarHit)   // (noGlassJaw: Colten's One Punch - the same KO point for everyone)
   // COLTEN'S AURA ARMOR (transformed): a bit less knockback, and ULTRA ARMOR - anything that wouldn't launch
   // him hard doesn't even make him flinch (the damage still counts)
   if (t.transformed && t.look && t.look.auraArmor && !h.ultFinal && !h.burnThrough) {
@@ -1648,7 +1649,7 @@ function startUltimate(f, alt = false, up = false, side = false) {   // (side = 
            : def.beamUlt ? { type: 'ultBeam', t: 0, phase: 'charge' }      // Lance: charge + full-screen Kamehameha
            : def.cAirStrike ? { type: 'cAirStrike', t: 0 }                  // Colten: AIR SUPPORT
            : def.cruelSun ? { type: 'cruelSun', t: 0, songT: 0, x0: f.x, y0: f.y, ev: new Set() }   // Colten: THE SUN
-                         : { type: 'ultStart', t: 0, dur: def.rush ? 0.6 : def.godChidori ? 0.95 : 0.8, def };
+                         : { type: 'ultStart', t: 0, dur: def.rush ? 0.6 : def.godChidori ? 0.95 : def.ecw ? ECW.crouch + ECW.waveTime + 0.3 : 0.8, def };
   if (def.dragon) startFlameDragon(f);             // Sevon: the Flame Dragon
   if (def.ship) startShipUlt(f);                   // Aiden: the pirate ship
   if (def.leeLotus) startLeeLotus(f);              // Colby: Primary Lotus (Rock Lee vs Gaara)
@@ -1709,6 +1710,7 @@ function stepUltStart(f, a, dt) {
     }
     return;
   }
+  if (def.ecw) { ecwStart(f, a, dt, def); return; }            // OLD MAN: Evil Containment Wave (see 37-evil-containment.js)
   // COLBALIAS: no lunge - he clasps his hands and the statue rises; it locks onto the nearest enemy on screen
   // (Z-vanishing at exactly the right moment dodges it). The Hundred Clone Rush locks on the same way.
   if (def.statue || def.legion) {
@@ -2824,6 +2826,7 @@ function updateUlt(dt) {
   if (U.def.deck) return updateDeckUlt(U, dt);               // Aiden (from a grab): Dead Man's Deck Match
   if (U.def.statue) return updateStatueUlt(U, dt);           // Colbalias: 100-Type Guanyin Bodhisattva
   if (U.def.legion) return updateLegionUlt(U, dt);
+  if (U.def.ecw) return updateEcwUlt(U, dt);                  // Old Man (DOWN + ult): Evil Containment Wave
   if (U.def.raijin) return updateRaijinUlt(U, dt);            // Hailie: Flying Raijin           // Colbalias (DOWN + ult): Hundred Clone Rush
   if (U.def.godChidori) return updateGodChidoriUlt(U, dt);    // Colby (DOWN + ult): God Speed: Lightning Blade
   if (U.def.greatsword || U.def.tripleThreat) return updateSwordUlt(U, dt);   // Colten: Warlord's Judgment / Hunter: Triple Threat

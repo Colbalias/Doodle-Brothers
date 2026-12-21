@@ -206,6 +206,7 @@ function basePose(p) {
     if (a.phase === 'summon') ps.lean += Math.sin(p.anim * 60) * 0.03;
     return ps;
   }
+  if (a && a.type === 'ultStart' && a.ecwPose) return { ...a.ecwPose, raw: true };   // (the Old Man's Evil Containment Wave)
   if (a && a.type === 'ultStart') {
     const def = a.def || CHARACTERS[p.char].ult;
     return { ...(a.t < 0.12 ? def.finalWind : def.finalStrike) };
@@ -2207,6 +2208,7 @@ function drawFighter(p) {
   if (a && a.type === 'cOnePunch') return;                         // (Colten's One Punch draws him itself - the close-up, the GIANT)
   if (a && a.type === 'mzUlt') return;                             // (Sevon's in the MEGAZORD)
   if (a && a.type === 'hakaiVictim') return;
+  if (p.jarred) return;                                            // (sealed in the Old Man's jar - the jar's drawn instead: drawEcw)
   if (a && (a.type === 'reaperGod' || a.type === 'rgEcho') && a.hideC) return;              // (God of Combat: mid-blitz he's only his after-images)                       // (Colby's HAKAI draws them itself - coming apart)
   if (a && a.type === 'taunt' && p.look && p.look.pirateHat) {         // Captain Heel's taunt skits: barrel / anchor / bones
     drawHeelTauntProps(p, a);
@@ -2542,6 +2544,7 @@ function drawClashClones() {
 function drawGhosts() {
   // Colored after-images, like the motion smears in the animation. Each one is a whole figure to draw, so only the
   // newest 30 are drawn (PERFORMANCE quality: every other one, newest 14)
+  if (typeof drawOmDecoys === 'function') drawOmDecoys();       // (THE OLD MAN's Z vanish smoke doubles)
   const low = lowQuality(), max = low ? 14 : partyMatch() ? PARTY.ghosts : 30;
   for (let i = Math.max(0, ghosts.length - max * (low ? 2 : 1)); i < ghosts.length; i += low ? 2 : 1) {
     const g = ghosts[i];
@@ -2830,7 +2833,7 @@ function drawProjectiles() {
   if (!sketch) drawKameCharge();                                // Lance's ultimate: the ki ball growing in his hand
   for (const f of fighters) if (f.action && f.action.type === 'uiTransform') drawUiKame(f);   // Lance's UI cutscene Kamehameha
   for (const s of projectiles) if (s.scyProxy) { } else if (s.kind === 'amaShot') drawAmaShot(s); else if (s.kind === 'fkBurn') drawFkBurn(s); else if (s.psBeam) drawPsBeam(s); else if (s.kunai) drawKunaiShot(s); else if (s.kind === 'beam') drawBeam(s); else if (s.kind === 'tile') drawTile(s); else if (s.kind === 'disc') drawDisc(s); else if (s.kind === 'dragon') drawDragon(s); else if (s.kind === 'tiger') drawTiger(s); else if (s.kind === 'batarang') drawBatarang(s); else if (s.kind === 'fkPillar') drawFkPillar(s); else if (s.kind === 'fkPatch') drawFkPatch(s); else if (s.kind === 'fkBomb') drawFkBomb(s); else if (s.kind === 'fkArc') drawFkArc(s);
-  drawFkAuras(); drawOmCb(); drawColtenShields(); drawColtenFury(); drawColtenShips(); drawMzBlasts(); drawMadMeteors(); drawUltBall();   // (the 火 kanji on his Cross Slash is gone - drawColtenKanji is kept but unused)
+  drawFkAuras(); drawOmCb(); drawColtenShields(); drawColtenFury(); if (typeof drawJrKanji === 'function') drawJrKanji(); drawColtenShips(); drawMzBlasts(); drawMadMeteors(); drawUltBall();   // (the 火 kanji on his Cross Slash is gone - drawColtenKanji is kept but unused)
   if (sketch) {                          // pen-drawn energy balls with a scribbled fill
     ctx.lineCap = 'round';
     for (const s of projectiles) {

@@ -525,14 +525,18 @@ const MOVESETS = {
       ['UP J (TAP J AGAIN)', 'Wind God Fist', 'The Mishima uppercut. Tap J again while he crouches into it for an ELECTRIC: purple lightning, hits much harder.'],
       ['SIDE J (HOLD)', 'Demon Paw', 'A chargeable, electric palm strike.'],
       ['DOWN J', 'Hell Sweep', 'A low sweep both ways that trips them up.'],
+      ['AIR J', 'Cartwheel', 'Arms and legs flung wide, he wheels over twice - fast: four quick hits all round him, the last knocks them away.'],
+      ['AIR SIDE J', 'Giant Knee', 'A huge flying knee driven out the way he\'s facing.'],
+      ['AIR UP J', 'Flip-Kick Spike', 'He TELEPORTS to whoever\'s above him (once a jump) and comes out of it in a front flip, driving his heel straight down on them - a SPIKE. Nobody above him: just the flip kick where he is.'],
       ['RUN + J', 'Flying Scissor Kick', 'Launches himself flat out off the run, legs pedalling: four quick kicks carry them along, then a big boot sends them flying. Covers a lot of ground.'] ] },
     { title: 'STANCES', rows: [
       ['SIDE K', 'Sentai', 'A lightning-fast step in, low to the floor. Then J = Sentai Flip Kick (launcher), K = Spinning Demon (KO kick), DOWN = Hell Sweep.'],
       ['DOWN K', 'Weave Counter', 'A counter stance. If anything hits him in it - even a shot - the hit lands on a LOG in a puff of smoke, and he pops out right behind whoever did it for THOUSAND YEARS OF PAIN: both fingers up their backside, sending them flying.'] ] },
     { title: 'K', rows: [
-      ['K (HOLD)', 'Kamehameha', 'His own Kamehameha: comes out faster than Lance\'s, but it\'s weaker and only charges up to half as much.'],
-      ['UP K', 'Kamehameha Rocket', 'Fires a Kamehameha straight DOWN under him - it blasts him up into a HEADBUTT. The beam hits like a normal Kamehameha: great for covering the side of the stage below him. His recovery.'] ] },
-    { title: 'TRANSFORMATION', rows: [ ['FULL METER + I', 'Max Power', 'He bulks right up - huge, bare-chested, a third bigger - and hits 40% harder. He stays like this through his ultimate too.'] ] },
+      ['K (HOLD)', 'Kamehameha', 'His own Kamehameha: comes out faster than Lance\'s, but it\'s weaker and only charges up to half as much. AIM IT while charging: hold UP to fire it straight up, DOWN (in the air) to fire it down, or the other way to turn round.'],,
+      ['UP K', 'Kamehameha Rocket', 'Fires a Kamehameha straight DOWN under him - it blasts him up into a HEADBUTT. If someone is above him and close enough, he steers right into them - otherwise he goes straight up. He can CHAIN them in the air: every one after the first costs a Z vanish dot. The beam hits like a normal Kamehameha: great for covering the side of the stage below him. His recovery.'] ] },
+    { title: 'TRANSFORMATION', rows: [ ['FULL METER + I', 'Max Power', 'He bulks right up - huge, bare-chested, a third bigger - and hits 40% harder. He stays like this through his ultimate too.'],
+      ['DOWN + I (TRANSFORMED)', 'Evil Containment Wave', 'He crouches, powers up and throws out a green wave along the floor. If it catches them they\'re spun up in a whirlwind - then sucked down into a JAR. Stuck in the jar for 8 SECONDS they can only shuffle about and hop once - no attacks, no shield. Every hit on the jar still does its damage, but its knockback (+50%) is STORED: it all stacks up and goes off at once when the jar bursts.'] ] },
     { title: 'COMEBACK', rows: [ ['KNOCKED OUT ON HIS LAST STOCK WITH A FULL METER (ONCE A MATCH)', 'Max Power Kamehameha', 'The match stops: he hangs right where he was knocked out, bulks up to MAX POWER and charges - and on the SCREAM he fires a HUGE Kamehameha at whoever knocked him out (or the nearest opponent) - locked in the moment it fires. Z vanish through it or PERFECT BLOCK it - or be blasted away. Then he has to make it back himself (every Z vanish refilled).'] ] } ] },
   STICKMAN: { blurb: 'The original: a balanced all-rounder with simple smash attacks and energy shots. The best place to start.', sections: [
     { title: 'GROUND J', rows: [
@@ -742,6 +746,7 @@ MOVESETS.LANCEJR = { blurb: 'Lance\'s son from an alternate timeline: his father
   if (S.notes) return S;
   const rows = S.rows.filter(r => r[1] !== 'ULTRA INSTINCT').map(r =>
     r[0] === 'K (HOLD)' ? ['K (HOLD)', 'Burning Attack', 'A blur of hand signs, fists crossed - then both palms thrown open and a ball of golden ki shot out of them. It has NO range limit. In the AIR he fires it diagonally DOWN below him. Whoever it hits is STUNNED for 1.5 seconds, armor or not (block it, jump it or Z vanish) - then it can\'t stun them again for 2 seconds. HOLD K to charge it - he keeps going through the hand signs till you let go - the ball grows and hits up to 80% harder.'] :
+    r[0] === 'SIDE K' ? ['SIDE K', 'Justice Slash', 'A string of sword cuts - ONE PER PRESS of side K, five in all. Every cut stuns them for a moment and brushes one stroke of the kanji 正 (JUSTICE) in gold beside him; the 5th completes it, the kanji flashes, and that cut hits much harder and launches. Press as each cut lands to keep them stunned - be slow and they get away. It MARKS whoever it catches, like his ki: his next Z vanish blinks him behind them.'] :
     r[0] === 'SIDE J' ? ['SIDE J', 'Meteor Crash', 'He blasts forward knee first. Catch someone and it\'s a barrage, all from the front: nine punches and kicks driving them back, then a big kick sends them flying. Blocked or missed, he\'s left open.'] :
     r[0] === 'AIR SIDE J' ? ['AIR SIDE J', 'Side Slash', 'A wide sword slash, swung from behind him round in front - he turns to face whichever side you hold.'] :
     r[0] === 'AIR UP J' ? ['AIR UP J', 'Up Swipe', 'His sword carved in an arc over his head, from in front of him round to behind.'] :
