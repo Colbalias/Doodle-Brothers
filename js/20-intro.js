@@ -1479,6 +1479,5 @@ function drawIntroVideo(v) {
   const R = iFull(), k = Math.max(R.w / v.videoWidth, R.h / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k;   // (fills the screen)
   ctx.drawImage(v, R.x + (R.w - vw) / 2, R.y + (R.h - vh) / 2, vw, vh);
 }
-const STARTUP_ANIM = { id: 'startup', video: 'sounds/battle/startup.mp4', len: 45.0, scenes: [[0, 45.0, () => {}]], shake: [],
-                       onEnd: () => startIntro('boot') };
+// (STARTUP_ANIM - the startup animation video that used to play before the intro - is cut: the game opens straight on an intro)
 // (the game opens on one - once every intro's loaded: see the end of 23-intro2.js, the last of them)
