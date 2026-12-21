@@ -741,8 +741,13 @@ const MOVESETS = {
 MOVESETS.LANCEJR = { blurb: 'Lance\'s son from an alternate timeline: his father\'s kit for now, with both arms - and a Burning Attack that stuns from any distance.', sections: MOVESETS.LANCE.sections.map(S => {
   if (S.notes) return S;
   const rows = S.rows.filter(r => r[1] !== 'ULTRA INSTINCT').map(r =>
-    r[0] === 'SIDE K' ? ['SIDE K', 'Burning Attack', 'A blur of hand signs, fists crossed - then both palms thrown open and a ball of golden ki shot out of them. It has NO range limit. In the AIR he fires it diagonally DOWN below him. Whoever it hits is STUNNED for 1.5 seconds, armor or not (block it, jump it or Z vanish) - then it can\'t stun them again for 2 seconds.'] :
-    r[0] === 'J x6' ? [r[0], r[1], r[2].replace('thrown with one arm and both legs', 'of fists and feet')] :
+    r[0] === 'K (HOLD)' ? ['K (HOLD)', 'Burning Attack', 'A blur of hand signs, fists crossed - then both palms thrown open and a ball of golden ki shot out of them. It has NO range limit. In the AIR he fires it diagonally DOWN below him. Whoever it hits is STUNNED for 1.5 seconds, armor or not (block it, jump it or Z vanish) - then it can\'t stun them again for 2 seconds. HOLD K to charge it - he keeps going through the hand signs till you let go - the ball grows and hits up to 80% harder.'] :
+    r[0] === 'SIDE J' ? ['SIDE J', 'Meteor Crash', 'He blasts forward knee first. Catch someone and it\'s a barrage, all from the front: nine punches and kicks driving them back, then a big kick sends them flying. Blocked or missed, he\'s left open.'] :
+    r[0] === 'AIR SIDE J' ? ['AIR SIDE J', 'Side Slash', 'A wide sword slash, swung from behind him round in front - he turns to face whichever side you hold.'] :
+    r[0] === 'AIR UP J' ? ['AIR UP J', 'Up Swipe', 'His sword carved in an arc over his head, from in front of him round to behind.'] :
+    r[0] === 'AIR DOWN J' ? ['AIR DOWN J', 'Down Thrust', 'The sword pointed straight down and he drops on them - every hit BOUNCES him back up like a pogo stick (up to 4 times), and it can hit again on the way down. Ends when he lands.'] :
+    r[0] === 'UP K' ? ['UP K', 'Spin Attack', 'On the GROUND he spins where he stands - HOLD K to charge it first (up to 80% stronger). In the AIR it\'s his recovery: he spins with his sword held out, rising and hitting everyone round him again and again - and as the spin ends it carries straight into one last slash at the nearest enemy, in whatever direction they are, launching them that way.'] :
+    r[0] === 'J x6' ? ['J x2', 'Down Slash > Spinning Slash', 'He draws his sword: a fast slash straight down, then a full spinning slash (hits both sides).'] :
     r[1] === 'SUPER SAIYAN 2' ? [r[0], r[1], r[2] + ' This is as far as he goes: every full meter after that powers him up at Super Saiyan 2 again, ready for an ultimate.'] : r);
   return { ...S, rows };
 }) };

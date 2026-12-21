@@ -589,7 +589,7 @@ const BUFFER    = 0.1;
 // Dodges
 const SPOT_DODGE = { dur: 0.21, iStart: 0.02, iEnd: 0.17 };
 const ROLL       = { dur: 0.25, iStart: 0.035, iEnd: 0.19, speed: 1040 };
-const AIR_DODGE  = { dur: 0.25, iStart: 0.02, iEnd: 0.18, speed: 2160, decay: 10, floatTime: 0.14 };
+const AIR_DODGE  = { dur: 0.25, iStart: 0.02, iEnd: 0.18, speed: 2160, decay: 10, floatTime: 0.26 };   // (floatTime: no gravity for the WHOLE vanish (was 0.14) - easier to hold a spot in the air)
 const DODGE_COOLDOWN = 0.05;
 const AIR_DODGES = 2;      // (old limit, no longer used - air dodges now spend the blue dodge dots)
 // Air dodge ("Z vanish") allowed while you have a blue dodge dot left: up to AIR_DODGE_MAX (5) in a row

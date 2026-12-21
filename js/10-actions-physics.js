@@ -156,7 +156,7 @@ function stepAction(f, inp, dt) {
       return;
     }
     // Combo chains: press the same button again during the move to flow into the next one
-    if (m.combo &&(a.phase === 'end' || (a.phase === 'active' && a.t > (m.comboAfter ?? m.active * 0.5)))) {   // (comboAfter: a move whose hit comes late in it)
+    if (m.combo && !(m.comboIfHit && !a.hit.size) && (a.phase === 'end' || (a.phase === 'active' && a.t > (m.comboAfter ?? m.active * 0.5)))) {   // (comboAfter: a move whose hit comes late in it)
       const buf = a.btn === 'atk' ? f.atkBuf : f.spcBuf;
       if (buf > 0) {
         f.atkBuf = f.spcBuf = 0;
@@ -301,7 +301,7 @@ function stepAction(f, inp, dt) {
       f.action = null;
       // Combo grace window: the next press within COMBO_GRACE seconds still continues the chain
       if (!a.powered) {                       // (a charged power jab ends the string - no combo after it)
-        if (m.combo) { f.comboKey = m.combo; f.comboBtn = a.btn; f.comboTimer = COMBO_GRACE; }
+        if (m.combo && !(m.comboIfHit && !a.hit.size)) { f.comboKey = m.combo; f.comboBtn = a.btn; f.comboTimer = COMBO_GRACE; }
         // Mixed punch/kick chain (bare-handed Colby): remember which step of the chain we're on
         f.chainStep = m.chain || 0;
         if (m.chain && m.chain < CHAIN_LEN) f.comboTimer = COMBO_GRACE;

@@ -541,7 +541,7 @@ function fistFig(p) {                                          // (the POWER FIS
 }
 function figureOf(p) {
   return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, face: p.face, pose: p.disp || getPose(p), squash: p.squash,
-           color: bodyColorOf(p), ink: inkOf(p), look: p.look, muzzle: (p.muzzleT || 0) > 0, ...(coltenFist(p) ? fistFig(p) : null), ...(p.char === 'COLTEN' ? { rifle: rifleOut(p) && !(p.action && p.action.type === 'clash') } : null), colGun: p.colGun, colMelee: p.colMelee, psStore: p.psStore || 0, plCharge: p.plCharge || 0, plHot: p.plHot || 0, transformed: !!p.transformed, noScythe: !!p.noScythe || p.spareSwordT > 0 || !!(p.action && (p.action.type === 'reaperGod' || (p.action.type === 'leeUlt' && p.action.cg))), ui: !!p.ui, lanceForm: p.lanceForm || 0, ssg: !!p.ssg, odmGas: p.odmGas, sizeMul: p.sizeMul || 1, hForm: p.hForm || 0, hairGrow: p.hairGrow,
+           color: bodyColorOf(p), ink: inkOf(p), look: p.look, muzzle: (p.muzzleT || 0) > 0, ...(coltenFist(p) ? fistFig(p) : null), ...(p.char === 'COLTEN' ? { rifle: rifleOut(p) && !(p.action && p.action.type === 'clash') } : null), colGun: p.colGun, jrBlade: !!(p.action && p.action.type === 'attack' && p.action.move.jrSword), colMelee: p.colMelee, psStore: p.psStore || 0, plCharge: p.plCharge || 0, plHot: p.plHot || 0, transformed: !!p.transformed, noScythe: !!p.noScythe || p.spareSwordT > 0 || !!(p.action && (p.action.type === 'reaperGod' || (p.action.type === 'leeUlt' && p.action.cg))), ui: !!p.ui, lanceForm: p.lanceForm || 0, ssg: !!p.ssg, odmGas: p.odmGas, sizeMul: p.sizeMul || 1, hForm: p.hForm || 0, hairGrow: p.hairGrow,
            ...(p.hForm && p.look && p.look.rage ? { look: hunterFormLook(p.look, p.hForm) } : {}),
            ...(p.transformed && p.look && p.look.escanorForm ? { look: escLook(p.look), color: escLook(p.look).body } : {}),
            ...(omMaxNow(p) && !p.look.roshiMax ? { look: omMaxLook(p.look) } : {}) };   // (THE OLD MAN at MAX POWER)   // (Colten transformed: his skin, not steel)
@@ -671,7 +671,7 @@ function drawFigure(fig, opts = {}) {
   const GI = look.gi && !opts.tint && !sketch ? look.gi : null;   // Lance's gi (not on outline / sketch passes)
   if (GI) ctx.strokeStyle = GI.dark;                          // far pant leg
   const JF = look.jrFit && !opts.tint && !sketch ? look.jrFit : null;   // LANCE JR's clothes (see drawJrBody)
-  if (look.jrFit) drawJrSword(hip, shoulder, f, opts, look.jrFit);
+  if (look.jrFit) drawJrSword(hip, shoulder, f, opts, look.jrFit, fig.jrBlade);
   if (JF) { ctx.strokeStyle = JF.pantsD; ctx.lineWidth = LW + 2; }
   if (look.muscle && !look.skeleton) ctx.lineWidth = LW + 2;  // thick legs
   limb(hip, pz.legB, LEG_UP, LEG_LOW, f);
@@ -1335,6 +1335,7 @@ function drawFigure(fig, opts = {}) {
   else if ((look.bolter || fig.rifle) && (fig.rifle ?? fig.transformed) && !fig.noScythe && sniperFore && !opts.tint) ikArm(shoulder, sniperFore);   // COLTEN, SNIPER MODE: both hands on the rifle
   else if (MUS) muscleLimb(shoulder, pz.armA, AL, AL2, f, ARM_W, main, EDGE);
   else limb(shoulder, pz.armA, 16, 15, f);
+  if (look.jrFit && fig.jrBlade && !grip) drawJrBlade(shoulder, pz, f, opts, main);   // LANCE JR: his sword, out for his sword strikes
   if (JF) { jrHand(shoulder, pz.armA, f, grip, main); ctx.strokeStyle = main; ctx.lineWidth = LW; }
   if (look.hunter && !grip) { drawHunterDelt(shoulder, pz.armA, f, main, EDGE); drawHunterBracer(shoulder, pz.armA, f, opts); }   // (the near arm's delt + bracer, on top of it)
   if (look.roshi && !look.roshiMax && !grip && !opts.tint) drawRoshiSleeve(shoulder, pz.armA, f, false);

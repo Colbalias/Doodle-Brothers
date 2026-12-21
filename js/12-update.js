@@ -237,7 +237,7 @@ function updateSim(dt) {
     const a = f.action;
     ultHitCtx = isUltSource(f);                                    // (an ultimate's hits get through a transformation)
     if (!a || a.type !== 'attack' || a.phase !== 'active' || !a.move.hitboxes || f.respawnTimer > 0 || f.uiFrozen) continue;
-    const boxes = a.powered && a.move.chargedHit ? a.move.chargedHit.hitboxes : a.move.hitboxes;   // power jab = its own big hitbox
+    const boxes = a.hb || (a.powered && a.move.chargedHit ? a.move.chargedHit.hitboxes : a.move.hitboxes);   // power jab = its own big hitbox (a.hb: a move that aims its hitboxes as it goes - Lance Jr's Spin Attack)
     // THE GREATSWORD HITS WHERE IT'S DRAWN: anyone the blade itself touches is hit too (by the live hitbox nearest the
     // contact) - so the whole length and width of that huge sword counts, all the way through the swing
     const blade = bladeSeg(f), SM0 = f.sizeMul || 1;

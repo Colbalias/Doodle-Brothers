@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.131",
+    "version":  "0.7.132",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -12,8 +12,8 @@
                                      "size":  3724
                                  },
                   "js/01-setup-input-map-camera.js":  {
-                                                          "hash":  "7f6eab1effc943762b385ae325d2994065df3f05e6f5a14b770adbe4d396ab5a",
-                                                          "size":  130236
+                                                          "hash":  "b1ce51478f5364c4d523e4799225cc10c19a0d15e3f4f204d4c455cc4764392f",
+                                                          "size":  130332
                                                       },
                   "js/02-moves.js":  {
                                          "hash":  "708fbc14940e897898df20879c034a4c428564ec423f10333ce13a53c0d56519",
@@ -48,24 +48,24 @@
                                                        "size":  99221
                                                    },
                   "js/10-actions-physics.js":  {
-                                                   "hash":  "8937d6d63ba97d2bd2a89118512bacfe2cc8093605d872e610b5e0209064d69a",
-                                                   "size":  94107
+                                                   "hash":  "4f2d2b28cd19c430fa3e5f37ba86e56855519408d84d251b8ab55083f6cfd332",
+                                                   "size":  94176
                                                },
                   "js/11-inputs-ai.js":  {
                                              "hash":  "bfdc2d01c6d4c21f9927c65e34bbb853ded9427f169b7aee81aca806c7b31915",
                                              "size":  141284
                                          },
                   "js/12-update.js":  {
-                                          "hash":  "04c3d361d07bc34c1f99eec8b7c41fcbcfe00da276df795b9f675c5d83645cd5",
-                                          "size":  59142
+                                          "hash":  "d985dd87144670091562a716318bb3a2eaf54fce1b434100fb05801e90ea7543",
+                                          "size":  59226
                                       },
                   "js/13-stages-draw.js":  {
                                                "hash":  "865c0bad1f0979c1f6db139fd1bed9ed0de97d2b3f3c3c3015d8845d3acb4bd7",
                                                "size":  77079
                                            },
                   "js/14-draw-fighters.js":  {
-                                                 "hash":  "ace82b5b3a5e1263c5b51c1bb4c7af6ea880413ffc71010e78cf4b44c37266f6",
-                                                 "size":  238279
+                                                 "hash":  "a972ccdb8666e762fc5a2d918a47e454788ee7d23870cc9ae8adfcfe148ee081",
+                                                 "size":  238506
                                              },
                   "js/15-hud.js":  {
                                        "hash":  "2f36e56213e5d5e2b9c4eae73e22921f570c78a2c5114b71a2ed362bb5b6d99d",
@@ -76,8 +76,8 @@
                                                 "size":  128209
                                             },
                   "js/17-controls-home-movesets.js":  {
-                                                          "hash":  "831812c8a364f3800dd8ddc1984c91b0e321b4aeae925bd66e90680432934648",
-                                                          "size":  99083
+                                                          "hash":  "8093d3281930ce09c662463273db52f52e29e735d446ff17faf395a71baacbf3",
+                                                          "size":  100454
                                                       },
                   "js/18-modes-menus.js":  {
                                                "hash":  "94967448fb7792cc6ae0602ab65456e15055246f59186596336affc6cfb0f567",
@@ -148,8 +148,8 @@
                                            "size":  29222
                                        },
                   "js/36-lance-jr.js":  {
-                                            "hash":  "d1e9294d2a6789d633aa6788f2367ed7cc91da85ea9526c3894c4d5b81c0f6f0",
-                                            "size":  18751
+                                            "hash":  "740437c2b4ac043871dd1b1e7fad616338fea6dbbe976c4cefaf2cbbf82c742a",
+                                            "size":  39996
                                         },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
