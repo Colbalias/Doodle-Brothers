@@ -4066,7 +4066,7 @@ const maWalk = p => { const w = Math.sin(p.anim * 9); return CG_P(0.08, -3, [0.4
 function madPup(f, a, x, face) {                                   // one of the army
   const p = makeFighter({ name: 'CLONE', color: '#5a0a0a', energy: '#ff1a1a', x, controller: 'minion', char: 'COLBALIAS' });
   p.minion = true; p.owner = f; p.pup = true;
-  p.look = { ...f.look, bossAura: null, smoke: false, demonMeter: false };
+  p.look = f.arcadeBoss ? colbVariantLook(colbVariantAt(f, a.made)) : { ...f.look, bossAura: null, smoke: false, demonMeter: false };   // (the BONUS BOSS: his army comes from every universe)
   Object.assign(p, { x, y: a.gy, face, vx: 0, vy: 0, halo: 0, invuln: 0, respawnTimer: 0, ground: true, anim: hash(madPups.length + a.made) * 6, seed: hash(a.made * 1.7) * 6 });
   p.action = { type: 'madPup', pose: CG_POSE.stand };
   p.st = 'wait'; p.tx = x; p.spd = 0; a.made++;

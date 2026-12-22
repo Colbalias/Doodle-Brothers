@@ -4309,7 +4309,7 @@ function spawnStrikeClone(f, key, x, face, o = {}) {
   const c = makeFighter({ name: 'CLONE', color: '#5a0a0a', energy: '#ff1a1a', x, controller: 'minion', char: 'COLBALIAS' });
   c.minion = true; c.owner = f; c.strikeClone = true;
   c.moveset = CLONE_STRING; c.stats = cloneStats();
-  c.look = { ...f.look, bossAura: null, smoke: false, demonMeter: false, doubleUlt: false, glassJaw: false };
+  c.look = f.arcadeBoss ? colbVariantLook(colbVariant(f)) : { ...f.look, bossAura: null, smoke: false, demonMeter: false, doubleUlt: false, glassJaw: false };   // (the BONUS BOSS: a clone from another universe)
   c.x = x; c.y = o.y ?? f.y; c.vx = o.vx || 0; c.vy = o.vy !== undefined ? o.vy : (f.ground ? 0 : Math.min(f.vy, 0));
   c.face = face; c.ground = o.vx === undefined && o.vy === undefined ? f.ground : false; c.onPlatform = c.ground ? f.onPlatform : null;
   c.halo = 0; c.invuln = 0;
@@ -5282,7 +5282,7 @@ function legionClone(U, E, c, t) {
 // the clone that just got countered: flies off / gets thrown / gets stomped - then POOF
 function legionLaunch(U, E, c, cx, cy) {
   const d = U.dir, v = U.target, C = E.C, away = c.side * d;     // (away from them, on its own side)
-  const deb = { x: cx, y: cy, vx: 0, vy: 0, spin: 0, spinV: 0, t: 0, life: 0.34, pose: LP.hurt, face: -away };
+  const deb = { x: cx, y: cy, vx: 0, vy: 0, spin: 0, spinV: 0, t: 0, life: 0.34, pose: LP.hurt, face: -away, vk: E.n * 4 + (c.i || 0) };   // (vk: the same universe it came from)
   if (C.lift) {                                                  // POWERBOMB: hoisted up over their head... then DRIVEN into the floor
     Object.assign(deb, { arc: { x0: cx, x1: v.x + away * 40, y0: cy }, life: 0.3, slamT: 0.24, bomb: true });
   } else if (C.arc) {                                            // over the shoulder: an arc to the far side, SLAMMED down (suplex: straight back)
@@ -5496,7 +5496,7 @@ function legionFig(fig, alpha, lite) {
   } else drawFigure(fig, { alpha, tint: sketch ? '#333333' : '#140404', eye: '#ff2020' });
 }
 function drawLegionCrowd(U, stand) {
-  if (!stand) for (const e of U.extras || []) {                  // THE RAID: the same fight at each of the others...
+  if (!stand) for (const [ei, e] of (U.extras || []).entries()) {   // THE RAID: the same fight at each of the others...
     const proxyX = U.phase === 'final' ? e.baseX + e.dir * (U.t >= LEGION.wind ? 34 : 70) : e.baseX - e.dir * LEGION.back;
     const P = Object.create(U);
     Object.assign(P, { target: e.t, dir: e.dir, baseX: e.baseX, baseY: e.baseY, user: { ...U.user, x: proxyX, y: e.baseY, face: U.phase === 'final' ? -e.dir : e.dir } });
@@ -5504,11 +5504,14 @@ function drawLegionCrowd(U, stand) {
     drawLegionCrowd(P, true);
     const fig = figureOf(U.user); fig.x = proxyX; fig.y = e.baseY; fig.face = U.phase === 'final' ? -e.dir : e.dir;   // ...with a SHADOW CLONE in his place
     fig.pose = { ...(U.userPose || handSign), raw: true };
+    if (U.user.arcadeBoss) fig.look = colbVariantLook(colbVariantAt(U.user, 900 + ei));   // (the BONUS BOSS: another universe's clone)
     legionFig(fig, 0.95, false);
   }
   const u = U.user, d = U.dir, n = Math.min(U.crowd || 0, 40);
-  const drawClone = (x, y, face, pz, alpha = 0.95, spin = 0, lite = false) => {
+  const multi = !!u.arcadeBoss;                                  // (the BONUS BOSS: every clone from another universe - vk = which one)
+  const drawClone = (x, y, face, pz, alpha = 0.95, spin = 0, lite = false, vk) => {
     const fig = figureOf(u);
+    if (multi && vk !== undefined) fig.look = colbVariantLook(colbVariantAt(u, vk));
     fig.x = x; fig.y = y; fig.face = face; fig.pose = { ...pz, raw: true, ...(spin ? { spin } : {}) };
     legionFig(fig, alpha, lite);
   };
@@ -5517,7 +5520,7 @@ function drawLegionCrowd(U, stand) {
     const P = swarmXY(U, q), air = q.dy < -20, face = -Math.sign(q.ax || 1) * d;
     const bob = Math.sin(time * (air ? 4 : 6) + i * 1.3) * (air ? 5 : 2);
     drawClone(P.x, P.y + bob, face, air ? (i % 2 ? LP.tuck : pose({ lean: 0.35, bob: 0, legA: [1.1, 1.8], legB: [0.5, 1.4], armA: [1.2, -1.2], armB: [-0.6, -0.8] }))
-                                       : i % 3 ? LP.guard : pose({ lean: 0.2, bob: -8, legA: [0.7, 0.6], legB: [-0.6, 0.2], armA: [0.6, -1.8], armB: [0.4, -1.9] }), 0.9, 0, true);
+                                       : i % 3 ? LP.guard : pose({ lean: 0.2, bob: -8, legA: [0.7, 0.6], legB: [-0.6, 0.2], armA: [0.6, -1.8], armB: [0.4, -1.9] }), 0.9, 0, true, q.n * 4 + (q.i || 0));
   });
   if (U.ex) for (const E of U.ex) {                              // the ones fighting
     if (E.countered) continue;
@@ -5526,14 +5529,14 @@ function drawLegionCrowd(U, stand) {
       if (!P) continue;
       if (E.t < E.A0 && c.app !== 'poof') for (const lag of [0.05, 0.025]) {   // (going in FAST: afterimages)
         const G = legionClone(U, E, c, Math.max(0, E.t - lag));
-        if (G && Math.hypot(G.x - P.x, G.y - P.y) > 12) drawClone(G.x, G.y, G.face, G.pose, 0.22 + (0.05 - lag) * 6, G.spin || 0, true);
+        if (G && Math.hypot(G.x - P.x, G.y - P.y) > 12) drawClone(G.x, G.y, G.face, G.pose, 0.22 + (0.05 - lag) * 6, G.spin || 0, true, E.n * 4 + (c.i || 0));
       }
-      drawClone(P.x, P.y, P.face, P.pose, 0.95 * (P.alpha ?? 1), P.spin || 0);
+      drawClone(P.x, P.y, P.face, P.pose, 0.95 * (P.alpha ?? 1), P.spin || 0, false, E.n * 4 + (c.i || 0));
     }
   }
   const M = U.mirror;                                              // (at one of the others: the same debris, moved / mirrored to them)
-  if (U.debris) for (const q of U.debris) M ? drawClone(M.dx + (q.x - M.ref) * M.flip, q.y + M.dy, q.face * M.flip, q.pose, 0.9, (q.spin || 0) * M.flip)
-                                          : drawClone(q.x, q.y, q.face, q.pose, 0.9, q.spin);   // ...and the ones flying off
+  if (U.debris) for (const q of U.debris) M ? drawClone(M.dx + (q.x - M.ref) * M.flip, q.y + M.dy, q.face * M.flip, q.pose, 0.9, (q.spin || 0) * M.flip, false, q.vk)
+                                          : drawClone(q.x, q.y, q.face, q.pose, 0.9, q.spin, false, q.vk);   // ...and the ones flying off
   if (U.phase !== 'final' && U.crowd !== undefined) {
     const fighting = U.ex ? U.ex.reduce((s, E) => s + (E.countered ? 0 : E.clones.length), 0) : 0;
     text('x' + (U.crowd + fighting), u.x, (U.baseY || u.y) - 150, 12, '#ff2a2a', 'center');
@@ -6133,7 +6136,7 @@ function summonShadowClone(f) {
     c.minion = true; c.owner = f;
     c.moveset = getCloneMoves();
     c.stats = cloneStats();
-    c.look = { ...f.look, bossAura: null, smoke: false, demonMeter: false };
+    c.look = f.arcadeBoss ? colbVariantLook(colbVariant(f)) : { ...f.look, bossAura: null, smoke: false, demonMeter: false };   // (the BONUS BOSS: each clone from another universe)
     c.x = f.x - f.face * (k ? 30 : 8); c.y = f.y; c.vx = f.face * (k ? 160 : 300); c.vy = f.ground ? (k ? -380 : 0) : Math.min(f.vy, 0);   // (the second one pops out behind him with a hop)
     c.face = f.face; c.ground = f.ground && !k; c.halo = 0; c.invuln = 0.25;
     c.stocks = Infinity; c.ult = 0; c.life = CLONE.life; c.cpuLevel = null;

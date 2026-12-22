@@ -3548,6 +3548,39 @@ for (const A of CHAR_ALTS.LANCE) if (A.name === 'DARK CLASSIC') A.look.antennae 
 // ...and two with real SKIN: the orange gi and a purple gi on flesh-coloured arms, hands and face (added last, so saved skin numbers don't move)
 CHAR_ALTS.LANCE.push({ name: 'ORANGE GI', swatch: '#f2761e', look: { body: '#e3b088', gi: { ...CHARACTERS.LANCE.look.gi } } },
                      { name: 'PURPLE GI', swatch: '#7b3fd1', look: { body: '#e3b088', ki: '#5cf07a', gi: { main: '#7b3fd1', dark: '#55279a', blue: '#8fe38a' } } });   // (purple gi: GREEN ki, light green sash, undershirt + boots)
+// COLBALIAS: MORE DARK SKINS - other universes' versions of him. BONUS BOSS ONLY: they're never on the select screen (the
+// Colbalias you play looks the way you picked) - only his clones from other universes wear them (see THE MULTIVERSE).
+// demonEyes as a colour = his eyes burn in that colour instead of red.
+const COLB_BOSS_SKINS = [];
+for (const [name, body, head, armor, hair, aura, eyes, tAura] of [
+  ['BLOOD MOON',  '#1a0d0f', '#3a0508', '#5e0a0e', '#141012', '#b00018', '#ff2a2a', '#ff5a3a'],
+  ['VOID WALKER', '#140f22', '#2a1650', '#3d1f6e', '#0e0a18', '#8a3cff', '#c06aff', '#c08aff'],
+  ['ABYSSAL',     '#0b1820', '#0d3340', '#12424f', '#0a1418', '#1ad6c8', '#3affea', '#7affef'],
+  ['HELLFIRE',    '#151212', '#2a1208', '#3a1a0c', '#ff7a1a', '#ff6a00', '#ffb02e', '#ffd04a'],
+  ['TOXIN',       '#0f1a0c', '#1d3a12', '#24451a', '#0d140a', '#5aff3a', '#9aff3a', '#c0ff6a'],
+  ['ECLIPSE',     '#0c0c10', '#0c0c10', '#1e1e26', '#d8c890', '#ffd23f', '#ffd23f', '#fff2a8']])
+  COLB_BOSS_SKINS.push({ name, swatch: armor, look: { body, headColor: head, madara: armor, longHair: hair, bossAura: aura, demonEyes: eyes, transformAura: tAura } });
+// THE MULTIVERSE: the BONUS BOSS's clones come from other universes - every one in a different one of his skins (his
+// normal look, his pickable skins and the boss-only ones above). Not the one he has on himself. (Skin numbers past his
+// pickable ones are the boss-only skins.) colbVariant(f) = the next one for f's clones: a fresh shuffle of
+// the lot, dealt out one by one (so a whole handful in a row are all different), reshuffled when it runs out.
+// colbVariantLook(f, k) = skin number k's look, dressed as a clone (no cigarette, no aura, no meter).
+function colbVariantList(f) { const n = altList('COLBALIAS').length + COLB_BOSS_SKINS.length, mine = (f && f.alt) | 0, out = []; for (let i = 0; i <= n; i++) if (i !== mine) out.push(i); return out; }
+function colbVariant(f) {
+  if (!f.colbDeck || !f.colbDeck.length) {
+    const d = colbVariantList(f);
+    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    f.colbDeck = d;
+  }
+  return f.colbDeck.pop();
+}
+const colbVarLooks = {};
+function colbVariantLook(k) {
+  const n = altList('COLBALIAS').length, base = k > n ? { ...CHARACTERS.COLBALIAS.look, ...COLB_BOSS_SKINS[k - n - 1].look } : lookFor('COLBALIAS', k);
+  return colbVarLooks[k] || (colbVarLooks[k] = { ...base, bossAura: null, smoke: false, demonMeter: false, doubleUlt: false, glassJaw: false });
+}
+// (the clone ult + the comeback: the k-th clone's skin, the same every time it's drawn)
+function colbVariantAt(f, k) { const L = colbVariantList(f); return L[((k % L.length) + L.length) % L.length]; }
 const altLooks = {};
 const altList = ch => { const a = CHAR_ALTS[ch]; return !a ? [] : Array.isArray(a) ? a : [a]; };   // (a fighter can have SEVERAL alt skins)
 function lookFor(ch, alt) {

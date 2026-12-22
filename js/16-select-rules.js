@@ -262,6 +262,7 @@ function drawStageThumb(k, r) {
   else if (st.ring) { sky.addColorStop(0, '#07070d'); sky.addColorStop(1, '#1d1a2e'); }
   else if (st.tourney) { sky.addColorStop(0, '#3d8ff0'); sky.addColorStop(1, '#bfe6ff'); }
   else if (st.valley) { sky.addColorStop(0, '#3f8fdc'); sky.addColorStop(1, '#dbeeff'); }
+  else if (st.lookout) { sky.addColorStop(0, '#e7b49c'); sky.addColorStop(1, '#dccadf'); }
   else if (st.arctic) { sky.addColorStop(0, '#2f6fd1'); sky.addColorStop(1, '#bfe0fa'); }
   else if (st.ship) { sky.addColorStop(0, '#1a0f2e'); sky.addColorStop(0.6, '#6b2a3a'); sky.addColorStop(1, '#f08a3c'); }
   else if (st.castle) { sky.addColorStop(0, '#a99ad0'); sky.addColorStop(1, '#f1dcd9'); }
@@ -349,6 +350,15 @@ function drawStageThumb(k, r) {
     for (const sx of [m - r.w * 0.26, m + r.w * 0.26]) { c.fillRect(sx - 5, ct - 46, 10, 34); c.beginPath(); c.arc(sx, ct - 52, 8, 0, 7); c.fill(); c.fillRect(sx - 8, ct - 12, 16, 6); }
     c.fillStyle = '#4f98cf'; c.fillRect(r.x, gy, r.w, r.y + r.h - gy);
     c.fillStyle = '#8c8576'; c.fillRect(r.x + r.w * 0.14, gy - 6, r.w * 0.72, 14);
+  } else if (st.lookout) {                                          // the sea of cloud, the mountaintop, the raised courtyard, the temple + gate
+    const sx = x => r.x + r.w * (0.06 + 0.88 * (x + 24) / 1328), sy = y => gy - (500 - y) * 0.22;
+    c.fillStyle = '#d8c3e2'; c.fillRect(r.x, gy - 14, r.w, r.y + r.h - gy + 14);
+    c.fillStyle = '#8a7c6c'; c.beginPath(); c.moveTo(sx(-24), gy); c.lineTo(sx(1304), gy); c.lineTo(sx(1000), r.y + r.h); c.lineTo(sx(280), r.y + r.h); c.fill();
+    c.fillStyle = '#86a352'; c.fillRect(sx(-24), gy - 3, sx(1304) - sx(-24), 4);
+    c.fillStyle = '#b6aa9b'; c.fillRect(sx(257), sy(412), sx(1022) - sx(257), gy - sy(412));
+    c.fillStyle = '#6a4b38'; c.fillRect(sx(240), sy(412) - 16, sx(620) - sx(240), 16);
+    c.fillStyle = '#4a5162'; c.fillRect(sx(156), sy(330), sx(660) - sx(156), 5); c.fillRect(sx(1079), sy(322), sx(1248) - sx(1079), 4);
+    c.fillStyle = '#6d635e'; c.fillRect(sx(1100), sy(322), 3, gy - sy(322)); c.fillRect(sx(1226), sy(322), 3, gy - sy(322));
   } else if (st.pit) {                                              // stone walls both sides
     c.fillStyle = '#3d3a36'; c.fillRect(r.x, r.y, 18, r.h); c.fillRect(r.x + r.w - 18, r.y, 18, r.h);
     c.fillStyle = '#5a5248'; c.fillRect(r.x + 18, gy, r.w - 36, r.h);

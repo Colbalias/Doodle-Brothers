@@ -1033,10 +1033,10 @@ function drawFigure(fig, opts = {}) {
     ctx.fillStyle = '#111111'; ctx.fillRect(head.x + f * 7 - 2.8, head.y - 2.6, 5.6, 1.3);
   } else if (look.demonEyes && !opts.tint) {
     // Glowing red eyes, slanted (angry)
-    const glow = 0.35 + 0.2 * Math.sin(time * 6);
-    ctx.fillStyle = `rgba(255,30,30,${glow})`;
+    const glow = 0.35 + 0.2 * Math.sin(time * 6), eyeC = typeof look.demonEyes === 'string' ? look.demonEyes : null;   // (a colour: another universe's eyes)
+    ctx.fillStyle = eyeC ? eyeC + Math.round(glow * 255).toString(16).padStart(2, '0') : `rgba(255,30,30,${glow})`;
     ctx.beginPath(); ctx.arc(head.x + f * 6, head.y - 2, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = sketch ? '#c0392b' : '#ff3a2a';
+    ctx.fillStyle = eyeC || (sketch ? '#c0392b' : '#ff3a2a');
     ctx.beginPath(); ctx.moveTo(head.x + f * 2, head.y - 4); ctx.lineTo(head.x + f * 11, head.y - 1); ctx.lineTo(head.x + f * 3, head.y); ctx.closePath(); ctx.fill();
   }
   if (look.smoke && !opts.tint) {                               // cigarette hanging from his mouth, ember glowing

@@ -738,6 +738,12 @@ const STAGE_LIST = [
     { x: -640, y: 1020, w: 760, h: 120, solid: true, block: true, tag: 'isle' },    // THE LOWER ISLAND
     { x: -600, y: 780, w: 170, tag: 'step' },
     { x: 1720, y: 980, w: 220, tag: 'bridge' } ] },
+  // OLD MAN'S LOOKOUT: the mountaintop where he trained Lance and Colby, over a sea of cloud at dawn (see 38-lookout-stage.js).
+  // The stone-tiled courtyard runs right out to both edges, where it DROPS OFF - sheer cliffs into the clouds (the ledges).
+  // Up top: the temple's lower roof (left - its eaves either side) and the stone gate's top beam (right).
+  { name: "OLD MAN'S LOOKOUT", lookout: true, scale: 1.125, platforms: [
+    { x: 160, y: 330, w: 409, tag: 'eave' },
+    { x: 1030, y: 322, w: 150, tag: 'gate' } ] },
 ];
 const TOURNEY = { rim: 26, grace: 2.0 };   // (rim: the ring's own thin stone edge; grace: seconds you can stand on the grass before it's a RING OUT)
 // THE GRASS is a real floor, right at the foot of the ring (the ring is a raised stone platform standing on it). Land on it
