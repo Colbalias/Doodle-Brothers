@@ -2598,6 +2598,9 @@ const OM_STANCE = pose({ lean: 0.12, bob: -14, legA: [0.85, 0.6], legB: [-0.8, 0
 // SPINNING DEMON kick: one whole turn of his body round a vertical axis (turnX) - back to them halfway, then the heel
 // whips round in front, low at their shins or high at their head. Hits as the leg comes back round.
 const OM_SPIN = { startup: 0.08, active: 0.28, endlag: 0.13, hitFrom: 0.16, backFrom: 0.03, backTo: 0.14, drive: 420 };   // (drive: how fast he travels forward while he spins; backFrom-backTo: while the heel's behind him)
+// THE OPENER (the first kick of the string - one tap of J): the same spin, WHIPPED round faster - its heel comes round in
+// front at 0.15s, not 0.24s (that was so slow anyone moving was gone, or had hit him first, before it got there)
+const OM_SPIN_OPEN = { ...OM_SPIN, startup: 0.06, hitFrom: 0.09, backFrom: 0.02, backTo: 0.08 };
 // (someone right in front of him - in reach of the kick: he stops driving there, rather than spinning on past them and
 //  kicking the air - anyone not stood still in his way, in the air or dodging, used to end up BEHIND him by the time it came round)
 function omSpinReached(f) {
@@ -2605,25 +2608,25 @@ function omSpinReached(f) {
   return fighters.some(t => t !== f && !allies(f, t) && t.respawnTimer <= 0 && !t.dead && t.y > f.y - 170 * sc && t.y < f.y + 50 &&
                             (t.x - f.x) * f.face > -16 && (t.x - f.x) * f.face < 32 * sc + t.w / 2);
 }
-function omSpinKick(name, combo, high, h, lunge) {
+function omSpinKick(name, combo, high, h, lunge, S = OM_SPIN) {
   const y = high ? -84 : -14, r = high ? 26 : 24;
   const chamber = high ? pose({ lean: -0.1, bob: -8, legA: [1.6, 1.3], legB: [-0.3, 0.35], armA: [-1.0, -0.6], armB: [0.8, -1.1] })
                        : pose({ lean: 0.4, bob: -30, legA: [1.1, 0.9], legB: [-0.4, 1.5], armA: [-0.9, -0.5], armB: [0.7, -1.2] });
   const out = high ? pose({ lean: -0.55, bob: -6, legA: [2.4, 0.03], legB: [-0.3, 0.3], armA: [-1.5, -0.3], armB: [1.1, -0.7] })    // (heel at their head)
                    : pose({ lean: 0.3, bob: -32, legA: [1.52, 0.03], legB: [-0.35, 1.65], armA: [-1.3, -0.2], armB: [0.9, -0.9] });    // (sweeping their shins)
-  return { name, startup: OM_SPIN.startup, active: OM_SPIN.active, endlag: OM_SPIN.endlag, lunge, lungeFriction: 0.45, combo, comboAfter: OM_SPIN.hitFrom + 0.03,   // (the next kick can't cut this one off before its heel comes round)
-    hitboxes: [{ x: 44, y, r, ...h, from: OM_SPIN.hitFrom, to: OM_SPIN.active },
-               ...(high ? [{ x: 40, y: -46, r: 22, ...h, from: OM_SPIN.hitFrom, to: OM_SPIN.active }] : []),   // (the high one reaches down their body too - it sailed clean over anyone CROUCHING)
-               { x: -42, y, r, ...h, angle: 180 - h.angle, from: OM_SPIN.backFrom, to: OM_SPIN.backTo }],     // (the heel on its way round BEHIND him: a full 360 - it catches anyone at his back)
+  return { name, startup: S.startup, active: S.active, endlag: S.endlag, lunge, lungeFriction: 0.45, combo, comboAfter: S.hitFrom + 0.03,   // (the next kick can't cut this one off before its heel comes round)
+    hitboxes: [{ x: 44, y, r, ...h, from: S.hitFrom, to: S.active },
+               ...(high ? [{ x: 40, y: -46, r: 22, ...h, from: S.hitFrom, to: S.active }] : []),   // (the high one reaches down their body too - it sailed clean over anyone CROUCHING)
+               { x: -42, y, r, ...h, angle: 180 - h.angle, from: S.backFrom, to: S.backTo }],     // (the heel on its way round BEHIND him: a full 360 - it catches anyone at his back)
     wind: chamber, strike: out,
     fire(f) { sfx.whoosh(high); if (!high) dust(f.x, f.y, 5, 1.1); },
     step(f, a, dt) {
       if (f.atkBuf > 0 && a.btn === 'atk') a.queued = true;          // (J mashed mid-spin: held over until the heel's come round)
-      if (a.queued && (a.phase === 'end' || (a.phase === 'active' && a.t > OM_SPIN.hitFrom + 0.03))) f.atkBuf = Math.max(f.atkBuf, 0.05);
+      if (a.queued && (a.phase === 'end' || (a.phase === 'active' && a.t > S.hitFrom + 0.03))) f.atkBuf = Math.max(f.atkBuf, 0.05);
       if (a.phase === 'end') { a.poseOverride = null; return false; }
-      const T = OM_SPIN.startup + OM_SPIN.active, k = clamp(((a.phase === 'active' ? OM_SPIN.startup : 0) + a.t) / T, 0, 1);
+      const T = S.startup + S.active, k = clamp(((a.phase === 'active' ? S.startup : 0) + a.t) / T, 0, 1);
       if (f.ground && omSpinReached(f)) f.vx = approach(f.vx, 0, 9000 * dt);   // (there: he spins on the spot, right in their face)
-      else if (f.ground) { f.vx = approach(f.vx, f.face * OM_SPIN.drive, 6000 * dt); omScissorEdge(f); }   // FORWARD MOMENTUM: he drives on through every turn (never off the edge)
+      else if (f.ground) { f.vx = approach(f.vx, f.face * S.drive, 6000 * dt); omScissorEdge(f); }   // FORWARD MOMENTUM: he drives on through every turn (never off the edge)
       a.poseOverride = { ...(k < 0.4 ? chamber : out), turnX: Math.cos(k * Math.PI * 2) };   // round he goes - his back to them halfway
       const sc = (f.look && f.look.scale) || 1, ang = k * Math.PI * 2 + Math.PI;   // (where his heel is on its way round: behind him at the start, in front at the end)
       a.ghostT = (a.ghostT || 0) - dt;                              // after-images of every stage of the turn
@@ -2697,7 +2700,7 @@ const OLDMAN_MOVES = {
   //      cancels it into the KAMEHAMEHA ROCKET (blasting up after them into the headbutt) ----
   // ---- J, J, J: SPINNING DEMON - three full 360 spinning kicks (HIGH, low, low - he turns his back and the heel comes
   //      all the way round), then J again: the DEMON UPPERCUT, which UP K cancels into the Kamehameha Rocket ----
-  jab: omSpinKick('Spinning Demon (High)', 'jab2', true, { dmg: 4, base: 110, growth: 0.3, angle: 76 }, 420),
+  jab: omSpinKick('Spinning Demon (High)', 'jab2', true, { dmg: 4, base: 110, growth: 0.3, angle: 76 }, 420, OM_SPIN_OPEN),
   jab2: omSpinKick('Spinning Demon (Low)', 'omSpin3', false, { dmg: 4, base: 120, growth: 0.3, angle: 72 }, 420),
   omSpin3: omSpinKick('Spinning Demon (Low)', 'jab3', false, { dmg: 5, base: 130, growth: 0.35, angle: 78 }, 420),
   jab3: { name: 'Demon Uppercut', startup: 0.1, active: 0.1, endlag: 0.3, lunge: 620, lungeFriction: 0.35,

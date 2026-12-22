@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.137",
+    "version":  "0.7.138",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -24,8 +24,8 @@
                                               "size":  261605
                                           },
                   "js/04-hunter.js":  {
-                                          "hash":  "57f03e687c065f3d56dd734e99411b8d77396edeffcf773d7da937b3a17a8337",
-                                          "size":  291945
+                                          "hash":  "214ed37356f673f438020c423c39c32d505d17cd64cbd9e7798eb6dbba4c5df8",
+                                          "size":  292216
                                       },
                   "js/05-ultimates.js":  {
                                              "hash":  "5595a65b03b8e6d9b6d7378f49a4f86a1efd01c38ab38f4c6bd3e5100d3899a9",
