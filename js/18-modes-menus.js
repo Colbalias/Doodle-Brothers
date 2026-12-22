@@ -13,11 +13,11 @@ const ARCADE_STOCKS = 3;
 // WATCH CPU: the whole tournament played out by a CPU (your fighter + difficulty) - no stars, just a show. Each screen moves
 // itself on after a moment, and a finished tournament (won or lost) rolls straight into a brand new one. ESC = leave.
 const ARCADE_WATCH = { vs: 2.6, lose: 4, win: 7 };
-// NO REPEAT OPPONENTS (almost never) - RIGGED INTO THE DRAW, so the bracket never changes once it's made: whoever you meet in
-// round r can only come out of ONE block of the bracket (the 1, 2, 4, 8, 16 then 32 slots beside yours), so each block is
-// filled from its OWN little group of characters, no character in two groups. Whoever comes through to face you is someone
-// new every round. (ARCADE_LEAK: the small chance any one slot gets a random fighter from outside its group instead -
-// so a repeat CAN happen, just very rarely.)
+// NO REPEAT OPPONENTS (almost never) - decided at the DRAW, so the bracket never changes once it's made. The field is a
+// proper MIX (every character turns up about as often as the others, scattered all over both sides). What's rigged is
+// HOW THE BACKGROUND MATCHES GO: they're all settled when the bracket is drawn (br.pick), so that whoever comes through to
+// face you each round is someone you haven't fought yet - then they're just revealed round by round.
+// (ARCADE_LEAK: the small chance one of your opponents is picked with no care for repeats - so it CAN happen, just rarely.)
 const ARCADE_LEAK = 0.005;
 // THE TITLE you're chasing: the arcade tournament is THE BIGGEST RICHARD: LEGENDS COLLIDE - win it and the belt is yours
 const ARCADE_TITLE = 'THE BIGGEST RICHARD', ARCADE_SUB = 'LEGENDS COLLIDE';
@@ -119,25 +119,38 @@ function openArcade(dev, practice = false) {   // (practice = MINIGAMES > BOSS P
 }
 // A NEW BRACKET: you + 63 fighters, in the 64 slots. br.rounds[r] = who's still in at round r
 // (rounds[0] = all 64, rounds[1] = the 32 who won their first match... rounds[6] = the champion).
-// Your opponent in round r comes out of the block of 2^r slots next to yours (see ARCADE_LEAK): the foes are shuffled and
-// dealt out into one group per block - the bigger blocks get more of them - and each block is filled from its own group.
+// br.pick[r][j] = who wins pair j of round r when you're not in it (0 = the top one, 1 = the bottom one).
+// Your opponent in round r comes out of the block of 2^r slots next to yours: each block gets its own opponent - six
+// different characters - who is in the block somewhere, and the block's matches are settled so they come through it.
 function arcadeNewBracket(A) {
   const pool = arcadePicks(), me = pool[A.sel] || pool[0];
   const foes = pool.filter(c => c !== 'COLBALIAS');            // (Colbalias is saved for the BONUS ROUND - he never turns up in the bracket)
-  const deck = foes.slice();
-  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(realRandom() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-  const groups = Array.from({ length: ARCADE_FINAL + 1 }, () => []);
-  deck.forEach((c, i) => groups[i < groups.length ? i : groups.length - 1 - ((i - groups.length) % (groups.length - 1))].push(c));   // (one each, then the rest to the biggest blocks first)
-  const slot = Math.floor(realRandom() * ARCADE_SIZE), field = new Array(ARCADE_SIZE);
-  field[slot] = { c: me, me: true };
-  for (let r = 0; r <= ARCADE_FINAL; r++) {                       // block r: the 2^r slots you'd meet in round r
-    const n = 1 << r, start = ((slot >> r) ^ 1) << r, G = groups[r].length ? groups[r] : foes;
-    for (let i = start; i < start + n; i++) {
-      const from = realRandom() < ARCADE_LEAK ? foes : G;
-      field[i] = { c: from[Math.floor(realRandom() * from.length)], me: false };
-    }
+  const rnd = n => Math.floor(realRandom() * n);
+  const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rnd(i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+  // the field: EACH QUARTER of the bracket is dealt from its own fresh decks of the whole roster (a full deck, then part
+  // of another - no one twice before everyone's had a spot), so everyone's spread evenly over both sides
+  const slot = rnd(ARCADE_SIZE), field = new Array(ARCADE_SIZE), Q = ARCADE_SIZE / 4;
+  for (let q = 0; q < 4; q++) {
+    const bag = [];
+    while (bag.length < Q) bag.push(...shuffle(foes.slice()));
+    bag.length = Q; shuffle(bag);
+    for (let i = 0; i < Q; i++) { const at = q * Q + i; field[at] = at === slot ? { c: me, me: true } : { c: bag[i], me: false }; }
   }
-  A.br = { rounds: [field] };
+  // every background match: a coin flip, decided now
+  const pick = [];
+  for (let r = 0; r < ARCADE_FINAL; r++) pick[r] = Array.from({ length: ARCADE_SIZE >> (r + 1) }, () => rnd(2));
+  // your six opponents: all different (a fresh shuffle of the roster), one per block
+  const order = shuffle(foes.slice());
+  for (let r = 0; r <= ARCADE_FINAL; r++) {
+    const want = realRandom() < ARCADE_LEAK ? foes[rnd(foes.length)] : order[r % order.length];
+    const n = 1 << r, start = ((slot >> r) ^ 1) << r;
+    let at = [];
+    for (let i = start; i < start + n; i++) if (field[i].c === want) at.push(i);
+    if (!at.length) { const i = start + rnd(n); field[i].c = want; at = [i]; }   // (not drawn in that block? one spot of it goes to them)
+    const t = at[rnd(at.length)];
+    for (let q = 0; q < r; q++) pick[q][t >> (q + 1)] = (t >> q) & 1;   // (they win every match on their way out of the block)
+  }
+  A.br = { rounds: [field], pick };
   A.round = 0; A.bonusLost = false; A.lostTo = null; A.following = null;
 }
 // the fighter the run is following: your pick - or, WATCHING, whoever knocked them out (and on from there)
@@ -157,9 +170,9 @@ function arcadeAdvance(A) {
   const R = A.br.rounds[A.round], next = [];
   for (let i = 0; i < R.length; i += 2) {
     const a = R[i], b = R[i + 1];
-    next.push(a.me ? a : b.me ? b : (realRandom() < 0.5 ? a : b));
+    const P = A.br.pick && A.br.pick[A.round], w = P ? P[i >> 1] : undefined;
+    next.push(a.me ? a : b.me ? b : w === undefined ? (realRandom() < 0.5 ? a : b) : w ? b : a);   // (settled at the draw - see br.pick)
   }
-  // (no swapping anyone about here: the draw itself keeps repeats away - see ARCADE_LEAK - so the bracket stays as it was drawn)
   A.br.rounds[A.round + 1] = next;
 }
 // (your normal couch setup is put away while you play arcade, and put back when you leave)

@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.134",
+    "version":  "0.7.135",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -80,8 +80,8 @@
                                                           "size":  102138
                                                       },
                   "js/18-modes-menus.js":  {
-                                               "hash":  "5f985dd9fd8a56644ec782da9943beb4874909c30c87f7488bad39dde1fb9ac9",
-                                               "size":  147296
+                                               "hash":  "f3e57b88dcc82581a3b7d033067b61eea43e29a5301e2935f4ed13dc8565e7a6",
+                                               "size":  148222
                                            },
                   "js/19-main-loop.js":  {
                                              "hash":  "597a7057683d3611b4b47e1bc558d728df979a0375ff9b52f0551ccaa0310d60",
