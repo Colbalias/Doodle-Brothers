@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.136",
+    "version":  "0.7.137",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -44,8 +44,8 @@
                                               "size":  278477
                                           },
                   "js/09-projectiles-attacks.js":  {
-                                                       "hash":  "50fae7e0e86a8d5d499a29910977dcb342c38304fe9243a06fe11d6e82378b6f",
-                                                       "size":  99455
+                                                       "hash":  "a5a805ca547ef3ce89dd3e8471f67e3efd48c5f56aa8dd07d1f25e71a6300d25",
+                                                       "size":  99578
                                                    },
                   "js/10-actions-physics.js":  {
                                                    "hash":  "fb0d418d39f8cc85f4917e561bf16b6c7e2ca38ef2d65afce2e2c625351fea7d",
@@ -64,8 +64,8 @@
                                                "size":  77186
                                            },
                   "js/14-draw-fighters.js":  {
-                                                 "hash":  "591e93aa492ac283f5ab2bb3b1c95ce0e38735308bab586bf0ca45d97bbb5cfb",
-                                                 "size":  239114
+                                                 "hash":  "f51c9c9cf1e953020a6a176c99e62f9fbb012581dfc36827f9e2e65315f99936",
+                                                 "size":  239338
                                              },
                   "js/15-hud.js":  {
                                        "hash":  "f1edb2d86f54e4299fecbebb8018766f216cf95a87e4c2c1aba1b5bb905c38ab",
@@ -152,8 +152,8 @@
                                             "size":  48172
                                         },
                   "js/37-evil-containment.js":  {
-                                                    "hash":  "4011c4ae49fd38eb1b0c64ad81437531c0d81a019870fc067afcb8889fac7512",
-                                                    "size":  23585
+                                                    "hash":  "4cc9aa12206921d814a67e655ad157a83dc0480954c9c5466ff6f95a2075c0ca",
+                                                    "size":  24493
                                                 },
                   "js/38-lookout-stage.js":  {
                                                  "hash":  "ffa89f9a4e42a9745a21651223df8b55c51c6105d617074870c909d02d601041",

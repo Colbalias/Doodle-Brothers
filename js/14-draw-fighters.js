@@ -365,6 +365,7 @@ function basePose(p) {
   if (a && a.type === 'land') return pose({ bob: -10, lean: 0.3, legA: [0.75, 1.5], legB: [0.55, 1.3] });
   if (a && a.type === 'taunt') return tauntPose(p, a);
   if (a && a.type === 'spot') return pose({ lean: 0.35, bob: -10, legA: [0.75, 1.5], legB: [0.55, 1.3], armA: [0.9, -1.9], armB: [0.5, -1.9] });
+  if (a && a.type === 'roll' && a.blink) return pose({ lean: 0.12, bob: -6, legA: [0.55, 0.45], legB: [-0.45, 0.15], armA: [0.5, -1.4], armB: [-0.3, -1.2] });   // (the Old Man's blink: just standing there, already arrived)
   if (a && a.type === 'roll') {
     const prog = Math.min(1, a.t / (a.dur * 0.8));
     return pose({ lean: 0.6, bob: -14, spin: a.dx * prog * Math.PI * 2, legA: [1.6, 2.5], legB: [1.3, 2.3], armA: [1.2, -1.6], armB: [0.8, -1.6] });

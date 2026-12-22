@@ -636,6 +636,7 @@ function startDodge(f, dir, down, up) {
     if (dir && !down) {
       f.action = { type: 'roll', t: 0, ...fatigued(f, ROLL), dx: dir, ghostT: 0 };
       if (typeof omDecoy === 'function') omDecoy(f);          // (THE OLD MAN: a smoke double left where he was)
+      if (f.char === 'OLDMAN' && !f.minion) { omBlink(f, dir); return; }   // THE OLD MAN: no roll - he TELEPORTS that way
       dust(f.x, f.y, 6, 1);
     } else {
       f.action = { type: 'spot', t: 0, ...fatigued(f, SPOT_DODGE), ghostT: 0 };

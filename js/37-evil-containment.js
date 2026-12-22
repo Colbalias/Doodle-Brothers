@@ -321,6 +321,23 @@ function omDecoy(f) {
   omDecoys.push({ fig: figureOf(f), x: f.x, y: f.y, h: 80 * sc * (f.sizeMul || 1), t: 0, sway: realRandom() * 6, wispT: 0 });
   omSmoke(f.x, f.y - 40 * sc, 5, 18, 10);                         // (the little puff he vanishes in)
 }
+// THE OLD MAN'S GROUND Z VANISH: instead of rolling, he's just GONE - and back a roll's distance away, the way he was going,
+// in a puff of smoke (his smoke double is left standing where he was - see omDecoy). Same invincibility + recovery as a
+// roll; he never blinks off the edge of whatever he's standing on.
+const OM_BLINK = { dist: 210 };
+function omBlink(f, dir) {
+  const a = f.action; a.blink = true; a.speed = 0;
+  const hw = f.w / 2, P = f.onPlatform;
+  let lo = -Infinity, hi = Infinity;
+  if (P && !P.ramp) { lo = P.x + hw; hi = P.x + P.w - hw; }
+  else if (!wideFloor()) { lo = STAGE.x + hw; hi = STAGE.x + STAGE.w - hw; }
+  const x0 = f.x;
+  f.x = clamp(f.x + dir * OM_BLINK.dist, Math.min(lo, x0), Math.max(hi, x0));
+  f.vx = 0;
+  const sc = (f.look && f.look.scale) || 1;
+  omSmoke(f.x, f.y - 40 * sc, 6, 22, 10);                        // (the puff he comes back in)
+  sfx.vanish(0.7);
+}
 function omDecoyPop(d, big) {
   omSmoke(d.fig.x, d.fig.y - d.h * 0.55, big ? 14 : 8, big ? 40 : 28, big ? 15 : 11);
 }
