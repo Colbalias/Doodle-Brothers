@@ -2346,7 +2346,7 @@ function drawFighter(p) {
     if (full && Math.floor(time * 8) % 2) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, r + 4, 0, Math.PI * 2); ctx.stroke(); }
     ctx.restore();
   }
-  if (a && a.type === 'attack' && a.btn === 'spc' && (a.phase === 'charge' || a.phase === 'startup') && !(p.look && p.look.scythe3d) && !a.move.chargeShot) {
+  if (a && a.type === 'attack' && a.btn === 'spc' && (a.phase === 'charge' || a.phase === 'startup') && !(p.look && p.look.scythe3d) && !a.move.chargeShot && !a.move.masenko) {   // (the MASENKO's ball is over his forehead - drawMasenkoOrbs)
     const r = snap((6 + 15 * clamp(a.charge / MAX_CHARGE, 0, 1)) *
                    (1 + (a.move.overcharge ? clamp((a.charge - MAX_CHARGE) / OVERCHARGE_TIME, 0, 1) : 0)));   // overcharge: ball keeps growing
     ctx.fillStyle = sketch ? '#f2d24b' : kiColor(p);
@@ -2834,7 +2834,7 @@ function drawProjectiles() {
   if (!sketch) drawKameCharge();                                // Lance's ultimate: the ki ball growing in his hand
   for (const f of fighters) if (f.action && f.action.type === 'uiTransform') drawUiKame(f);   // Lance's UI cutscene Kamehameha
   for (const s of projectiles) if (s.scyProxy) { } else if (s.kind === 'amaShot') drawAmaShot(s); else if (s.kind === 'fkBurn') drawFkBurn(s); else if (s.psBeam) drawPsBeam(s); else if (s.kunai) drawKunaiShot(s); else if (s.kind === 'beam') drawBeam(s); else if (s.kind === 'tile') drawTile(s); else if (s.kind === 'disc') drawDisc(s); else if (s.kind === 'dragon') drawDragon(s); else if (s.kind === 'tiger') drawTiger(s); else if (s.kind === 'batarang') drawBatarang(s); else if (s.kind === 'fkPillar') drawFkPillar(s); else if (s.kind === 'fkPatch') drawFkPatch(s); else if (s.kind === 'fkBomb') drawFkBomb(s); else if (s.kind === 'fkArc') drawFkArc(s);
-  drawFkAuras(); drawOmCb(); drawColtenShields(); drawColtenFury(); if (typeof drawJrKanji === 'function') drawJrKanji(); drawColtenShips(); drawMzBlasts(); drawMadMeteors(); drawUltBall();   // (the 火 kanji on his Cross Slash is gone - drawColtenKanji is kept but unused)
+  drawFkAuras(); drawOmCb(); drawColtenShields(); drawColtenFury(); if (typeof drawJrKanji === 'function') drawJrKanji(); if (typeof drawMasenkoOrbs === 'function') drawMasenkoOrbs(); drawColtenShips(); drawMzBlasts(); drawMadMeteors(); drawUltBall();   // (the 火 kanji on his Cross Slash is gone - drawColtenKanji is kept but unused)
   if (sketch) {                          // pen-drawn energy balls with a scribbled fill
     ctx.lineCap = 'round';
     for (const s of projectiles) {

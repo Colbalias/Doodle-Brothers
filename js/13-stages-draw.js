@@ -493,6 +493,8 @@ function drawBackground() {
   if (stageDef.chamber) return drawChamberBackground();
   if (stageDef.valley) return drawValleyBackground();
   if (stageDef.lookout) return drawLookoutBackground();
+  if (stageDef.wasteland) return drawWastelandBackground();
+  if (stageDef.diner) return drawDinerBackground();
   if (stageDef.ship) return drawShipBackground();
   if (stageDef.arctic) { ctx.fillStyle = '#5ea1e8'; ctx.fillRect(-400, -400, W + 800, H + 800); return; }   // (the GLACIER: its sky + mountains are drawn with the stage)
   if (stageDef.tourney) return drawTourneyBackground();
@@ -955,6 +957,8 @@ function drawStage() {
   if (stageDef.chamber) return drawChamberStage();
   if (stageDef.valley) return drawValleyStage();
   if (stageDef.lookout) return drawLookoutStage();
+  if (stageDef.wasteland) return drawWastelandStage();
+  if (stageDef.diner) return drawDinerStage();
   if (stageDef.ship) return drawShipStage();
   if (stageDef.arctic) return drawGlacierStage();
   if (stageDef.tourney) return drawTourneyStage();

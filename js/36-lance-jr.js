@@ -323,6 +323,53 @@ JR.moves.sideRanged = { name: 'Justice Slash', startup: 0.05, active: 0.1, endla
   } };
 // THE KANJI 正 - five brush strokes in a 100 x 100 box (top bar, the centre stroke down, the short bar off it, the short
 // left stroke, then the long bottom bar), drawn with Colten's brush (ckBrushPoly)
+const JR_JUSTICE = JR.moves.sideRanged;   // (JUSTICE SLASH: off his kit for now - side K is the BURNING ATTACK; kept here, unused)
+// ---------------- SIDE K: the BURNING ATTACK (the hand signs, then the ball of ki - as first built) ----------------
+JR.moves.sideRanged = BURN_MOVE;
+// ---------------- K: MASENKO - both hands brought up over his forehead, the ki gathering there in a golden ball as he
+// charges, then both palms thrust out and a golden beam fired. Built like his father's Kamehameha: HOLD K to charge it,
+// AIM IT while it charges (UP, DOWN in the air, or turned round), and he floats in the air while he charges and fires.
+// (No overcharge and no Instant Transmission - those are Lance's own.)
+const MASENKO = { startup: 0.22, active: 0.5, endlag: 0.28, chargeRate: 1.3 };
+const MAS_UP = pose({ lean: -0.18, bob: -8, legA: [0.75, 0.6], legB: [-0.75, 0.2], armA: [2.0, -0.94], armB: [1.88, -0.9] });     // (palms together just in front of his forehead)
+const MAS_PUSH = pose({ lean: 0.22, bob: -10, legA: [0.85, 0.7], legB: [-0.85, 0.2], armA: [1.57, 0], armB: [1.47, 0.05] });     // (both palms thrust out)
+JR.moves.neutralRanged = { name: 'Masenko', startup: MASENKO.startup, active: MASENKO.active, endlag: MASENKO.endlag, charge: true, landLag: 0.12, beam: true,
+  chargeRate: MASENKO.chargeRate, airHover: true, masenko: true,
+  wind: MAS_UP, strike: MAS_PUSH,
+  fire(f, mult, c, a) { spawnBeam(f, mult, c, 0, a ? a.aim || 0 : 0); },
+  step(f, a, dt, inp) {
+    if (a.phase === 'charge' || a.phase === 'startup') {           // AIM IT while charging (like the Kamehameha)
+      if (inp.up) a.aim = -1;
+      else if (inp.down && !f.ground) a.aim = 1;
+      else if (inp.dir) { a.aim = 0; f.face = inp.dir; }
+      if (f.ground && a.aim === 1) a.aim = 0;
+      // the ki gathering over his forehead: drawn in from all round, more as it builds
+      const sc = (figureOf(f).look.scale || 1), cf = clamp((a.charge || 0) / MAX_CHARGE, 0, 1);
+      const hd = titleHand({ x: f.x, y: f.y, s: 1, face: f.face }, MAS_UP, figureOf(f).look), hx = hd.x, hy = hd.y - 4 * sc;   // (right at his palms)
+      if (Math.random() < dt * (30 + 70 * cf)) {
+        const an = Math.random() * Math.PI * 2, d = 40 + 20 * cf;
+        particles.push({ x: hx + Math.cos(an) * d, y: hy + Math.sin(an) * d, vx: -Math.cos(an) * d * 7, vy: -Math.sin(an) * d * 7, life: 0.14, max: 0.14, size: 2, color: Math.random() < 0.4 ? '#ffffff' : kiColor(f), type: 'bit', grav: 0 });
+      }
+      a.masOrb = { x: hx, y: hy, r: (5 + 9 * cf) * sc };
+    } else a.masOrb = null;
+    if (a.phase === 'active' && a.aim) {                            // palms thrust up / down instead
+      a.poseOverride = a.aim < 0 ? pose({ ...MAS_PUSH, armA: [3.0, 0.02], armB: [2.85, 0.05], lean: -0.15 })
+                                 : pose({ ...MAS_PUSH, armA: [0.15, 0.02], armB: [0.3, 0.05], lean: 0.3, legA: [0.8, 1.2], legB: [-0.2, 0.8] });
+    }
+    return false;
+  } };
+// (the golden ball of ki over his forehead while he charges - drawn over him, see drawFighters' extras)
+function drawMasenkoOrbs() {
+  for (const f of fighters) {
+    const a = f.action, o = a && a.type === 'attack' && a.move === JR.moves.neutralRanged && a.masOrb;
+    if (!o) continue;
+    const fl = 0.85 + 0.15 * Math.sin(time * 40);
+    const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r * 3.2);
+    g.addColorStop(0, 'rgba(255,255,240,0.95)'); g.addColorStop(0.3, 'rgba(255,224,102,0.7)'); g.addColorStop(1, 'rgba(255,200,60,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fffbe6'; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * fl, 0, Math.PI * 2); ctx.fill();
+  }
+}
 const JRK_BRUSH = [
   { pts: [[16, 13], [50, 10], [84, 13]], w: t => 10 - 4 * t },
   { pts: [[50, 13], [50, 50], [50, 88]], w: t => 11 - 3 * t },
@@ -335,7 +382,7 @@ function drawJrKanji() {
     const K = f.jrk; if (!K) continue;
     if (f.respawnTimer > 0) { f.jrk = null; continue; }
     K.t += 1 / 60;
-    const live = f.action && f.action.type === 'attack' && f.action.move === JR.moves.sideRanged && f.action.fx !== 'end';
+    const live = f.action && f.action.type === 'attack' && f.action.move === JR_JUSTICE && f.action.fx !== 'end';
     if (K.flashT > 0) K.flashT -= 1 / 60; else if (!live) { K.life -= 1 / 60 * 1.8; if (K.life <= 0) { f.jrk = null; continue; } }
     const sc = (figureOf(f).look.scale || 1), S = 80 * sc, fl = Math.max(0, K.flashT) / 0.6, k = (1 + 0.3 * fl) * S / 100;
     const cx = f.x - f.face * 92 * sc, cy = f.y - 170 * sc, al = Math.max(0, Math.min(1, K.life));
@@ -410,9 +457,11 @@ function jrArms(p, ps) {
 }
 
 // ---------------- HOW HE LOOKS ----------------
+const JR_SHEATH = { tip: 11, none: false };   // (where the scabbard's end sits, ahead of his hip - a video can tuck it in behind him)
 // the sword slung across his back (drawn first, behind everything): the hilt over his back shoulder, the scabbard down past his hip
 function drawJrSword(hip, shoulder, f, opts, C, drawn) {   // (drawn: it's in his hand - just the empty scabbard)
-  const a = { x: shoulder.x - f * 17, y: shoulder.y - 17 }, b = { x: hip.x + f * 11, y: hip.y + 13 };
+  if (JR_SHEATH.none) return;   // (a video's younger Lance Jr: no sword yet)
+  const a = { x: shoulder.x - f * 17, y: shoulder.y - 17 }, b = { x: hip.x + f * JR_SHEATH.tip, y: hip.y + 13 };
   const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, at = d => [a.x + ux * d, a.y + uy * d];
   const seg = (d0, d1, w, col) => { ctx.strokeStyle = opts.tint || col; ctx.lineWidth = w + (opts.outline || 0); ctx.beginPath(); ctx.moveTo(...at(d0)); ctx.lineTo(...at(d1)); ctx.stroke(); };
   const save = [ctx.strokeStyle, ctx.lineWidth, ctx.lineCap];

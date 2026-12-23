@@ -263,6 +263,8 @@ function drawStageThumb(k, r) {
   else if (st.tourney) { sky.addColorStop(0, '#3d8ff0'); sky.addColorStop(1, '#bfe6ff'); }
   else if (st.valley) { sky.addColorStop(0, '#3f8fdc'); sky.addColorStop(1, '#dbeeff'); }
   else if (st.lookout) { sky.addColorStop(0, '#e7b49c'); sky.addColorStop(1, '#dccadf'); }
+  else if (st.diner) { sky.addColorStop(0, '#05060b'); sky.addColorStop(1, '#1a1c2a'); }
+  else if (st.wasteland) { sky.addColorStop(0, '#1688e8'); sky.addColorStop(0.7, '#8fd0fb'); sky.addColorStop(1, '#e9c6d8'); }
   else if (st.arctic) { sky.addColorStop(0, '#2f6fd1'); sky.addColorStop(1, '#bfe0fa'); }
   else if (st.ship) { sky.addColorStop(0, '#1a0f2e'); sky.addColorStop(0.6, '#6b2a3a'); sky.addColorStop(1, '#f08a3c'); }
   else if (st.castle) { sky.addColorStop(0, '#a99ad0'); sky.addColorStop(1, '#f1dcd9'); }
@@ -359,6 +361,28 @@ function drawStageThumb(k, r) {
     c.fillStyle = '#6a4b38'; c.fillRect(sx(240), sy(412) - 16, sx(620) - sx(240), 16);
     c.fillStyle = '#4a5162'; c.fillRect(sx(156), sy(330), sx(660) - sx(156), 5); c.fillRect(sx(1079), sy(322), sx(1248) - sx(1079), 4);
     c.fillStyle = '#6d635e'; c.fillRect(sx(1100), sy(322), 3, gy - sy(322)); c.fillRect(sx(1226), sy(322), 3, gy - sy(322));
+  } else if (st.diner) {                                            // the moon, the lot, the lit-up diner and its road sign
+    const sx = x => r.x + r.w * (0.08 + 0.84 * (x - 50) / 1180), sy = y => gy - (500 - y) * 0.22;
+    c.fillStyle = '#f4efdf'; c.beginPath(); c.arc(r.x + r.w * 0.12, r.y + r.h * 0.28, 6, 0, 7); c.fill();
+    c.fillStyle = '#2c2c30'; c.fillRect(r.x, gy, r.w, r.y + r.h - gy);
+    c.fillStyle = '#ffe9b8'; c.fillRect(sx(480), sy(380), sx(1000) - sx(480), gy - sy(380));
+    c.fillStyle = '#c92f2a'; c.fillRect(sx(470), sy(358), sx(1010) - sx(470), sy(380) - sy(358));
+    c.fillStyle = '#f6c937'; c.fillRect(sx(470), sy(318), sx(1010) - sx(470), sy(358) - sy(318));
+    c.fillStyle = '#3a3936'; c.fillRect(sx(296), sy(242), 3, gy - sy(242));
+    c.fillStyle = '#f6c937'; c.fillRect(sx(215), sy(150), sx(385) - sx(215), sy(242) - sy(150));
+    c.fillStyle = '#c4282a'; c.fillRect(sx(1080), sy(468), sx(1230) - sx(1080), gy - sy(468));
+  } else if (st.wasteland) {                                        // the far spires, the butte, the two mesas and the balanced rock
+    const sx = x => r.x + r.w * (0.06 + 0.88 * (x + 24) / 1328), sy = y => gy - (500 - y) * 0.22;
+    c.fillStyle = '#c99aa8';
+    for (const [u, h] of [[0.12, 0.42], [0.3, 0.3], [0.68, 0.38], [0.88, 0.28]]) c.fillRect(r.x + r.w * u, gy - r.h * h, r.w * 0.05, r.h * h);
+    c.fillStyle = '#e6c08a'; c.fillRect(r.x, gy - 4, r.w, r.y + r.h - gy + 4);
+    c.fillStyle = '#c38a55'; c.beginPath(); c.moveTo(sx(-24), gy); c.lineTo(sx(1304), gy); c.lineTo(sx(1060), r.y + r.h); c.lineTo(sx(220), r.y + r.h); c.fill();
+    c.fillStyle = '#ecc892'; c.fillRect(sx(-24), gy - 3, sx(1304) - sx(-24), 4);
+    c.fillStyle = '#dca86d';
+    for (const [a, b, y] of [[117, 342, 385], [938, 1163, 385], [620, 660, 296]]) c.fillRect(sx(a), sy(y), sx(b) - sx(a), gy - sy(y));
+    c.fillRect(sx(533), sy(262), sx(747) - sx(533), 6);
+    c.fillStyle = '#f1cf9c';
+    for (const [a, b, y] of [[117, 342, 385], [938, 1163, 385], [533, 747, 262]]) c.fillRect(sx(a), sy(y), sx(b) - sx(a), 2);
   } else if (st.pit) {                                              // stone walls both sides
     c.fillStyle = '#3d3a36'; c.fillRect(r.x, r.y, 18, r.h); c.fillRect(r.x + r.w - 18, r.y, 18, r.h);
     c.fillStyle = '#5a5248'; c.fillRect(r.x + 18, gy, r.w - 36, r.h);

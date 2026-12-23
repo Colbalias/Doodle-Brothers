@@ -269,7 +269,8 @@ function playBufClip(buf, from, dur, vol) {                        // one shot o
 // he LETS IT GO: "...HAAAA!" + the blast
 function kameRelease(f) {
   if (!lanceKin(f)) return;
-  playBufClip(kameVoiceBuf, KAME_VOICE.ha, 0, KAME_VOICE.vol);
+  const mas = f.action && f.action.move && f.action.move.masenko;   // (LANCE JR's MASENKO: the blast - but no "...HA!" of the Kamehameha)
+  if (!mas) playBufClip(kameVoiceBuf, KAME_VOICE.ha, 0, KAME_VOICE.vol);
   playBufClip(kameBlastBuf, 0, 0, KAME_BLAST.vol);
 }
 function kaiokenSfx(lv) {                                          // (going up a level cuts the last shout off)

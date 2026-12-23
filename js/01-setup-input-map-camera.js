@@ -744,6 +744,18 @@ const STAGE_LIST = [
   { name: "OLD MAN'S LOOKOUT", lookout: true, scale: 1.125, platforms: [
     { x: 160, y: 330, w: 409, tag: 'eave' },
     { x: 1030, y: 322, w: 150, tag: 'gate' } ] },
+  // THE WASTELANDS: rocky desert badlands under a blue sky (see 39-wasteland-stage.js). The fight's on top of a sandstone
+  // butte that DROPS OFF at both ends; a mesa either side and a balanced rock high in the middle are the platforms.
+  { name: 'THE WASTELANDS', wasteland: true, scale: 1.125, platforms: [
+    { x: 175, y: 385, w: 200, tag: 'mesaL' },
+    { x: 905, y: 385, w: 200, tag: 'mesaR' },
+    { x: 545, y: 262, w: 190, tag: 'balance' } ] },
+  // WAFFLE HUT: an all-night waffle diner at night (see 40-diner-stage.js). The fight's in its PARKING LOT - a walk-off, the
+  // lot runs on past both KO lines. Up top: the diner's flat roof, the tiled road sign out front, the roof of a parked car.
+  { name: 'WAFFLE HUT', diner: true, platforms: [
+    { x: 470, y: 318, w: 540, tag: 'roof' },
+    { x: 215, y: 150, w: 170, tag: 'sign' },
+    { x: 1100, y: 448, w: 110, tag: 'car' } ] },
 ];
 const TOURNEY = { rim: 26, grace: 2.0 };   // (rim: the ring's own thin stone edge; grace: seconds you can stand on the grass before it's a RING OUT)
 // THE GRASS is a real floor, right at the foot of the ring (the ring is a raised stone platform standing on it). Land on it
@@ -765,7 +777,7 @@ function ringNet() {
   }
 }
 // (the floor that runs past the KO lines: the walk-off hills, and the wrestling arena)
-const wideFloor = () => !!(stageDef && (stageDef.walkoff || stageDef.arena));
+const wideFloor = () => !!(stageDef && (stageDef.walkoff || stageDef.arena || stageDef.diner));   // (WAFFLE HUT's parking lot runs on too)
 // CAPTAIN HEEL'S CAGE MATCH teleports the whole match to the ring (and back, when the cage comes down)
 let ringTrip = null;
 function switchStage(i) {
