@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.140",
+    "version":  "0.7.141",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "7102bfc78f9af41e20a31f749e0b933b18060454972189b8294652f94a07a19d",
-                                     "size":  3964
+                                     "hash":  "6b8dcd9085b2fd245dac73ca578ec40502f53c225d6e48471b52cb628921e0bf",
+                                     "size":  4005
                                  },
                   "js/01-setup-input-map-camera.js":  {
                                                           "hash":  "eb47bf47102213f8856a4e89b72ad646b2b12cabe526a8d287f9b64a85589a76",
@@ -88,8 +88,8 @@
                                              "size":  19772
                                          },
                   "js/20-intro.js":  {
-                                         "hash":  "fd17819b71400c1fcec53bd1ddefeabb860426e0a6f0c7f7a0f0a3abca1ec586",
-                                         "size":  126284
+                                         "hash":  "1c2610ccbeee3a0908586954d657fb2afc12cee018b8aa7478a08cd773767fb2",
+                                         "size":  126309
                                      },
                   "js/21-chess.js":  {
                                          "hash":  "3287b7ff04db6d05703ba4d7cdd04a794853fc6116b20ec577dddc5d2b48a470",
@@ -100,8 +100,8 @@
                                          "size":  43877
                                      },
                   "js/23-intro2.js":  {
-                                          "hash":  "f0f0a876fce122d2b4d5204a19ef379297b9704df2b510c59a212b1fbb3e602e",
-                                          "size":  89673
+                                          "hash":  "1182ab7b3a86cee9885c328dd3f286f7ec2446be0e10494b315d243ae1e15586",
+                                          "size":  89780
                                       },
                   "js/24-intro3.js":  {
                                           "hash":  "4efc0f3bf08ab604273d65e7f51188aee62940ce5c7fe5efc302a9cb32973835",
@@ -171,12 +171,16 @@
                                                    "hash":  "ea804373ff7a7f90fb9dcd27710d96649dedefd2e1e2d60e7265c2e7013dfea0",
                                                    "size":  83567
                                                },
+                  "js/42-intro11.js":  {
+                                           "hash":  "c7e94630bd13b677158a4209540ed83106fade72730fe91aa36c5fc505267faf",
+                                           "size":  58675
+                                       },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "ce247496047bd3665b71a0c7cb8f101b95f6a11794d8d879f55f6e500373bf61",
+                                 "hash":  "b09025197f7d893c37876066812308a3ab3c6f27c9219cc4098310e575c0df93",
                                  "size":  75335
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
@@ -399,6 +403,10 @@
                                                               "hash":  "9f060292ca4b1615911b4b1a4b2045648df43439f0823e13b613955d52d5abd9",
                                                               "size":  1360500
                                                           },
+                  "sounds/battle/intro-grand-tour.mp3":  {
+                                                             "hash":  "4e5082a1402cfb836130bc296f486383bb10f81383f715f9f618ad69ce515444",
+                                                             "size":  2565268
+                                                         },
                   "sounds/battle/intro-gurenge.mp3":  {
                                                           "hash":  "c58c0fcd62972ea8372b15e613fcd93e36497c5fc9f9aaa9b873fe2b0911bb18",
                                                           "size":  1788386
