@@ -946,4 +946,4 @@ const I2_SHAKE = [[89.315, 0.16, 10], [89.635, 0.16, 12], [89.955, 0.16, 10], [9
 INTROS.push({ id: 'chala', src: I2.src, len: I2.len, scenes: I2_SCENES, shake: I2_SHAKE });
 
 // (the game opens on one of the intros - once they're all loaded; this is the last of them)
-setTimeout(() => { if (scene === 'home' && home.phase === 'title' && !window.__noIntro && !introDevOff()) startIntro('boot'); }, 0);   // (straight into an intro - the old startup animation video is cut)   // (?nointro: test / dev loads skip it)
+document.addEventListener('DOMContentLoaded', () => { if (scene === 'home' && home.phase === 'title' && !window.__noIntro && !introDevOff()) startIntro('boot'); });   // (once EVERY file is loaded - so the later intros are in the draw too)   // (straight into an intro - the old startup animation video is cut)   // (?nointro: test / dev loads skip it)
