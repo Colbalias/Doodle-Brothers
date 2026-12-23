@@ -247,7 +247,7 @@ function drawHUD() {
 
     // Off-screen marker
     if (f.action && (f.action.type === 'fsVictim' || (f.action.type === 'fallSun' && f.action.songT > FSUN.t.up))) continue;   // (Falling Sun: the fire in the sky shows where they are)
-    if (f.action && (f.action.type === 'leeVictim' || f.action.type === 'madVictim' || (f.action.type === 'leeUlt' && f.action.victim))) continue;   // (Colby's comeback: it's kept on the screen - the bubbles only got in its way)
+    if (f.action && (f.action.type === 'leeVictim' || inMadScene(f) || (f.action.type === 'leeUlt' && f.action.victim))) continue;   // (Colby's comeback: it's kept on the screen - the bubbles only got in its way)
     if (sx < 0 || sx > W || sy - fh < 0 || sy > H) drawOffscreenBubble(f, sx, sy - fh / 2);
 
     if (f.dodgeCount > 0 || !f.ground) {             // always shown in the air: your Z vanishes left

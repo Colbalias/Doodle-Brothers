@@ -20,6 +20,13 @@
 //  holding last). Every step is saved (rbSave in index.html). When their real presses arrive and the guess was wrong,
 //  the game loads the save from that step and quietly REPLAYS up to now with the right presses (rbLoad / rbReplay).
 //  It only waits if someone's presses fall more than RB.maxBack steps behind.
+//
+//  TWO CHANNELS: the normal connection delivers everything, in order - so ONE lost packet holds up every press behind it
+//  until it's been sent again. So presses ALSO go down a FAST channel (openFast) that never waits and never re-sends:
+//  every packet carries the last FAST_KEEP steps, so if one is lost the very next one fills the hole. The normal
+//  connection is still there as the backup.
+//  PACING: each side says how far ahead of the other's presses it is running. The difference is who is really AHEAD -
+//  only then does anybody's game speed get nudged (see netPace). A slow connection alone never slows the game down.
 // =====================================================================
 (() => {
   const PREFIX = 'stickman-brawl-v1-';            // PeerJS ids: PREFIX + 5-letter room code
@@ -27,18 +34,12 @@
   const HASH_EVERY = 120;                          // compare fight checksums every 120 steps (1 second)
   const STALL_DROP = 10;                           // seconds of waiting for a player before giving up
   const SLOTS = 8;
-  const RB = { delay: 2, maxBack: 18 };          // ROLLBACK: our own input delay (steps), how far back it can rewind (steps)
+  const RB = { delay: 2, maxBack: 28 };          // ROLLBACK: our own input delay (steps), how far back it can rewind (steps)
 
   // Which version of the game this is: everyone must run the same one (any change to the game
-  // changes the fight, so mismatched versions would drift apart)
-  const BUILD = (() => {
-    let txt = '';
-    for (const s of document.scripts) if (!s.src && s.textContent.length > txt.length) txt = s.textContent;
-    txt = txt.replace(/\r/g, '');                   // (same game whatever line endings the file was saved with)
-    let h = 5381;
-    for (let i = 0; i < txt.length; i++) h = ((h * 33) ^ txt.charCodeAt(i)) >>> 0;
-    return h.toString(36);
-  })();
+  // changes the fight, so mismatched versions would drift apart). release.ps1 writes the new number in here.
+  const GAME_VERSION = '0.7.140';
+  const BUILD = 'v' + GAME_VERSION;
   const APP_VERSION = (window.appInfo && window.appInfo.version) || 'dev';
 
   // ---------- shared random numbers ----------
@@ -114,7 +115,7 @@
       code: '', ping: 0, name: loadName(),
       slots: Array.from({ length: SLOTS }, (_, i) => emptySlot(i)),
       opts: { stage: gameOptions.stage || 0, stocks: gameOptions.stocks || 3, teams: !!gameOptions.teams, turbo: false },
-      pendingDevs: [], sent: {}, lastRoster: '',
+      pendingDevs: [], pings: {}, sent: {}, lastRoster: '',
     };
   }
   function loadName() { try { return (localStorage.getItem('stickman-brawl-name') || 'PLAYER').slice(0, 12); } catch (e) { return 'PLAYER'; } }
@@ -124,6 +125,7 @@
 
   // Local test mode (?nettest in the address): tabs / frames on this computer talk through BroadcastChannels
   const LOCAL_TEST = /[?&]nettest/.test(location.search);
+  const LOCAL_LOSS = +((location.search.match(/[?&]loss=(\d+)/) || [])[1] || 0) / 100;   // (local test: % of packets lost)
   const LOCAL_LAG = +((location.search.match(/[?&]lag=(\d+)/) || [])[1] || 0);   // (local test: fake a laggy connection - ms each way, plus jitter)
   function localPeer(id) {
     // a tiny fake of the bits of PeerJS we use
@@ -140,10 +142,16 @@
     let lastAt = 0;
     const send = d => {                               // (with ?lag=: arrives late and jittery - but in order, like a real connection)
       if (!LOCAL_LAG) return ch.postMessage({ from: me, d });
-      const at = Math.max(performance.now() + LOCAL_LAG + realRandom() * LOCAL_LAG * 0.6, lastAt); lastAt = at;
+      let wait = LOCAL_LAG + realRandom() * LOCAL_LAG * 0.6;
+      while (LOCAL_LOSS && realRandom() < LOCAL_LOSS) wait += LOCAL_LAG * 2 + 60;   // (lost: noticed and sent again - everything behind it waits)
+      const at = Math.max(performance.now() + wait, lastAt); lastAt = at;
       setTimeout(() => { try { ch.postMessage({ from: me, d }); } catch (e) {} }, at - performance.now());
     };
-    const c = { open: false, on: (ev, fn) => { h[ev] = fn; }, send, close() { ch.postMessage({ from: me, bye: 1 }); ch.close(); h.close && h.close(); } };
+    const sendFast = d => {                           // (the FAST channel: may be lost, may overtake)
+      if (realRandom() < LOCAL_LOSS) return;
+      setTimeout(() => { try { ch.postMessage({ from: me, d }); } catch (e) {} }, LOCAL_LAG + realRandom() * LOCAL_LAG * 0.6);
+    };
+    const c = { sendFast, open: false, on: (ev, fn) => { h[ev] = fn; }, send, close() { ch.postMessage({ from: me, bye: 1 }); ch.close(); h.close && h.close(); } };
     ch.onmessage = e => {
       if (e.data.from === me) return;
       if (e.data.bye) { h.close && h.close(); return; }
@@ -158,6 +166,17 @@
     }
     return c;
   }
+  // THE FAST CHANNEL (see the top): opened by both sides, on the same number, as soon as the normal connection is up
+  const FAST_KEEP = 30, FAST_ID = 100;
+  function openFast(conn, onMsg) {
+    if (conn.sendFast) return;
+    try {
+      const dc = conn.peerConnection.createDataChannel('db-fast', { negotiated: true, id: FAST_ID, ordered: false, maxRetransmits: 0 });
+      dc.onmessage = e => { let m = null; try { m = JSON.parse(e.data); } catch (_) {} if (m) onMsg(m); };
+      conn.sendFast = m => { if (dc.readyState === 'open' && dc.bufferedAmount < 32768) dc.send(JSON.stringify(m)); };
+    } catch (e) { console.warn('[online] no fast channel:', e && e.message); }   // (not supported: the normal connection still carries everything)
+  }
+  function fastTo(conn, m) { if (conn && conn.sendFast && conn.open !== false) { try { conn.sendFast(m); } catch (e) {} } }
   function makePeer(id) {
     if (LOCAL_TEST) return localPeer(id || ('guest' + Math.floor(realRandom() * 1e6)));
     if (typeof Peer === 'undefined') throw new Error('PeerJS did not load');
@@ -204,6 +223,7 @@
         if (netplay === N && N.conns.get(mid) === conn && !conn.open && !N.active) machineLeft(mid, true);
       }, 8000);
       conn.on('data', m => hostData(mid, m));
+      conn.on('open', () => openFast(conn, m => { if (netplay === N && N.conns.get(mid) === conn && m.k === 'in') hostData(mid, m); }));
       const gone = () => { if (netplay === N && N.conns.get(mid) === conn) machineLeft(mid); };
       conn.on('close', gone); conn.on('error', gone);
     });
@@ -259,6 +279,7 @@
       case 'pong': {                                      // (remembers recent spikes: a slowly-fading worst ping)
         const ping = Math.round(performance.now() - m.t);
         N.slots.forEach((s, i) => { if (owned(i)) s.ping = Math.max(ping, Math.round((s.ping || 0) * 0.8)); });
+        const P = N.pings[mid] || (N.pings[mid] = []); P.push(ping); if (P.length > 9) P.shift();   // (the last few: the usual ping is read off these, spikes ignored)
         break;
       }
       case 'pick':
@@ -268,10 +289,13 @@
         if ([0, 1, 2, 3].includes(m.team)) N.slots[m.p].team = m.team;
         roomChanged(); broadcastRoster(); break;
       case 'in': {                                        // a guest's presses: keep them, and pass them on to everyone else
+        if (!N.active || m.g !== N.gameId) break;       // (late, from the last match)
         const ps = {};
         for (const k in m.ps) if (owned(+k)) ps[k] = m.ps[k];
         storeInputs(m.t0, ps);
-        broadcast({ k: 'in', t0: m.t0, ps }, mid);
+        if (typeof m.ah === 'number') N.ahs[mid] = m.ah;
+        const out = { k: 'in', g: m.g, f: m.f, t0: m.t0, ps };
+        if (m.f) { for (const [id, c] of N.conns) if (id !== mid) fastTo(c, out); } else broadcast(out, mid);   // (passed on down the same channel it came in on)
         break;
       }
       case 'hash': if (N.active) checkHash(m.t, m.h); break;
@@ -330,6 +354,7 @@
       conn.on('open', () => {
         if (!mine()) return;
         N.connected = true;
+        openFast(conn, m => { if (mine() && m.k === 'in') guestData(m); });
         conn.send({ k: 'hello', build: BUILD, version: APP_VERSION, name: N.name, extra: N.pendingDevs.length - 1 });
         if (N.pinger) clearInterval(N.pinger);
         N.pinger = setInterval(() => { try { conn.send({ k: 'ping', t: performance.now() }); } catch (e) {} }, 1000);
@@ -369,7 +394,7 @@
         break;
       }
       case 'vend': { const V = stageVote; if (V && V.net) { V.winner = m.winner; V.counts = m.counts; V.tie = !!m.tie; V.rnd = !!m.rnd; V.endT = 0; menuSfx('go'); } break; }
-      case 'in': storeInputs(m.t0, m.ps); break;
+      case 'in': if (N.active && m.g === N.gameId) { storeInputs(m.t0, m.ps); if (m.ah && typeof m.ah[N.mid] === 'number') N.ahs[0] = m.ah[N.mid]; } break;
       case 'hash': if (N.active) checkHash(m.t, m.h); break;
       case 'abort': endMatchBack(m.why || 'The match was stopped.'); break;
     }
@@ -504,11 +529,15 @@
     const relay = N.conns.size > 1 ? worst : worst / 2;
     const delay = clamp(Math.ceil((relay + 40) / (STEP * 1000)), 5, 40);   // (+40ms of headroom for ping spikes)
     // song = the battle song EVERYONE hears this match (the host's next pick) - so the big moments line up for everybody
-    const m = { k: 'start', seed: (realRandom() * 2 ** 32) >>> 0, slots: N.slots.map(s => ({ ...s })), opts: { ...N.opts }, gore, delay, song: nextBattleSong() };
+    // ROLLBACK's own delay: 2 steps - a little more on a really slow connection, so there's less to guess
+    const usual = Math.max(0, ...[...N.conns.keys()].map(id => { const P = [...(N.pings[id] || [])].sort((a, b) => a - b); return P.length ? P[P.length >> 2] : 80; }));
+    const rbDelay = clamp(RB.delay + Math.round(((N.conns.size > 1 ? usual : usual / 2) - 90) / 25), RB.delay, 4);
+    const m = { k: 'start', rbDelay, seed: (realRandom() * 2 ** 32) >>> 0, slots: N.slots.map(s => ({ ...s })), opts: { ...N.opts }, gore, delay, song: nextBattleSong() };
     if (Number.isInteger(votedStage) && votedStage >= 0) m.opts.stage = votedStage;    // (the stage everyone voted for)
     if (!(m.opts.stage >= 0)) m.opts.stage = Math.floor(realRandom() * STAGE_LIST.length);
     broadcast(m);
     beginMatch(m);
+    if (N.conns.size) N.holdUntil = performance.now() + Math.min(250, usual / 2);   // (the others only hear about it now: start when they do)
   }
   // ---------- the online STAGE VOTE (see openStageVote in the game) ----------
   function voteSend(p, cur, vote) {
@@ -554,11 +583,11 @@
     hitstop = 0; slowmo = 0; xray = null;
     rbFresh();                                            // (this match's platforms and movesets: shared by the snapshots)
     for (const i of N.humans) fighterPool[i].controller = 'net';
-    const rollback = m.opts.rollback !== false, delay = rollback ? RB.delay : m.delay;
+    const rollback = m.opts.rollback !== false, delay = rollback ? (m.rbDelay || RB.delay) : m.delay;
     const inputs = {}, carry = {}, recvTop = {};
     for (const i of N.humans) { inputs[i] = new Map(); carry[i] = null; recvTop[i] = delay - 1; for (let t = 0; t < delay; t++) inputs[i].set(t, emptyInput()); }
     Object.assign(N, {
-      active: true, tick: 0, delay, rng: makeRng(m.seed),
+      active: true, tick: 0, gameId: m.seed, hist: {}, ahs: {}, leads: {}, holdUntil: 0, delay, rng: makeRng(m.seed),
       rb: rollback ? { snaps: new Map(), guess: {}, redoFrom: null, prov: new Map(), rollbacks: 0, deepest: 0 } : null,
       inputs, carry, sentUpTo: delay - 1, outbox: {}, outStart: null, recvTop,
       cur: null, hashes: new Map(), theirHashes: new Map(), desynced: false,
@@ -580,11 +609,11 @@
           const g = N.rb.guess[k] && N.rb.guess[k].get(t);
           if (g) { N.rb.guess[k].delete(t); if (JSON.stringify(enc(g)) !== JSON.stringify(e)) N.rb.redoFrom = N.rb.redoFrom === null ? t : Math.min(N.rb.redoFrom, t); }
         });
-        N.recvTop[k] = Math.max(N.recvTop[k] ?? -1, t0 + ps[k].length - 1);
+        while (map.has(N.recvTop[k] + 1)) N.recvTop[k]++;   // (only as far as there's no HOLE: the fast channel can lose or overtake)
         continue;
       }
       ps[k].forEach((e, i) => { const t = t0 + i; if (t >= N.tick) map.set(t, dec(e)); });
-      N.recvTop[k] = Math.max(N.recvTop[k] ?? -1, t0 + ps[k].length - 1);   // (how far ahead their inputs have reached)
+      while (map.has(N.recvTop[k] + 1)) N.recvTop[k]++;   // (how far ahead their inputs have reached, with no holes)
     }
   }
   // PACING: every computer runs the fight at the same speed, but clocks drift and the network jitters. If the other
@@ -594,11 +623,20 @@
   function netPace() {
     const N = netplay;
     if (!N || !N.active || !N.recvTop) return 1;
-    if (N.rb) {                                        // ROLLBACK: don't run too far ahead of the others' real presses
-      let ahead = -Infinity;
-      for (const i of N.humans) if (!N.mine.includes(i)) ahead = Math.max(ahead, N.tick - (N.recvTop[i] ?? -1));
-      if (ahead === -Infinity) return 1;
-      return ahead > RB.maxBack * 0.7 ? 0.9 : ahead > RB.maxBack * 0.45 ? 0.96 : 1;
+    if (N.rb) {
+      // ROLLBACK: guests keep step with the HOST (a nudge either way); the host only eases off for somebody who can't keep up.
+      // (It used to slow down whenever presses were LATE - so on any slow-ish connection BOTH sides ran in slow motion all match.)
+      let pace = 1;
+      if (N.role === 'guest') {
+        const L = N.leads[0] || 0, off = Math.max(0, Math.abs(L) - 0.75);
+        pace = 1 - Math.sign(L) * Math.min(0.08, off * 0.015);
+      } else {
+        const L = Math.max(0, ...Object.values(N.leads));
+        pace = 1 - Math.min(0.1, Math.max(0, L - 5) * 0.015);
+      }
+      let ahead = 0;
+      for (const i of N.humans) if (!N.mine.includes(i)) ahead = Math.max(ahead, N.tick - N.recvTop[i]);
+      return ahead > RB.maxBack * 0.8 ? Math.min(pace, 0.96) : pace;   // (about to have to stop and wait)
     }
     let slack = Infinity;
     for (const i of N.humans) if (!N.mine.includes(i)) slack = Math.min(slack, (N.recvTop[i] ?? -1) - N.tick);
@@ -607,6 +645,22 @@
     if (slack > N.delay * 0.9) return 1.06;
     return 1;
   }
+  // how far we're running ahead of a computer's presses (0 = the host), in steps
+  function aheadOf(mid) {
+    const N = netplay; let a = null;
+    for (const i of N.humans) if (N.slots[i].owner === mid) a = Math.max(a ?? -Infinity, N.tick - N.recvTop[i]);
+    return a;
+  }
+  // both sides see the same lateness from the connection, so HALF THE DIFFERENCE is how far ahead we really are (smoothed)
+  function updateLeads() {
+    const N = netplay;
+    for (const mid in N.ahs) {
+      const mine = aheadOf(+mid); if (mine === null) continue;
+      const L = (mine - N.ahs[mid]) / 2;
+      N.leads[mid] = N.leads[mid] === undefined ? L : N.leads[mid] + (L - N.leads[mid]) * 0.08;
+    }
+  }
+  function noteHist(i, e) { const N = netplay, H = N.hist[i] || (N.hist[i] = []); H.push(e); if (H.length > FAST_KEEP) H.shift(); }
   // ---------- ROLLBACK ----------
   const noTaps = inp => { const g = { ...inp }; for (const k of BITS) if (k.endsWith('Tap')) g[k] = false; g.flyTap = 0; g.cFlick = null; g.taunt = 0; return g; };
   function rbGuess(i, t) {                           // their presses for a step we haven't heard about yet: same as last time (no new taps)
@@ -648,7 +702,7 @@
       for (const i of N.mine) {
         const e = enc(sampleLocal(players[i]));
         N.inputs[i].set(ti, dec(e));
-        (N.outbox[i] || (N.outbox[i] = [])).push(e);
+        (N.outbox[i] || (N.outbox[i] = [])).push(e); noteHist(i, e);
       }
       for (const k in pressed) delete pressed[k];
     }
@@ -689,6 +743,7 @@
   }
   // One game step online. Returns false (and the game waits) if someone's inputs aren't here yet.
   function netTick() {
+    if (netplay.holdUntil) { if (performance.now() < netplay.holdUntil) return false; netplay.holdUntil = 0; }
     if (netplay.rb) return netTickRB();
     const N = netplay, t = N.tick;
     while (N.sentUpTo < t + N.delay) {                 // record + send our players' inputs for a step a little in the future
@@ -697,7 +752,7 @@
       for (const i of N.mine) {
         const e = enc(sampleLocal(players[i]));
         N.inputs[i].set(ti, dec(e));                   // (decoded, exactly like everyone else will see it)
-        (N.outbox[i] || (N.outbox[i] = [])).push(e);
+        (N.outbox[i] || (N.outbox[i] = [])).push(e); noteHist(i, e);
       }
       for (const k in pressed) delete pressed[k];
     }
@@ -741,10 +796,19 @@
   function netAfterFrame() {
     const N = netplay;
     if (N.outStart !== null) {
-      const m = { k: 'in', t0: N.outStart, ps: N.outbox };
+      const m = { k: 'in', g: N.gameId, t0: N.outStart, ps: N.outbox };
       if (N.role === 'host') broadcast(m); else toHost(m);
       N.outbox = {}; N.outStart = null;
     }
+    // the FAST channel: the last FAST_KEEP steps, every frame (while waiting too - it might be OUR presses that got lost)
+    if (N.mine.length && N.hist[N.mine[0]]) {
+      const ps = {}; let n = 0;
+      for (const i of N.mine) { ps[i] = N.hist[i].slice(); n = N.hist[i].length; }
+      const m = { k: 'in', f: 1, g: N.gameId, t0: N.sentUpTo - n + 1, ps };
+      if (N.role === 'host') { m.ah = {}; for (const mid of N.conns.keys()) m.ah[mid] = aheadOf(mid); for (const c of N.conns.values()) fastTo(c, m); }
+      else { const a = aheadOf(0); if (a !== null) m.ah = a; fastTo(N.conn, m); }
+    }
+    updateLeads();
     if (N.stalledSince && performance.now() - N.stalledSince > STALL_DROP * 1000) {
       const s = N.slots[N.waitingOn], who = s ? s.name : 'a player';
       if (N.role === 'host') { if (s && s.owner) machineLeft(s.owner); }

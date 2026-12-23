@@ -4054,6 +4054,10 @@ function maTake(a, n, sides) {
 }   // (how far THEY come to meet the army)
 const MA_STEP = { smash: 30, grab: 10, slamdown: 30, swing: 34, split: 0, jab: 40, cross: 60, knee: 50, kick: 95, upkick: 60, stomp: 35, fin: 140 };   // (how far each blow carries them)
 const LIE_DY = LEG_UP + LEG_LOW - 4;
+// THE HELLFIRE DIMENSION isn't on the stage at all: its script places the two of them, far out past the sides - so no wall,
+// ring or linked side may move them. (THE PIT, the RING and the TIME CHAMBER used to pull whoever was in the later seat back
+// onto the real stage every step: gone from the scene, with just the Time Chamber's white shimmer left where they should be.)
+const inMadScene = f => !!(f && f.action && (f.action.type === 'madCb' || f.action.type === 'madVictim'));
 // (who's locked into it: whoever knocked him out, if they're still in it - else the nearest of them)
 function madFoe(f) {
   let k = f.madBy; if (k && k.minion && k.owner) k = k.owner;
@@ -4066,7 +4070,8 @@ const maWalk = p => { const w = Math.sin(p.anim * 9); return CG_P(0.08, -3, [0.4
 function madPup(f, a, x, face) {                                   // one of the army
   const p = makeFighter({ name: 'CLONE', color: '#5a0a0a', energy: '#ff1a1a', x, controller: 'minion', char: 'COLBALIAS' });
   p.minion = true; p.owner = f; p.pup = true;
-  p.look = f.arcadeBoss ? colbVariantLook(colbVariantAt(f, a.made)) : { ...f.look, bossAura: null, smoke: false, demonMeter: false };   // (the BONUS BOSS: his army comes from every universe)
+  p.look = f.arcadeBoss ? colbVariantLook(colbVariantAt(f, a.made)) : { ...f.look, bossAura: null, smoke: false, demonMeter: false };
+  RB.statics.add(p.look);                                          // (online: a look never changes, so the rewind saves share it)   // (the BONUS BOSS: his army comes from every universe)
   Object.assign(p, { x, y: a.gy, face, vx: 0, vy: 0, halo: 0, invuln: 0, respawnTimer: 0, ground: true, anim: hash(madPups.length + a.made) * 6, seed: hash(a.made * 1.7) * 6 });
   p.action = { type: 'madPup', pose: CG_POSE.stand };
   p.st = 'wait'; p.tx = x; p.spd = 0; a.made++;
@@ -5035,11 +5040,11 @@ FLAMEKING_MOVES.runAttack = { ...FLAMEKING_MOVES.nair, name: 'Rolling Fireball S
 // THE OLD MAN: FLYING SCISSOR KICK - off the run he LAUNCHES himself flat out at them, leaning back, legs pedalling like
 // scissors: four quick kicks that carry them along in front of him the whole way, then one big boot that sends them flying.
 // Covers a LOT of ground (he flies in fast and only eases off a little); it stops at the ledge, it never carries him off.
-const OM_SCISSOR = { speed: [1500, 1150], kicks: 4, every: 0.075, first: 0.02, fin: 0.36, lift: 62,
+const OM_SCISSOR = { speed: [1250, 950], kicks: 4, every: 0.075, first: 0.02, fin: 0.36, lift: 62,
   kick: { dmg: 2.5, base: 150, growth: 0.15, angle: 10 }, final: { dmg: 10, base: 440, growth: 5.4, angle: 36 }, colors: ['#ffffff', '#ffe066', '#ffb347'] };
 const OM_SC_A = pose({ lean: -0.32, bob: -6, legA: [1.6, 0.04], legB: [0.25, 1.6], armA: [-1.7, -0.25], armB: [-1.25, -0.5] });   // right leg out...
 const OM_SC_B = pose({ lean: -0.32, bob: -6, legB: [1.6, 0.04], legA: [0.25, 1.6], armA: [-1.7, -0.25], armB: [-1.25, -0.5] });   // ...left leg out
-OLDMAN_MOVES.runAttack = { name: 'Flying Scissor Kick', startup: 0.08, active: 0.48, endlag: 0.24, landLag: 0.14, lunge: 1300, noPush: true, hitboxes: [],
+OLDMAN_MOVES.runAttack = { name: 'Flying Scissor Kick', omPace: 1, startup: 0.05, active: 0.48, endlag: 0.16, landLag: 0.14, lunge: 1300, noPush: true, hitboxes: [],
   wind: pose({ lean: 0.35, bob: -16, legA: [1.0, 1.2], legB: [-0.7, 0.6], armA: [-0.6, -1.2], armB: [0.4, -1.4] }),      // (crouched to spring)
   strike: OM_SC_A,
   fin: pose({ lean: -0.55, bob: -6, legA: [1.45, 0.0], legB: [0.6, 1.7], armA: [-1.9, -0.1], armB: [-1.4, -0.3] }),     // the big last boot

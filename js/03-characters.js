@@ -1204,6 +1204,13 @@ const cAxeArcs = [];
 const mzBlasts = [];                                               // SEVON'S MEGAZORD: the fireballs of its big explosion (see mzExplosion)
 const omLogs = [];                                                 // THE OLD MAN's Weave Counter: the log left where he was hit (see omWeave)
 function axeArc(f, x, y, th, rx, ry) { cAxeArcs.push({ x, y, th, rx, ry, face: f.face, t: 0, life: 0.14 }); }
+// a swing of whatever he's HOLDING: the chainsword's own clips ONLY with the chainsword in his hand - the axe and the POWER
+// SWORD get a clean blade swing (the Power Sword used to rev like a chainsaw on every move)
+function coltenSwing(f, kind = 'vary', vol = 1) {
+  if (coltenSaw(f)) coltenSwordSfx(kind, vol);
+  else if (f.colMelee === 'fist' || coltenFist(f)) coltenSwordSfx('fist', vol);
+  else { sfx.whoosh(true); sfx.slash(vol); }
+}
 const coltenAxeSfx = f => { if (!coltenAxe(f)) return false; sfx.whoosh(true); sfx.slash(); return true; };   // (placeholder: COLBY's scythe swing sounds)
 let COLTEN_AXE_MOVES = null;
 function coltenAxeMoves() {                                          // (his kit with the axe: the same moves, the axe's own J string)
@@ -1621,7 +1628,7 @@ COLTEN_MOVES.sideRanged = { name: 'Cross Slash', startup: 0.05, active: 0.1, end
   wind: COLTEN_GANON.jab.wind, strike: COLTEN_GANON.jab.strike,
   step(f, a, dt) {
     const P = CK_POSES(), sc = (figureOf(f).look.scale || 1);
-    if (a.fx === undefined) { a.fx = 'slash'; a.n = 0; a.t = 0; a.phase = 'active'; a.struck = false; f.ck = { n: 0, t: 0, flashT: 0, life: 1 }; f.spcBuf = 0; coltenAxeSfx(f) || coltenSwordSfx('vary'); }
+    if (a.fx === undefined) { a.fx = 'slash'; a.n = 0; a.t = 0; a.phase = 'active'; a.struck = false; f.ck = { n: 0, t: 0, flashT: 0, life: 1 }; f.spcBuf = 0; coltenSwing(f); }
     if (a.fx === 'slash') {
       const Q = P[a.n]; a.poseOverride = lerpPose(Q.wind, Q.strike, easeOut(clamp(a.t / CK.slashT, 0, 1)));
       if (f.ground) f.vx = a.t < CK.hitAt + 0.03 ? f.face * CK.lunge * (f.furyT > 0 ? COLTEN_FURY.ckLunge : 1) : approach(f.vx, 0, FRICTION * dt); else f.vy = Math.min(f.vy, 60);
@@ -1648,7 +1655,7 @@ COLTEN_MOVES.sideRanged = { name: 'Cross Slash', startup: 0.05, active: 0.1, end
     if (a.fx === 'wait') {                                             // waiting for the next press of side K
       a.poseOverride = P[a.n].strike;
       if (f.ground) f.vx = approach(f.vx, 0, FRICTION * dt); else f.vy = Math.min(f.vy, 120);
-      if (f.spcBuf > 0) { f.spcBuf = 0; a.n++; a.fx = 'slash'; a.t = 0; a.struck = false; ghosts.push({ fig: figureOf(f), life: 0.16, max: 0.16, color: '#ff7a1a' }); coltenAxeSfx(f) || coltenSwordSfx('vary'); return true; }
+      if (f.spcBuf > 0) { f.spcBuf = 0; a.n++; a.fx = 'slash'; a.t = 0; a.struck = false; ghosts.push({ fig: figureOf(f), life: 0.16, max: 0.16, color: '#ff7a1a' }); coltenSwing(f); return true; }
       if (a.t >= CK.window) { a.fx = 'end'; a.phase = 'end'; a.t = 0; }
       return true;
     }

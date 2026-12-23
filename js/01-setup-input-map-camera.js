@@ -772,7 +772,7 @@ const floorAt = x => stageDef.ring && x > ringL() - 6 && x < ringR() + 6 ? ringT
 function ringNet() {
   if (!stageDef.ring) return;
   const top = ringTop(), L = ringL(), R = ringR();
-  for (const f of fighters) if (f.respawnTimer <= 0 && !f.out && f.x > L && f.x < R && f.y > top + 0.5 && f.y < STAGE.y + 40) {
+  for (const f of fighters) if (f.respawnTimer <= 0 && !f.out && !inMadScene(f) && f.x > L && f.x < R && f.y > top + 0.5 && f.y < STAGE.y + 40) {
     f.y = top; if (f.vy > 0) f.vy = 0;
   }
 }

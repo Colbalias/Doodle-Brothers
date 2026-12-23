@@ -1239,6 +1239,9 @@ function startMatch() {
     f.timeMeter = 0; f.tsCD = 0;
     f.demon = 0; f.cloneCD = 0; f.cshot = 0;
     f.out = false;
+    // where they start: their seat's own spot - but a 1v1 ALWAYS starts at the two far marks, whichever seats they're in
+    // (online a friend often gets seat 3, which is right next to seat 1)
+    f.startX = fighters.length === 2 ? FIGHTER_INIT[fighters.indexOf(f)].x : FIGHTER_INIT[i].x;
     resetFighter(f, false);
   });
   matchOver = null;

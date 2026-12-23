@@ -9,6 +9,7 @@ function stepAction(f, inp, dt) {
               : (f.transformed || f.lanceForm || f.ssg ? tfStats(f).speed : 1) *                                     // transformed: attacks play 10% faster
                 (f.weaponSpeed && f.weaponSpeed !== 1 && moveUsesScythe(a.move) ? f.weaponSpeed : 1) *
                 (f.char === 'COLBY' && !f.minion && f.weapon === 'scythe' && moveUsesScythe(a.move) ? COLBY_SCYTHE_SPEED : 1) *   // (COLBY: his scythe swings 8% faster)
+                (f.char === 'OLDMAN' ? a.move.omPace ?? OM_PACE : 1) *                                                          // (THE OLD MAN: the fastest hands in the game - see OM_PACE)
                 (f.char === 'SEVON' && !a.move.hunterUlt ? SEVON_PACE : 1) *                                                      // (SEVON: his attacks are 10% slower too)
                 (coltenAxe(f) && moveUsesScythe(a.move) && !a.move.bolter ? AXE.speed : 1));   // (COLTEN's POWER AXE: faster swings)   // the rival's weapon (see RIVAL_WIELD)
 
@@ -626,7 +627,9 @@ function shipWater(f, inp, dt) {
     }
   } else f.ramT = 0;
 }
-function drawShipSeaFront() {                                          // (the sea, over anyone in it - a waterline)
+function drawShipSeaFront() {
+  if (fighters.some(inMadScene)) return;                          // (Colbalias's dimension: no sea there)
+                                           // (the sea, over anyone in it - a waterline)
   if (!stageDef.ship) return;
   const vb = viewBounds(), sea = STAGE.y + SHIP_SEA.off, L = vb.l - 100, R = vb.r + 100;
   ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = '#18294a';
@@ -737,11 +740,11 @@ function updateFighter(f, inp, dt) {
   if (f.look && f.look.demonMeter) updateGaze(f, dt);
   if (f.repWarnT > 0) f.repWarnT -= dt;
   if (f.sageCD > 0) f.sageCD = Math.max(0, f.sageCD - dt);       // (Sage Mode's auto dodge coming back)
-  if (f.look && (f.look.rage || f.char === 'COLTEN') && !f.minion) {   // HUNTER'S FORM ARMOR (one charge every 2s) / COLTEN'S (both back 2s after they're used up)
-    const mx = hunterArmorMax(f), form = f.char === 'COLTEN' ? (f.transformed ? 1 : 0) : (f.hForm || 0);
+  if (f.look && (f.look.rage || f.char === 'COLTEN' || f.char === 'OLDMAN') && !f.minion) {   // HUNTER'S FORM ARMOR (one charge every 2s) / COLTEN'S (both back 2s after they're used up)
+    const mx = hunterArmorMax(f), form = f.char === 'COLTEN' || f.char === 'OLDMAN' ? (f.transformed ? 1 : 0) : (f.hForm || 0);
     if ((f.hArmorForm || 0) !== form) { f.hArmorForm = form; f.hArmor = mx; f.hArmorT = 0; }   // (a new form / transforming: fully charged; powering down: gone)
     if ((f.hArmor || 0) > mx) f.hArmor = mx;
-    if (f.char === 'COLTEN') { if (mx > 0 && (f.hArmor || 0) < mx) { f.hArmorT = (f.hArmorT || 0) + dt; if (f.hArmorT >= COLTEN_ARMOR.refill) { f.hArmor = (f.hArmor || 0) + 1; f.hArmorT = 0; } } }   // (one back every 5s)
+    if (f.char === 'COLTEN' || f.char === 'OLDMAN') { if (mx > 0 && (f.hArmor || 0) < mx) { f.hArmorT = (f.hArmorT || 0) + dt; if (f.hArmorT >= (f.char === 'OLDMAN' ? OM_ARMOR : COLTEN_ARMOR).refill) { f.hArmor = (f.hArmor || 0) + 1; f.hArmorT = 0; } } }   // (one back every 5s)
     else if ((f.hArmor || 0) < mx) { f.hArmorT = (f.hArmorT || 0) + dt; if (f.hArmorT >= H_FORM_ARMOR.recharge) { f.hArmor = (f.hArmor || 0) + 1; f.hArmorT = 0; } }
   }            // Colbalias's gaze mark wears off
   f.tsCD = Math.max(0, (f.tsCD || 0) - dt);
@@ -852,6 +855,7 @@ function updateFighter(f, inp, dt) {
   shipWater(f, inp, dt);                                            // (the PIRATE SHIP's sea)
   const wasGround = f.ground;
   const prevFeet = f.y;
+  if (inMadScene(f)) { f.grassT = 0; return; }                 // (Colbalias's comeback: scripted, far off the stage - nothing on it can move them)
   const vyBefore = f.vy;
 
   // Move X vs the solid stage
@@ -944,7 +948,8 @@ function updateFighter(f, inp, dt) {
           shake = Math.max(shake, 8);
           burst(f.x, f.y, ['#cdb79a', '#b4b4bb'], 12, Math.PI / 2, 1.2, 300);
         } else if (!act.locked) f.action = null;                // (EWGF-locked targets stay stunned on landing)
-      } else if (act && act.type === 'attack' && act.air && act.move.airHover) {   // air Kamehameha: keep it going on the ground
+      } else if (act && act.type === 'attack' && act.air && (act.move.airHover || act.move.omCounter)) {   // (the Old Man's counter: the stance carries on when he lands)
+        //    // air Kamehameha: keep it going on the ground
         act.air = false;
       } else if (act && act.type === 'attack' && act.air && act.move.slamLand) {   // Heaven's Axe hits the floor: shockwave
         if (act.move.onLand) act.move.onLand(f, act);         // (Sevon's Flame Dive: the eruption)

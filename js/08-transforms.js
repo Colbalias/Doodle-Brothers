@@ -262,6 +262,7 @@ const H_L3_CUT = { from: 10, len: 45.0, fadeOut: 1.2,   // (len: 47 -> 45: the c
                    vol: 1.0, hairFrom: 6, hairFull: 33, flash1: 3.04, flash2: 27.08,
   screams: [[6, 11], [17, 20], [28, 33]], eyes: [[11, 14], [20, 23]], redEyes: 21.4, dome: [14, 17.5], orb: [23, 27.08], pillar: [33, 44], cross: [40.8, 42.6], sphere: 44,
   blasts: [1.2, 3.04, 7.72, 8.04, 8.72, 11.56, 12.16, 15.68, 16.0, 16.68, 17.48, 18.44, 19.4, 20.0, 23.12, 23.4, 27.08, 32.12, 35.44, 41.68],
+  skip: [36.3, 40.6],                                           // (the PILLAR lasted too long: this stretch of it is cut, picture and song together - it's up 6.7s, not 11)
   bigBlasts: [3.04, 12.16, 27.08] };
 const H_L3_BLINK = 230;                                         // (how far a blink during his Legendary 3 PILLAR takes him - and it)
 let hL3SongEl = null;
@@ -308,6 +309,10 @@ const hL3Phase = T => { const C = H_L3_CUT;
 function stepHunterL3Cut(f, a, dt, inp) {
   f.vx = 0; f.vy = 0;
   a.songT += dt / uiRealRate();
+  if (a.songT >= H_L3_CUT.skip[0] && a.songT < H_L3_CUT.skip[1]) {   // (jump the cut stretch - the song jumps with him)
+    a.songT = H_L3_CUT.skip[1];
+    if (soundOn && f.l3Song && f.l3Song.el) { try { f.l3Song.el.currentTime = a.songT; } catch (e) {} }
+  }
   const C = H_L3_CUT, T = a.songT, S = hScale(f), ph = hL3Phase(T);
   // THE PILLAR FOLLOWS HIM: while it's up, Z + a direction BLINKS him sideways - the column comes with him, so he can drag
   // it onto people (a CPU Hunter blinks it onto whoever's nearest)

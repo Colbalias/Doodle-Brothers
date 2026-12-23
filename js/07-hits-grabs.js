@@ -24,6 +24,7 @@ function applyHit(t, h, dirSign, mult, hx, hy, src = {}) {
   if (coltenBackShield(t, h, hx, src)) return true;
   { const by = src.fighter || src.by || (src.shot && src.shot.owner), k = by && CHAR_DMG[by.char];   // (per-fighter DAMAGE trims - knockback untouched)
     if (k && h.dmg) h = { ...h, dmg: h.dmg * k };
+    if (h.dmg && by && by.char === 'OLDMAN' && by.transformed && !by.minion && t !== by) h = { ...h, dmg: h.dmg * OM_MAX.dmg };   // (THE OLD MAN at MAX POWER: +20% damage)
     if (h.dmg && by && by.char === 'FLAMEKING' && t !== by) h = { ...h, dmg: h.dmg * fkRage(by) * fkSelfPow(by) };   // (+ the BURN STACKS on him)   // (FLAME KING's BURNING RAGE)
     if (by && by.char === 'FLAMEKING' && t !== by && by.transformed && !by.minion && h.dmg && !allies(by, t)) fkTfIgnite(t, by);   // (TRANSFORMED: his fire sets them BURNING)
     if (h.dmg && !src.shot && coltenAxe(by) && by.action && by.action.type === 'attack' && moveUsesScythe(by.action.move) && !by.action.move.bolter) h = { ...h, dmg: h.dmg * AXE.dmg };   // (COLTEN's POWER AXE: a lot less damage)
@@ -1379,7 +1380,7 @@ function clashMoveOf(p, a, alt = false) {
 // a clash blow's sound, for whoever's swinging it
 function clashBlowSfx(p) {
   const st = clashStyleOf(p); if (!st) return;
-  if (st.sfx === 'colten') coltenSwordSfx(p.colMelee === 'fist' || coltenFist(p) ? 'fist' : 'vary', 0.55);
+  if (st.sfx === 'colten') coltenSwing(p, 'vary', 0.55);
   else if (st.sfx === 'scythe' || st.sfx === 'knife') sfx.cut(st.sfx === 'scythe' ? 0.5 : 0.4);
 }
 function startClash(a, b, keyA, keyB) {

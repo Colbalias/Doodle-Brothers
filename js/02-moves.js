@@ -148,7 +148,7 @@ function updateDisc(s, dt) {
   for (const t of fighters) {                                         // cuts straight through people
     if (t === o || (o && allies(o, t)) || s.hit.has(t) || t.respawnTimer > 0 || projPhase(t)) continue;
     if (!circleHitsFighter(s.x, s.y, s.r * 0.9, t)) continue;
-    if (applyHit(t, DISC.hit, dirSign, s.mult, s.x, s.y)) {
+    if (applyHit(t, DISC.hit, dirSign, s.mult, s.x, s.y, { by: o })) {
       s.hit.add(t);
       markKi(o, t, s);
       slashLine(s.x, s.y, s.vy * 0.001 + (dirSign > 0 ? 0 : Math.PI), 120, 0.14);

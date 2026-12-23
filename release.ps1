@@ -15,6 +15,12 @@ switch ($Bump) { 'major' { $maj++; $min = 0; $pat = 0 } 'minor' { $min++; $pat =
 $ver = "$maj.$min.$pat"
 $pkg = $pkg -replace '"version":\s*"\d+\.\d+\.\d+"', "`"version`": `"$ver`""
 [System.IO.File]::WriteAllText($pkgPath, $pkg, (New-Object System.Text.UTF8Encoding $false))
+# net.js carries the version too: online, everyone in a room has to be on the same one
+$netPath = Join-Path $PSScriptRoot 'net.js'
+$net = [System.IO.File]::ReadAllText($netPath)
+if ($net -notmatch "const GAME_VERSION = '[\d.]+'") { throw 'Could not find GAME_VERSION in net.js' }
+$net = $net -replace "const GAME_VERSION = '[\d.]+'", "const GAME_VERSION = '$ver'"
+[System.IO.File]::WriteAllText($netPath, $net, (New-Object System.Text.UTF8Encoding $false))
 
 git add -A
 # patch.json = what QUICK updates need (see updater.js): the version, the app-shell id, and a hash of every game file.

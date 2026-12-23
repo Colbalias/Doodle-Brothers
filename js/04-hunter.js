@@ -26,8 +26,9 @@ const hSpd = f => f.look && f.look.rage ? 1 + 0.008 * (f.hForm || 0) : 1;   // (
 // throws aren't soaked.
 const H_FORM_ARMOR = { lss: 1, l3: 2, recharge: 2 };
 const COLTEN_ARMOR = { hits: 1, refill: 5, maxPct: 70 };   // COLTEN: 1 hit of HYPER ARMOR, always - it comes back 5s after it's used (gone at 70%+ - so he's launchable in the kill range)
-const hunterArmorMax = f => f.char === 'COLTEN' ? (!f.minion ? COLTEN_ARMOR.hits : 0) : f.hForm === 3 ? H_FORM_ARMOR.l3 : f.hForm === 2 ? H_FORM_ARMOR.lss : 0;
-const hunterFormArmor = t => !!(t && t.look && (t.look.rage || t.char === 'COLTEN') && !t.minion && hunterArmorMax(t) > 0 && (t.hArmor || 0) > 0);
+const OM_ARMOR = { hits: 1, refill: 4 };                       // THE OLD MAN at MAX POWER: 1 hit of hyper armor - back 4s after it's used
+const hunterArmorMax = f => f.char === 'OLDMAN' ? (f.transformed && !f.minion ? OM_ARMOR.hits : 0) : f.char === 'COLTEN' ? (!f.minion ? COLTEN_ARMOR.hits : 0) : f.hForm === 3 ? H_FORM_ARMOR.l3 : f.hForm === 2 ? H_FORM_ARMOR.lss : 0;
+const hunterFormArmor = t => !!(t && t.look && (t.look.rage || t.char === 'COLTEN' || t.char === 'OLDMAN') && !t.minion && hunterArmorMax(t) > 0 && (t.hArmor || 0) > 0);
 const HUNTER_FORMS = [
   { name: 'BASE', short: '', power: 1, size: 0 },
   { name: 'SUPER SAIYAN',             short: 'SUPER SAIYAN',  power: 1.08, size: 0,    hair: '#ffd23f', aura: '#ffd23f' },
@@ -2585,7 +2586,7 @@ function fkAmbient(f, dt) {
 //  side K = AFTERIMAGE RUSH, up K = FLASH STEP, neutral K = TURTLE WAVE, down K = WEAVE COUNTER (a hit in the window: he
 //  weaves round to their OTHER side and strikes - a low pop-up he can combo from)
 // =====================================================================
-const OM = { counterFrom: 0.03, counterWin: 0.55, whiffLag: 0.35, flash: 250, elec: '#b47cff', elecMult: 1.35, cpuElec: 0.35 };
+const OM = { counterFrom: 0.03, counterWin: 0.55, whiffLag: 0.35, whiffAir: 0.18, flash: 250, elec: '#b47cff', elecMult: 1.35, cpuElec: 0.35 };
 // THE OLD MAN fights like REINA (Tekken 8): TAIDO footwork + hard-hitting MISHIMA KARATE - fast, aggressive and built round
 // STANCES. Low, wide karate stance: lead hand open and out, rear fist chambered at the hip.
 //   SENTAI (side K): a lightning-fast step in, low to the floor. From it: J = SENTAI FLIP KICK (Taido somersault launcher),
@@ -2597,7 +2598,29 @@ const OM = { counterFrom: 0.03, counterWin: 0.55, whiffLag: 0.35, flash: 250, el
 const OM_STANCE = pose({ lean: 0.12, bob: -14, legA: [0.85, 0.6], legB: [-0.8, 0.25], armA: [1.25, -0.9], armB: [-0.5, -1.9] });
 // SPINNING DEMON kick: one whole turn of his body round a vertical axis (turnX) - back to them halfway, then the heel
 // whips round in front, low at their shins or high at their head. Hits as the leg comes back round.
-const OM_SPIN = { startup: 0.08, active: 0.28, endlag: 0.13, hitFrom: 0.16, backFrom: 0.03, backTo: 0.14, drive: 420 };   // (drive: how fast he travels forward while he spins; backFrom-backTo: while the heel's behind him)
+// HOW FAST HE FIGHTS: every attack of his plays this much quicker - wind-up, hit and recovery (used in stepAction). A move can
+// set its own omPace (1 = left alone: his counter's window, the Rocket's climb, the Scissor Kick's flight - quicker would only make them SHORTER)
+const OM_PACE = 1.4;
+// THE J STRING CATCHES: once one of the kicks lands they're held in it - stunned, right in front of him at kicking height -
+// until the next hit comes round, for as long as he keeps the string going. (Stop, and they're free a moment later.)
+const OM_CATCH = { stun: 0.1, x: 46, y: 6, pull: 22 };
+function omCaughtAdd(f, t) {
+  if (!t.action || t.action.type !== 'hitstun' || t.action.crit) return;   // (blocked it, armored through it...)
+  (f.omCaught = f.omCaught || new Map()).set(t, t.action);
+}
+function omCaughtHold(f, a, dt) {
+  if (!f.omCaught) return;
+  if (a.key === 'jab' && a.phase === 'startup') { f.omCaught = null; return; }   // (a new string)
+  for (const [t, act] of f.omCaught) {
+    if (t.action !== act || t.dead || t.respawnTimer > 0 || !fighters.includes(t)) { f.omCaught.delete(t); continue; }   // (got away, or someone else hit them)
+    if (a.key === 'jab3' && a.hit.size) { f.omCaught.delete(t); continue; }                   // (the uppercut: up they go)
+    act.dur = Math.max(act.dur, act.t + OM_CATCH.stun);
+    const sc = (f.look && f.look.scale) || 1, k = 1 - Math.exp(-dt * OM_CATCH.pull);
+    t.x = lerp(t.x, f.x + f.face * OM_CATCH.x * sc, k); t.y = lerp(t.y, f.y - OM_CATCH.y, k);
+    t.vx = f.vx; t.vy = 0; t.ground = false; t.onPlatform = null;
+  }
+}
+const OM_SPIN = { startup: 0.08, active: 0.28, endlag: 0.13, hitFrom: 0.16, backFrom: 0.03, backTo: 0.14, drive: 590 };   // (drive: how fast he travels forward while he spins; backFrom-backTo: while the heel's behind him)
 // THE OPENER (the first kick of the string - one tap of J): the same spin, WHIPPED round faster - its heel comes round in
 // front at 0.15s, not 0.24s (that was so slow anyone moving was gone, or had hit him first, before it got there)
 const OM_SPIN_OPEN = { ...OM_SPIN, startup: 0.06, hitFrom: 0.09, backFrom: 0.02, backTo: 0.08 };
@@ -2620,7 +2643,9 @@ function omSpinKick(name, combo, high, h, lunge, S = OM_SPIN) {
                { x: -42, y, r, ...h, angle: 180 - h.angle, from: S.backFrom, to: S.backTo }],     // (the heel on its way round BEHIND him: a full 360 - it catches anyone at his back)
     wind: chamber, strike: out,
     fire(f) { sfx.whoosh(high); if (!high) dust(f.x, f.y, 5, 1.1); },
+    onHit(f, t) { omCaughtAdd(f, t); },
     step(f, a, dt) {
+      omCaughtHold(f, a, dt);
       if (f.atkBuf > 0 && a.btn === 'atk') a.queued = true;          // (J mashed mid-spin: held over until the heel's come round)
       if (a.queued && (a.phase === 'end' || (a.phase === 'active' && a.t > S.hitFrom + 0.03))) f.atkBuf = Math.max(f.atkBuf, 0.05);
       if (a.phase === 'end') { a.poseOverride = null; return false; }
@@ -2643,7 +2668,7 @@ function omSpinKick(name, combo, high, h, lunge, S = OM_SPIN) {
       return false;
     } };
 }
-const OM_ROCKET = { wind: 0.12, power: 0.85, charge: 0.35, beam: 0.45, rise: 1250, riseT: 0.36, drift: 260, headT: 0.14, endlag: 0.25,
+const OM_ROCKET = { wind: 0.06, power: 0.85, charge: 0.35, beam: 0.45, rise: 1250, riseT: 0.36, drift: 260, headT: 0.14, endlag: 0.16,
                     head: { dmg: 8, base: 380, growth: 5, angle: 82 },
                     trackX: 300, trackY: 460, trackSpeed: 3,
                     blastR: 78, blast: { dmg: 6.8, base: 300, growth: 3.4, angle: 80 } };   // (the blast off the floor: a full Kamehameha's worth)   // (TRACKING: the nearest foe ABOVE him within trackX across / trackY up - he steers into them)
@@ -2690,6 +2715,16 @@ function omStanceMove(name, st, o) {
 const OM_BASE = {};
 for (const [k, m] of Object.entries(STICKMAN_MOVES)) OM_BASE[k] = { ...m, startup: m.startup * 0.8, endlag: m.endlag * 0.85 };   // (quicker than he looks)
 for (const k of ['nairR', 'fairR', 'bairR', 'dairR']) delete OM_BASE[k];
+// THE OLD MAN'S KAMEHAMEHA: full = when the charge fires on its own; held past that it keeps firing (up to maxHold s, its ticks
+// dropping to holdDmg after the first 0.4 s);
+// grow = how much faster than a normal beam it shoots out
+const OM_KAME = { full: 1.0, maxHold: 3, grow: 2.4, holdDmg: 0.6 };   // (holdDmg: the ticks once it's been held a while - so it can't melt someone)
+// swing a firing beam round to a new aim (-1 up, 0 ahead, 1 down) - it shoots out again from his hands that way
+function omKameAim(f, b, aim) {
+  b.vdir = aim; b.dir = f.face; b.len = 0; b.blocker = null; b.capLen = undefined; b.hit = new Set();
+  b.tick = { ...b.tick, angle: aim < 0 ? 88 : aim > 0 ? -80 : 20 }; b.final = { ...b.final, angle: aim < 0 ? 88 : aim > 0 ? -75 : 33 };
+  Object.assign(b, beamOrigin(f, b));
+}
 const OLDMAN_MOVES = {
   ...OM_BASE,
   nair: { ...OM_BASE.nair, name: 'Taido Spin Kick' },
@@ -2703,7 +2738,7 @@ const OLDMAN_MOVES = {
   jab: omSpinKick('Spinning Demon (High)', 'jab2', true, { dmg: 4, base: 110, growth: 0.3, angle: 76 }, 420, OM_SPIN_OPEN),
   jab2: omSpinKick('Spinning Demon (Low)', 'omSpin3', false, { dmg: 4, base: 120, growth: 0.3, angle: 72 }, 420),
   omSpin3: omSpinKick('Spinning Demon (Low)', 'jab3', false, { dmg: 5, base: 130, growth: 0.35, angle: 78 }, 420),
-  jab3: { name: 'Demon Uppercut', startup: 0.1, active: 0.1, endlag: 0.3, lunge: 620, lungeFriction: 0.35,
+  jab3: { name: 'Demon Uppercut', startup: 0.1, active: 0.1, endlag: 0.3, lunge: 870, lungeFriction: 0.35,
     hitboxes: [{ x: 34, y: -74, r: 30, dmg: 9, base: 380, growth: 1.6, angle: 88 },
                { x: 40, y: -38, r: 24, dmg: 9, base: 380, growth: 1.6, angle: 86 }],             // (catches them low too - out of the sweeps)
     wind: pose({ lean: 0.55, bob: -30, legA: [1.0, 1.2], legB: [-0.8, 0.6], armA: [-0.6, -1.4], armB: [0.9, -1.6] }),    // (coiled right down, fist at his knee)
@@ -2715,8 +2750,9 @@ const OLDMAN_MOVES = {
       shake = Math.max(shake, 14); hitstop = Math.max(hitstop, 0.09); sfx.slam();
     },
     step(f, a, dt, inp) {                                            // LANDED: UP K cancels it into the Kamehameha Rocket
+      omCaughtHold(f, a, dt);
       if (f.ground && a.hit.size) f.vx = approach(f.vx, 0, 9000 * dt);            // (landed: he plants under them - doesn't run on past)
-      else if (f.ground && a.phase !== 'end') { f.vx = approach(f.vx, f.face * (a.phase === 'startup' ? 520 : 760), 7000 * dt); omScissorEdge(f); }   // he DRIVES into it
+      else if (f.ground && a.phase !== 'end') { f.vx = approach(f.vx, f.face * (a.phase === 'startup' ? 730 : 1060), 9800 * dt); omScissorEdge(f); }   // he DRIVES into it
       if (a.phase === 'active' && realRandom() < dt * 60) ghosts.push({ fig: figureOf(f), life: 0.12, max: 0.12, color: OM.elec });
       if (a.hit.size && a.phase !== 'startup' && inp && inp.up && (inp.spcTap || f.spcBuf > 0) && f.moveset.upRanged) { const k = [...a.hit][0], v = typeof k === 'string' ? fighters[parseInt(k)] : k; omGo(f, 'upRanged', 'spc'); if (f.action) f.action.omVictim = v; return true; }
       return false;
@@ -2737,7 +2773,7 @@ const OLDMAN_MOVES = {
       return false;
     } },
   // ---- the Mishima moves ----
-  sideGround: { name: 'Demon Paw', startup: 0.1, active: 0.12, endlag: 0.38, charge: true, lunge: 560,   // (quicker out, and out for longer: it was getting stuffed in its startup, and its hit was gone in a blink)
+  sideGround: { name: 'Demon Paw', startup: 0.1, active: 0.12, endlag: 0.38, charge: true, chargeRate: 1.4, lunge: 700,   // (quicker out, and out for longer: it was getting stuffed in its startup, and its hit was gone in a blink)
     hitboxes: [{ x: 50, y: -56, r: 26, dmg: 12, base: 400, growth: 6.4, angle: 38 }],                       // (more REACH: a longer step in behind the palm, and the hit reaches further past it)
     wind: pose({ ...OM_STANCE, armA: [-0.5, -1.3], lean: -0.2 }),
     strike: pose({ lean: 0.5, bob: -14, armA: [1.57, 0], armB: [-0.6, -1.6], legA: [1.05, 0.65], legB: [-0.95, 0.1] }),
@@ -2782,37 +2818,51 @@ const OLDMAN_MOVES = {
     wind: pose({ ...OM_HEW, armA: [-0.4, -1.4], armB: [-0.6, -1.2] }),
     strike: pose({ lean: 0.5, bob: -12, armA: [1.57, 0], armB: [1.4, 0.05], legA: [1.0, 0.6], legB: [-0.9, 0.1] }),
     onHit(f, t) { omElectric(t.x, t.y - 58, true); hitstop = Math.max(hitstop, 0.1); } },
-  omSentai: omStanceMove('Sentai', OM_SENTAI, { dur: 0.5, step: 1500, stepT: 0.13, j: 'omFlipKick', k: 'omSpinDemon', down: 'downGround' }),
+  omSentai: omStanceMove('Sentai', OM_SENTAI, { dur: 0.75, step: 2300, stepT: 0.22, j: 'omFlipKick', k: 'omSpinDemon', down: 'downGround' }),
   omHEW: omStanceMove("Heaven's Wrath", OM_HEW, { dur: 0.5, j: 'omThunderPalm', k: 'omSpinDemon', down: 'downGround' }),
   // ---- K ----
-  neutralRanged: { name: 'Kamehameha', startup: 0.14, active: 0.4, endlag: 0.22, charge: true, landLag: 0.1, beam: true,
-    chargeSfx: 'kame', chargeRate: 2.0, airHover: true,                  // (charges twice as fast - and it tops out at HALF of Lance's)
+  // HOLD K: a quick charge, and the moment it's full it fires on its own... and it KEEPS firing for as long as K stays
+  // held (no range limit - it runs right across the stage), and stops the moment he lets go. Let go early = it fires then.
+  // AIM IT while it charges AND while it fires: UP / DOWN (in the air) / turn round - the beam swings to match.
+  neutralRanged: { name: 'Kamehameha', startup: 0.06, active: 0.4, endlag: 0.18, charge: true, landLag: 0.1, beam: true,
+    chargeSfx: 'kame', chargeRate: 5.5, airHover: true, omHold: true,       // (charges fast: full in under a FIFTH of a second - see OM_KAME)
     wind: pose({ ...OM_STANCE, armA: [-0.6, -1.6], armB: [-0.5, -1.6], lean: -0.2 }),
     strike: pose({ ...OM_STANCE, armA: [1.57, 0], armB: [1.45, 0.05], lean: 0.25 }),
-    // AIM IT like Lance's: the direction held while it charges decides where it goes - UP, DOWN (in the air) or turned round
     step(f, a, dt, inp) {
-      if (a.phase === 'charge' || a.phase === 'startup') {
+      const aim0 = a.aim || 0;
+      if (a.phase === 'charge' || a.phase === 'startup' || a.phase === 'active') {
         if (inp.up) a.aim = -1;
         else if (inp.down && !f.ground) a.aim = 1;
-        else if (inp.dir) { a.aim = 0; f.face = inp.dir; }
+        else if (inp.dir) { a.aim = 0; if (a.phase !== 'active' || inp.dir !== f.face) f.face = inp.dir; }
         if (f.ground && a.aim === 1) a.aim = 0;                       // (landed: no aiming into the floor)
       }
-      if (a.phase === 'active' && a.aim) {                            // palms thrust up / down instead of forward
-        a.poseOverride = a.aim < 0 ? pose({ ...OM_STANCE, armA: [3.0, 0.02], armB: [2.85, 0.05], lean: -0.15 })
-                                   : pose({ ...OM_STANCE, armA: [0.15, 0.02], armB: [0.3, 0.05], lean: 0.3, legA: [0.8, 1.2], legB: [-0.2, 0.8] });
+      if (a.phase === 'charge' && a.charge >= OM_KAME.full) a.forceRelease = true;   // (full: it goes)
+      if (a.phase === 'active') {
+        const b = a.omBeam;
+        if (b && projectiles.includes(b)) {
+          if (b.vdir !== (a.aim || 0) || b.dir !== f.face) omKameAim(f, b, a.aim || 0);   // SWUNG round mid-blast
+          a.holdT = (a.holdT || 0) + dt;
+          if (a.holdT > 0.4 && !a.weak) { a.weak = true; b.tick = { ...b.tick, dmg: b.tick.dmg * OM_KAME.holdDmg }; }
+          if (inp.spcHeld && a.holdT < OM_KAME.maxHold) { a.t = Math.min(a.t, 0.12); b.life = Math.max(b.life, 0.2); b.max = Math.max(b.max, b.life); }   // STILL HELD: it keeps pouring out
+          else if (!a.letGo) { a.letGo = true; b.life = Math.min(b.life, 0.12); a.t = Math.max(a.t, a.move.active - 0.12); }   // LET GO: it cuts off
+        }
+        if (a.aim) a.poseOverride = a.aim < 0 ? pose({ ...OM_STANCE, armA: [3.0, 0.02], armB: [2.85, 0.05], lean: -0.15 })
+                                              : pose({ ...OM_STANCE, armA: [0.15, 0.02], armB: [0.3, 0.05], lean: 0.3, legA: [0.8, 1.2], legB: [-0.2, 0.8] });
+        else a.poseOverride = null;
       }
       return false;
     },
     fire(f, mult, c, a) {
       spawnBeam(f, mult * 0.7, Math.min(c, 0.5), 0, a ? a.aim || 0 : 0);
       const b = projectiles[projectiles.length - 1];
-      b.grow *= 1.6; b.maxLen *= 0.85; b.w *= 0.8; b.life = b.max = 0.38;
+      b.grow *= OM_KAME.grow; b.maxLen = 1e5; b.w *= 0.8; b.life = b.max = 0.38;    // (no range limit: it goes till it hits something - or he stops)
       b.tick = { ...b.tick, dmg: b.tick.dmg * 0.7 }; b.final = { ...b.final, dmg: b.final.dmg * 0.7, growth: b.final.growth * 0.8 };
+      if (a) a.omBeam = b;
     } },
   sideRanged: null,                                                  // (side K = SENTAI - set just below)
   // ---- UP K: KAMEHAMEHA ROCKET - fired straight DOWN beneath him: it blasts him up into a HEADBUTT. The beam itself is a
   //      normal Kamehameha (normal damage and knockback) - great for covering the side of the stage under him ----
-  upRanged: { name: 'Kamehameha Rocket', kameRocket: true, startup: 0.12, active: 0.5, endlag: 0.25, landLag: 0.14,
+  upRanged: { name: 'Kamehameha Rocket', kameRocket: true, omPace: 1, startup: 0.12, active: 0.5, endlag: 0.25, landLag: 0.14,
     wind: pose({ lean: 0.1, bob: -12, legA: [0.5, 0.9], legB: [-0.4, 0.8], armA: [-0.5, -1.4], armB: [-0.4, -1.5] }),
     strike: pose({ lean: -0.05, bob: -4, legA: [0.2, 0.4], legB: [-0.25, 0.5], armA: [0.12, 0], armB: [-0.05, 0.05] }),
     step(f, a, dt, inp) {
@@ -2821,7 +2871,7 @@ const OLDMAN_MOVES = {
       if (a.fx === 'wind') {                                         // hands cupped down at his side - KA... ME... HA... ME...
         if (!f.ground) f.vy = Math.min(f.vy, 40); f.vx *= Math.exp(-dt * 8);
         if (Math.random() < dt * 40) burst(f.x + f.face * 6, f.y - 30, ['#ffffff', '#8fe3ff'], 1, Math.PI / 2, 2, 160, { grav: 0 });
-        if (a.t >= (a.omVictim ? 0.05 : K.wind)) {
+        if (a.t >= (a.omVictim ? 0.04 : K.wind)) {
           if (!a.can) { a.fx = 'end'; a.phase = 'end'; a.t = 0; return true; }
           if (a.zCost && !a.paid) {                                  // (paid for with a Z vanish dot - if there's still one left)
             if (!canAirDodge(f)) { a.fx = 'end'; a.phase = 'end'; a.t = 0; return true; }
@@ -2832,7 +2882,7 @@ const OLDMAN_MOVES = {
           spawnBeam(f, 1.1, 0.5, 0, 1);                              // (1.1 = 0.7 x a full charge's bonus, like his neutral K at full)
           const b = projectiles[projectiles.length - 1];
           if (b && b.kind === 'beam') {
-            b.grow *= 1.6; b.maxLen *= 0.85; b.w *= 0.8;
+            b.grow *= OM_KAME.grow; b.maxLen = 1e5; b.w *= 0.8;        // (no range limit, like his neutral K)
             b.tick = { ...b.tick, dmg: b.tick.dmg * 0.7 }; b.final = { ...b.final, dmg: b.final.dmg * 0.7, growth: b.final.growth * 0.8 };
             b.life = b.max = K.beam; b.color = '#8fe3ff'; if (a.omVictim) b.spare = a.omVictim;
           }
@@ -2885,13 +2935,15 @@ const OLDMAN_MOVES = {
       return true;
     } },
   // ---- DOWN K: WEAVE COUNTER (see omWeave - the hit's checked in applyHit) ----
-  downRanged: { name: 'Weave Counter', startup: 0, active: OM.counterWin, endlag: OM.whiffLag, landLag: 0.1, omCounter: true,
+  downRanged: { name: 'Weave Counter', startup: 0, active: OM.counterWin, endlag: OM.whiffLag, landLag: 0.1, omCounter: true, omPace: 1,
     wind: OM_GUARD, strike: OM_GUARD,
     step(f, a, dt) {
       if (a.fx === undefined) { a.fx = 'stance'; a.phase = 'active'; a.t = 0; sfx.shing(); }
-      if (f.ground) f.vx = approach(f.vx, 0, FRICTION * dt); else f.vy = Math.min(f.vy, 120);
+      if (f.ground) f.vx = approach(f.vx, 0, FRICTION * dt);
+      else if (a.fx === 'stance') { f.vy = clamp(f.vy, -60, 40); f.vx *= Math.exp(-dt * 5); }   // (in the air he all but hangs there for the whole window)
+      else f.vy = Math.min(f.vy, 260);
       if (a.fx === 'stance') { if (a.t >= OM.counterWin) { a.fx = 'whiff'; a.phase = 'end'; a.t = 0; } return true; }
-      if (a.t >= OM.whiffLag) f.action = null;
+      if (a.t >= (f.ground ? OM.whiffLag : OM.whiffAir)) f.action = null;
       return true;
     } },
   // ...and out of the smoke behind them: THOUSAND YEARS OF PAIN - he crouches, hands clasped in a seal, and drives both
@@ -2911,8 +2963,8 @@ const OLDMAN_MOVES = {
       const v = a.omTgt;
       if (a.phase === 'startup') {                                    // (the seal: a glint between his hands, and he stays tucked in behind them)
         if (v && !v.dead && !(v.respawnTimer > 0)) {
-          f.x = approach(f.x, v.x - f.face * 40, 900 * dt);
-          if (!f.ground) { f.y = approach(f.y, v.y, 900 * dt); f.vy = 0; }   // (they jumped/leapt: he hangs right behind them)
+          f.x = approach(f.x, v.x - f.face * 40, 1300 * dt);
+          if (!f.ground) { f.y = approach(f.y, v.y, 1300 * dt); f.vy = 0; }   // (they jumped/leapt: he hangs right behind them)
         }
         if (realRandom() < dt * 40) burst(f.x + f.face * 16, f.y - 52, ['#ffffff', '#ffe28a'], 1, 0, Math.PI, 90, { grav: 0 });
       }
@@ -2934,7 +2986,8 @@ OLDMAN_MOVES.sideRanged = OLDMAN_MOVES.omSentai;
 const OM_CB = { src: 'sounds/battle/oldman-comeback.wav', vol: 1.0, len: 13.0, chargeT: 2.4, fire: 5.2, beamT: 2.8, free: 0.6,
                 h: (STAGE.y - (265 - 40)) * 1.25, near: 0.5, flare: 240, margin: 150, maxLen: 3200,   // (h: floor to past Ruins' top platform, +25%)
                 grow: 4200, every: 0.1, invuln: 1.0,
-                tick: { dmg: 1.2, base: 120, growth: 0, angle: 10, noStop: true, ultHit: true },
+                carry: 650,                                             // (how fast it carries whoever it's caught; shieldDmg: a held shield breaks in it - only a PERFECT BLOCK stops it)
+                tick: { dmg: 1.2, base: 120, growth: 0, angle: 10, noStop: true, ultHit: true, shieldDmg: 14 },
                 final: { dmg: 12, base: 950, growth: 7, angle: 30, ultFinal: true, ultHit: true, xray: 'RIBS' } };
 function playOmSong(f) {
   stopOmSong(f);
@@ -2958,7 +3011,7 @@ function startOmComeback(f) {
   let by = f.lastHitBy; if (by && by.minion && by.owner) by = by.owner;
   Object.assign(f, { respawnTimer: 0, shielding: false, vx: 0, vy: 0, x: x0, y: y0, ground: false, onPlatform: null });
   f.invuln = Math.max(f.invuln || 0, 1);
-  f.action = { type: 'omKameCb', t: 0, T: 0, freeze: true, ev: new Set(), look0: f.look, safe: new Set(), tickT: 0, x0, y0, foe: by,
+  f.action = { type: 'omKameCb', t: 0, T: 0, freeze: true, ev: new Set(), look0: f.look, safe: new Set(), caught: new Set(), tickT: 0, x0, y0, foe: by,
                cam: { x: x0, y: y0 - 60, z: 1.2, speed: 3 } };
   omAimAt(f, f.action, 99);
   ultBanner = { t: 1.6, title: 'COMEBACK', name: 'MAX POWER KAMEHAMEHA', color: '#8fe3ff', who: f };
@@ -3042,6 +3095,18 @@ function stepOmKameCb(f, a, dt) {
       if (dy > 0.05 && along > 0 && along < a.beam.len) { const x = a.hx + dx * along + (Math.random() - 0.5) * 200; if (x > STAGE.x && x < STAGE.x + STAGE.w) { dust(x, STAGE.y, 3, 2); burst(x, STAGE.y - 4, ['#ffffff', '#8fe3ff', '#806b5a'], 3, -Math.PI / 2, 1.2, 600, { grav: 700 }); } }
     }
     const last = T >= endT - 0.35 && ev('final');
+    // CAUGHT: once it's got hold of someone it doesn't let go - they're dragged into the middle of it and carried along,
+    // taking every tick, right up to the last blast (they can't fall out of it, land out of it, or be carried off early)
+    for (const o of a.caught) {
+      const oa = o.action;
+      if (!fighters.includes(o) || o.dead || o.out || o.respawnTimer > 0 || !oa || oa.type !== 'hitstun' || a.ev.has('final')) { a.caught.delete(o); continue; }
+      const px = o.x - a.hx, py = (o.y - hurtH(o) / 2) - a.hy, off = py * dx - px * dy;         // (how far off the beam's middle line: + = below it)
+      const pull = clamp(-off * 6, -500, 500);
+      o.vx = dx * C.carry - dy * pull; o.vy = dy * C.carry + dx * pull;
+      o.x = clamp(o.x, BLAST.left + 90, BLAST.right - 90); o.y = Math.max(o.y, BLAST.top + 170);
+      if (o.x < STAGE.x || o.x > STAGE.x + STAGE.w) o.y = Math.min(o.y, BLAST.bottom - 90);
+      oa.dur = Math.max(oa.dur, oa.t + C.every + 0.15); oa.locked = true;
+    }
     a.tickT -= dt;
     if (a.tickT <= 0 || last) {
       a.tickT = C.every;
@@ -3050,12 +3115,12 @@ function stepOmKameCb(f, a, dt) {
       for (const o of fighters) {
         if (o === f || allies(f, o) || o.respawnTimer > 0 || o.out || o.halo > 0 || o.dead || o.poofT > 0 || a.safe.has(o)) continue;
         const px = o.x - a.hx, py = (o.y - hurtH(o) / 2) - a.hy, along = px * dx + py * dy, perp = Math.abs(px * dy - py * dx);
-        if (along < -20 || along > a.beam.len || perp > omBeamHalf(along) + Math.max(o.w, hurtH(o)) / 2) continue;
+        if (!a.caught.has(o) && (along < -40 || along > a.beam.len || perp > omBeamHalf(along) + Math.max(o.w, hurtH(o)) / 2)) continue;
         if (isIntangible(o)) { o.dodgedFlash = 0.35; continue; }                                    // (Z vanished through it)
         const pf0 = o.parryFlash || 0;
         applyHit(o, last ? { ...C.final, angle: clamp(deg, -60, 80) } : { ...C.tick, angle: deg }, dir, f.ultPower || 1, o.x, o.y - 50, { by: f });
         if ((o.parryFlash || 0) > Math.max(0.5, pf0)) { a.safe.add(o); continue; }                // (PERFECT BLOCKED: safe from it)
-        if (!last && o.action && o.action.type === 'hitstun') { o.vx = dx * 650; o.vy = dy * 650 - (dy < 0.3 ? 40 : 0); o.action.dur = Math.max(o.action.dur, o.action.t + C.every + 0.1); }   // (carried along in it)
+        if (!last && o.action && o.action.type === 'hitstun') { a.caught.add(o); o.vx = dx * C.carry; o.vy = dy * C.carry; o.action.locked = true; o.action.dur = Math.max(o.action.dur, o.action.t + C.every + 0.15); }   // (GOT them - see CAUGHT)
       }
       ultHitCtx = false;
     }
@@ -3119,7 +3184,9 @@ function omWeave(t, src, hx) {
   omLogs.push({ x: ox, y: oy - 50 * sc, vx: (Math.sign(ox - (hx ?? ox)) || -t.face) * 60, vy: -260, rot: 0.4, vr: 7 * (Math.random() < 0.5 ? -1 : 1), floor: oy - 9, t: 0 });
   painTexts.push({ x: ox, y: oy - 140, t: 0.9, max: 0.9, text: 'COUNTER!', big: true });
   hitstop = Math.max(hitstop, 0.18); shake = Math.max(shake, 10); sfx.vanish(0.9); sfx.parry && sfx.parry();
-  const tgt = by && by !== t && fighters.includes(by) && !(by.respawnTimer > 0) && Math.abs(by.x - t.x) < 520 && Math.abs(by.y - t.y) < 300 ? by : null;
+  // whoever did it, HOWEVER far away they are (a shot, a beam...) - but not out of the middle of an ultimate or a cutscene
+  const busy = by && ((ult && ult.user === by) || (by.action && (by.action.freeze || /Ult$|Cb$|Cut$|^ult|^cruelSun$|^hakai$|^reaperGod$/.test(by.action.type))));
+  const tgt = by && by !== t && fighters.includes(by) && !(by.respawnTimer > 0) && !by.dead && !busy ? by : null;
   if (tgt) {
     const side = Math.sign(t.x - tgt.x) || -tgt.face;               // (which side of them he's on now)
     t.x = tgt.x - side * 44; t.y = tgt.y; t.ground = tgt.ground; t.vx = 0; t.vy = 0;   // ...right BEHIND them
@@ -3129,6 +3196,7 @@ function omWeave(t, src, hx) {
     t.action = { type: 'attack', key: 'omWeaveHit', move: t.moveset.omWeaveHit || OLDMAN_MOVES.omWeaveHit, btn: 'spc', phase: 'startup', t: 0,
                  charge: 0, mult: 1, hit: new Set(), air: !t.ground, started: time, omTgt: tgt };
     omSmoke(t.x - t.face * 10, t.y - 50, 5, 20, 10);   // (he pops out of smoke)
+    t.airJumps = AIR_JUMPS; t.upSpecialUsed = false; t.fastFall = false; t.onPlatform = tgt.ground ? tgt.onPlatform : null;   // (it can take him way out over nothing: his jump and his recovery are back)
   } else {
     t.x += (Math.sign(t.x - (hx ?? t.x)) || -t.face) * 110; t.action = null;   // (nobody close to get behind: he just slips it)
   }
@@ -3137,7 +3205,7 @@ function omWeave(t, src, hx) {
 }
 // THE OLD MAN at MAX POWER (his transformation, his ultimate and his comeback): a third bigger, a body of bulging muscle,
 // the shirt GONE - bare-chested, just the baggy pants and a white sash (from the reference)
-const OM_MAX = { scale: 1.32, power: 1.4, speed: 1.05 };
+const OM_MAX = { scale: 1.32, power: 1.4, speed: 1.05, dmg: 1.2 };   // (dmg: +20% DAMAGE on top, with no extra knockback - see applyHit)
 const omMaxLook = l => l._max || (l._max = { ...l, muscle: true, roshiMax: true, scale: (l.scale || 1) * OM_MAX.scale });
 const omMaxNow = p => !!(p && p.look && p.look.roshi && (p.transformed || (typeof ult !== 'undefined' && ult && ult.user === p) || (p.action && p.action.type === 'omKameCb')));
 // THE WHITE-BROWED MASTER (from the reference): snow-white hair pulled up into a TOP-KNOT with a wooden pin through it and
@@ -3471,6 +3539,7 @@ const CHARACTERS = {
     stats: { runSpeed: 760, airSpeed: 610, jumpVel: 1250, doubleJumpVel: 1140, weight: 0.84 },
     look: {
       body: '#e8c49a', headColor: '#e8c49a',  // SKIN all over (his clothes are drawn on top - see drawRoshiClothes)
+      airDodges: 6,                           // one more Z vanish in the air than everyone else
       roshi: true,                            // the white-browed master: top-knot, long brows and beard, white robe + black vest (see drawRoshiGear)
       scale: 0.88,                            // a bit SMALLER than everyone else
       ki: '#8fe3ff', transformAura: '#8fe3ff',
