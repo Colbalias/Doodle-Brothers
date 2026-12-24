@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.148",
+    "version":  "0.7.149",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "a7a8d8957b568b53718f4d3d3a629494fa44790e9f3928fa4fe9d3b0d7e627d0",
-                                     "size":  4985
+                                     "hash":  "8ca2c9a143be20984e7f01ddee2fa0a3395033ce9ba37eae783d31fb243c15d6",
+                                     "size":  5040
                                  },
                   "js/01-setup-input-map-camera.js":  {
                                                           "hash":  "bc619bb3a7a695f2ff9ab06fbdcd628642e7534ce50d33e7cdc712d76f2dbdbe",
@@ -88,8 +88,8 @@
                                              "size":  20569
                                          },
                   "js/20-intro.js":  {
-                                         "hash":  "c4dc346ec71f04a4cb17ada2291882e8bcd503eeac513fd8d510d344cb6d6510",
-                                         "size":  127253
+                                         "hash":  "398626558f257d2eb229df68015ca784ea2238ebe70508f9b1b5a6d709b021ca",
+                                         "size":  127284
                                      },
                   "js/21-chess.js":  {
                                          "hash":  "f33b5e677e348e5322870389dec4955f36c299c3c710cb2e04e37d95b7b57b65",
@@ -259,12 +259,16 @@
                                                "hash":  "b268e6b1fdb311f24dbfd5a6a1dddcf3fe7deb4f07863093b8e27ec5d131eb80",
                                                "size":  96686
                                            },
+                  "js/61-intro-bloodystream-3d.js":  {
+                                                         "hash":  "384dc6e3dfc698338f12fd6c5ae9f7217256d2858b323c9ac17f716ad1bafdbe",
+                                                         "size":  111788
+                                                     },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "4984714c6c7f6e618692a7dd4aabd47b3d289804554b2386ffcac73f4451c347",
+                                 "hash":  "c4c9c24f4fcb06b7199958b4fcd57f232348f03efa0ff8c127265ab5ad94d6aa",
                                  "size":  75335
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
@@ -471,6 +475,10 @@
                                                           "hash":  "fbc8b9bc9e2169a25e10bf79cfe2fea62eb60370a809839ee1e3c820d988b018",
                                                           "size":  4735369
                                                       },
+                  "sounds/battle/intro-bloody-stream.mp3":  {
+                                                                "hash":  "ffc77717bcf9a18df62f496cc2c556f51fdee0d1f9bd900b3169c5ed234c4671",
+                                                                "size":  1840734
+                                                            },
                   "sounds/battle/intro-blue-bird.mp3":  {
                                                             "hash":  "95b779fdfc8a845e41e5695efa84b54b16f84c303e4398841fecd9c3ecb8e240",
                                                             "size":  2137904
