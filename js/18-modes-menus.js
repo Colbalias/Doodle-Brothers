@@ -1128,7 +1128,8 @@ function drawMinigames() {
   });
 }
 const homeItems = () => (appUpdate().state === 'ready' ? ['UPDATE NOW'] : []).concat(['PLAY', 'ARCADE', 'MINIGAMES', 'SHOP', 'SANDBOX', 'ONLINE', 'MOVESETS', 'CONTROLS', 'OPTIONS']).concat(window.appInfo ? ['QUIT'] : []);
-const homeItemRect = k => { const n = homeItems().length, step = n > 9 ? 37 : n > 8 ? 41 : n > 7 ? 47 : n > 6 ? 54 : 64; return { x: W / 2 - 170, y: (n > 9 ? 314 : n > 8 ? 322 : 334) + k * step, w: 340, h: step - 8 }; };   // (tighter the more items there are)   // (tighter when there are 7 items)
+let homeRect3D = null;   // (the 2.5D home screen keeps its buttons down the left side: see 59)
+const homeItemRect = k => { if (homeRect3D && menuTheme() === 'cg') return homeRect3D(k); const n = homeItems().length, step = n > 9 ? 37 : n > 8 ? 41 : n > 7 ? 47 : n > 6 ? 54 : 64; return { x: W / 2 - 170, y: (n > 9 ? 314 : n > 8 ? 322 : 334) + k * step, w: 340, h: step - 8 }; };   // (tighter the more items there are)   // (tighter when there are 7 items)
 function goHome() { scene = 'home'; home.phase = 'menu'; menuSfx('back'); }
 function homeUpdate(dt) {
   const devs = menuDevices(dt);
@@ -1223,6 +1224,7 @@ const TITLE_CAST = [
     pz: { armA: [-0.7, -0.9], armB: [1.45, -0.2] } },   // (Rasengan in her back hand, thrust forward - the kunai in her front one)
   { ch: 'COLBALIAS', key: 'sideGround',    which: 'strike', x: 1180, y: 470, s: 1.3,  face: -1, fx: 'demon', air: true },
   { ch: 'AIDEN',     key: 'fair',          which: 'strike', x: 965,  y: 450, s: 1.15, face: -1, fx: 'fire', air: true },
+  { ch: 'FLAMEKING', key: 'fair',          which: 'strike', x: 330,  y: 480, s: 1.25, face: 1,  air: true },   // (his fire comes with him)
   // the top row: up in the corners beside the title, flying in highest of all
   { ch: 'LANCEJR',   key: 'fair', which: 'strike', x: 96, y: 300, s: 1.3, face: 1, fx: 'jrslash', air: true, blade: true,
     pz: pose({ lean: 0.55, bob: -4, legA: [1.75, 2.05], legB: [-1.05, 0.45], armA: [1.2, 0.12], armB: [-1.35, -0.55], sw: 1.0 }) },   // (leaping IN: lead knee driven up, back leg kicked out behind, the blade cut down through in front and the free arm flung back)   // (his SIDE SLASH: the sword out, swung through in front of him mid-leap)
