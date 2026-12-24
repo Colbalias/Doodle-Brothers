@@ -115,7 +115,7 @@ function knock(t, h, dirSign, mult, hx, hy, src = {}) {
     if (by && by.char === 'FLAMEKING' && dmg > 0 && (t === by || !allies(by, t))) addFkStack(t); }
   if (t.minion) t.hitsTaken = (t.hitsTaken || 0) + 1;            // (Colbalias's clones burst on their CLONE.hits-th hit)
   // CLONE LINK: whatever damage ANY of Colbalias's clones takes (summoned or J-string) goes back to him - at CLONE.link (half)
-  if (t.minion && t.owner && !t.owner.out && t.owner.respawnTimer <= 0 && dmg > 0) {
+  if (t.minion && !t.scyClone && t.owner && !t.owner.out && t.owner.respawnTimer <= 0 && dmg > 0) {   // (COLBY's scythe clone: he feels none of it)
     const o = t.owner;
     o.damage += dmg * cloneLink(o); o.hitFlash = Math.max(o.hitFlash || 0, 0.08);   // (he feels it - but only half of it)
     burst(o.x, o.y - 55, ['#ff1a1a', '#3a0000', '#ffffff'], 6, 0, Math.PI, 220, { grav: 0 });

@@ -170,6 +170,7 @@ function inputFor(f) {
   if (hb && hb.active && hbParty() && f.controller === 'dummy' && !f.minion) return hbCpuInput(f);   // (HUNTER BALL party / watch CPUs)
   if (f.controller === 'net') return netInputFor(f);       // online: this tick's inputs from both players (net.js)
   if (f.controller === 'mirror') return mirrorInput(f);           // (Colby's MIRROR: his own inputs, left and right flipped)
+  if (f.controller === 'scyClone') return scyCloneInput(f);       // (Colby's SCYTHE CLONE)
   if (f.controller === 'minion') return f.strikeClone ? emptyInput() : minionInput(f);   // (strike clones just do their one hit)
   if (f.controller === 'keyboard') return keyboardInput(f.binds || bindings);                 // (each player's own preset)
   if (f.controller && f.controller.startsWith('pad')) return padInput(+f.controller.slice(3), f.binds || bindings);
@@ -1332,7 +1333,7 @@ function aiDecide(f, o, ai, L) {
            !(f.char === 'LANCE' && (f.lanceForm || 0) >= 2 && !(adx < 520 && Math.abs(dy) < 60 && f.face === toward))) { ai.tapUlt = true; return; }   // (Lance's Ultra Instinct is a dash: lined up first)
   // ULTIMATE while transformed: EVERY ultimate they've got is in play (I, DOWN + I, UP + I, SIDE + I) - out of the ones that
   // can reach them from here, one at RANDOM (see aiUltPick). Mostly fights transformed, cashes the rest in before it runs out.
-  if (f.transformed && f.ult > 0 && !(f.look && f.look.doubleUlt) && (f.ult < 25 || (!f.demonForm && Math.random() < 0.08)) && aiUltGo(f, ai, o, adx, dy, toward, oa, f.ult < 25)) return;   // (COLBY AS COLBALIAS: he fights as Colbalias the whole way and cashes the ult in at the end - it's what turns him back)
+  if (f.transformed && f.ult > 0 && !(f.look && f.look.doubleUlt) && (f.ult < 25 || (f.char !== 'COLBY' && Math.random() < 0.08)) && aiUltGo(f, ai, o, adx, dy, toward, oa, f.ult < 25)) return;   // (COLBY: he fights alongside his scythe clone the whole way and cashes the ult in at the end - that's what sends it away)
 
   // COLBALIAS - his own move choices (the generic ones throw away his kit: charged Red Chidoris point blank, clone dives
   // at nothing): up close he starts the CLONE STRING (and follows it through) or detonates clones that are on them;

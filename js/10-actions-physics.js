@@ -513,7 +513,7 @@ function freeControl(f, inp, dt) {
 }
 const RUN_RELEASE = 0.15;   // (seconds the stick has to sit in the middle before a double-tap run ends)
 function freeMove(f, dir, inp, dt) {
-  if (f.mirror && f.ground && dir && !wideFloor()) {                // COLBY's MIRROR: walking, it stops at the LEDGE (it only goes over by jumping)
+  if ((f.mirror || f.scyClone) && f.ground && dir && !wideFloor()) {                // COLBY's MIRROR: walking, it stops at the LEDGE (it only goes over by jumping)
     const S = f.onPlatform || STAGE, ahead = f.x + dir * 26;
     if (ahead < S.x + 4 || ahead > S.x + S.w - 4) { dir = 0; f.vx = 0; f.x = clamp(f.x, S.x + 6, S.x + S.w - 6); }
   }
@@ -664,6 +664,7 @@ function updateFighter(f, inp, dt) {
   amaBurnStep(f, STEP);
   fkTfStep(f, STEP);                                              // (FLAME KING transformed: his fire aura - and the burn his hits leave)                                           // (AMATERASU: the black flame, eating away at them)
   if (fkBuryStep(f, dt)) return;                                  // (BURIED by Flame King's headbutt: stuck)
+  if (f.char === 'COLBY' && !f.minion) scyCloneTick(f, dt);        // (COLBY transformed: his SCYTHE CLONE re-forms if it got knocked out)
   if (f.char === 'COLBY' && !f.minion) colbyMirrorTick(f);         // (COLBY: his MIRROR, while the scythe's on the ground)
   fkAmbient(f, dt);
   if (f.char === 'COLTEN' && f.transformed && coltenMelee(f)) f.meleeAt = time;
@@ -752,7 +753,6 @@ function updateFighter(f, inp, dt) {
   syncKame(f);
   if (f.kiSnd && !(f.action && f.action.type === 'kiCharge')) stopKiChargeSound(f);
   const inUlt = f.action && ['fallSun', 'fsVictim', 'kiBlade', 'kiBladeVictim', 'cruelSun', 'ultStart', 'ultSeq', 'ultBeam', 'flameDragon', 'uiTransform', 'ssj2Cut', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut'].includes(f.action.type);
-  if (f.demonEnd) demonLetGo(f);                                 // (COLBY: back to himself as soon as he's free)
   if (f.transformed) {                                            // transformed: the meter slowly drains
     if (f.look && f.look.doubleUlt) {                            // Colbalias: only the bar he transformed on drains (same ~14s as anyone's)
       const fl = f.tfFloor || 0;
@@ -1052,7 +1052,7 @@ function updateFighter(f, inp, dt) {
       }
       startOmComeback(f); return;
     }
-    if (f.char === 'COLBALIAS' && !f.minion && !f.demonForm && !f.madCbUsed && (f.ult || 0) >= ULT_MAX / 2 && !f.out && f.stocks === 1) {   // COLBALIAS: on his LAST stock - TENGAI SHINSEI (two giant meteors) - ONE full bar (half his meter) is enough
+    if (f.char === 'COLBALIAS' && !f.minion && !f.madCbUsed && (f.ult || 0) >= ULT_MAX / 2 && !f.out && f.stocks === 1) {   // COLBALIAS: on his LAST stock - TENGAI SHINSEI (two giant meteors) - ONE full bar (half his meter) is enough
       f.ult = Math.max(0, f.ult - ULT_MAX / 2); f.madCbUsed = true;   // (it spends that one bar: the other's kept)
       if (ult || fighters.some(o => o !== f && o.action && ['tsukuyomi', 'fxSac', 'leeUlt', 'hGrindCut', 'sgCut', 'flameDragon', 'fallSun', 'shipUlt', 'ultSeq', 'mzUlt', 'omKameCb', 'cruelSun'].includes(o.action.type))) {
         f.x = clamp(f.x, BLAST.left + 160, BLAST.right - 160); f.y = clamp(f.y, BLAST.top + 160, STAGE.y + 260);

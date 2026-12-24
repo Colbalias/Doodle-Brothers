@@ -17,7 +17,7 @@ function setCharacter(f, charName, alt = 0) {
   f.look = lookFor(charName, f.alt);                          // (the ALT SKIN, if they picked it)
   f.w = 26 * (f.look.scale || 1); f.h = 90 * (f.look.scale || 1);   // bigger characters = bigger hurtbox
   f.transformed = false; f.baseStats = null; f.kaioken = false; f.tc = false; f.noScythe = false; f.ui = false; f.lanceForm = 0; f.formBase = null; stopUiSong(f);
-  f.tfUsedStock = false; f.demonForm = false; f.colbyBase = null; f.demonEnd = false;   // (Colby -> Colbalias starts over too)
+  f.tfUsedStock = false;
   f.rage = 0; f.hForm = 0; f.rageKO = false; f.l2Seen = false; f.l2Pending = false;                  // (Hunter: rage + forms start over)
   f.weapon = (c.look && c.look.weapon) || null;                // Colby / Colten start with their own weapon
   f.gateSword = false; f.spareSwordT = 0;

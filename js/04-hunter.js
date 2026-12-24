@@ -2265,7 +2265,7 @@ function updateFkBurn(s, dt) {
       const d = (s.tick || B.tick) * s.mult * fkRage(o) * (CHAR_DMG.FLAMEKING || 1);                     // (his BURNING RAGE burns hotter too)
       t.damage += d; t.hitFlash = 0.06; t.lastHitBy = o; t.lastHitAt = time;
       if (!t.transformed) t.ult = Math.min(ULT_MAX, (t.ult || 0) + d * ULT_GAIN);
-      if (t.minion && t.owner && !t.owner.out && t.owner.respawnTimer <= 0) t.owner.damage += d * cloneLink(t.owner);
+      if (t.minion && t.owner && !t.owner.out && t.owner.respawnTimer <= 0) t.owner.damage += d * cloneLink(t.owner, t);
       fkFlames(t.x, t.y - 40, 4, 0.8, 240);
       continue;
     }
@@ -2329,7 +2329,7 @@ function updateFkPatch(s, dt) {
       if (Math.abs(t.x - s.x) > P.w / 2 + 6 || t.y < s.y - 30 || t.y > s.y + 8) continue;
       t.damage += P.dmg; t.hitFlash = 0.06;
       if (s.owner && t !== s.owner && fighters.includes(s.owner)) { t.lastHitBy = s.owner; t.lastHitAt = time; }
-      if (t.minion && t.owner && t.owner.respawnTimer <= 0) t.owner.damage += P.dmg * cloneLink(t.owner);
+      if (t.minion && t.owner && t.owner.respawnTimer <= 0) t.owner.damage += P.dmg * cloneLink(t.owner, t);
       fkFlames(t.x, t.y - 20, 3, 0.8, 200);
     }
   }

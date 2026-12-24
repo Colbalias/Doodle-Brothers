@@ -321,6 +321,7 @@ function updateSim(dt) {
           if (f.look && f.look.timeStop && t.damage > d0 && !(t.action && t.action.type === 'timeStop')) f.timeMeter = Math.min(100, (f.timeMeter || 0) + TIME_STOP.gain);   // (not off someone frozen in time)
           // a clean hit (not blocked/dodged): some moves drop the game into slow motion when they land
           const clean = t.action && t.action.type === 'hitstun' && t.action.t === 0;
+          if (f.scyClone && clean && !t.action.crit) scyCloneSetUp(f, t);   // COLBY'S SCYTHE CLONE: knocked back in front of him
           if (a.move.slowmoHit && clean) startSlowmo(a.move.slowmoHit);
           if (a.move.hitstunBonus && clean && !t.action.crit) t.action.dur += a.move.hitstunBonus;   // stays stunned longer = combo time
           // LOCKED IN (Colby's 7-hit string): they're held right in front of him, stunned until the next hit

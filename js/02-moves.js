@@ -2517,7 +2517,7 @@ function updateFkToss(s, dt) {
   const dmg = s.dmg * s.mult * (CHAR_DMG.FLAMEKING || 1) * fkSelfPow(o);
   t.damage += dmg; t.hitFlash = 0.08; t.lastHitBy = o; t.lastHitAt = time;
   if (!t.transformed) t.ult = Math.min(ULT_MAX, (t.ult || 0) + dmg * ULT_GAIN);
-  if (t.minion && t.owner && !t.owner.out && t.owner.respawnTimer <= 0) t.owner.damage += dmg * cloneLink(t.owner);
+  if (t.minion && t.owner && !t.owner.out && t.owner.respawnTimer <= 0) t.owner.damage += dmg * cloneLink(t.owner, t);
   if (t.action && t.action.type === 'hitstun' && !t.action.crit) t.action.dur += 0.06;
   t.vx += Math.sign(s.vx) * 80;                                // (a shove further along - it doesn't stop them)
   t.fkStkGap = 0; addFkStack(t);
@@ -5999,7 +5999,7 @@ function stepHellwave(f, a) {
 // ONE clone at a time: HALF as strong as Colbalias (its power, below), JUST AS FAST (his stats, no extra
 // startup), a QUARTER as durable (bursts after 25% damage), and takes 1.5x knockback (lighter).
 // (the ARCADE BOSS feels ALL of it: his clones' damage comes back to him in full)
-const cloneLink = o => o && o.char === 'COLBY' ? 1 : o && o.arcadeBoss ? CLONE.bossLink : CLONE.link;   // (Colby feels ALL of his mirror's damage - just no knockback)
+const cloneLink = (o, c) => c && c.scyClone ? 0 : o && o.char === 'COLBY' ? 1 : o && o.arcadeBoss ? CLONE.bossLink : CLONE.link;   // (Colby feels ALL of his mirror's damage - just no knockback)
 const CLONE = { max: 2, cd: 0.25, life: 20, delay: 0, dmg: 1, kb: 1, kbTaken: 1.5, hits: 2, slow: 1.3, link: 0.25, bossLink: 0.5 };   // link = the share of a clone's damage Colbalias takes (was half; the arcade boss: was ALL of it)   // up to TWO clones at once; each one bursts on its 2nd hit
 // TRANSFORMED Colbalias: one MORE clone out at once, and each one takes one more hit before it bursts
 // how many fighters he's actually up against (his own TEAM doesn't count - only the people he has to fight)
@@ -6125,6 +6125,128 @@ function colbyMirrorTick(f) {
   if (c && f.action && f.action.type === 'reaperGod' && !(c.action && c.action.type === 'rgEcho')) { c.action = { type: 'rgEcho', t: 0 }; c.invuln = 99; }
 }
 const rgEchoOf = f => fighters.find(c => c.mirror && c.owner === f && !c.dead && c.action && c.action.type === 'rgEcho') || null;
+// ---------------- COLBY'S TRANSFORMATION: THE SCYTHE CLONE ----------------
+// A full meter + I: Colby stays himself (same moves, same stats) and a second Colby steps out beside him, scythe in hand, and
+// fights WITH him for as long as the transformation lasts. All it cares about is keeping HIS combo going:
+//   - it gets round to the far side of whoever he's fighting, so they're always between the two of them
+//   - while they're stunned it fills the gaps - it lets Colby's own hits land, and cuts in when they're flying away from him or
+//     about to recover (from too far off it WARPS in behind them)
+//   - whatever it lands never sends them away: it knocks them back in front of COLBY, up to his height (see scyCloneSetUp)
+//   - it hits for a lot less than he does, can't crit, and each of its hits in a row stuns for less, so it can't hold anyone forever
+// It can be hit and knocked about (none of it hurts Colby). Knocked off the stage, it re-forms next to him a moment later. The
+// meter running out, a KO, or cashing the meter in for the ultimate = it's gone.
+const SCY_CLONE = { power: 0.3, reform: 1.5, front: 74, stun: 0.5, decay: 0.85, stunMin: 0.15, chain: 1.2, maxPct: 60,
+                    rest: 1.1, warpCD: 0.9, warpFrom: 190, colors: ['#ffffff', '#c9b8ff', '#8a6bff'] };
+const scyCloneOf = f => fighters.find(c => c.scyClone && c.owner === f && !c.dead) || null;
+let scyMoves = null;
+function scyCloneMoves() {                                         // Colby's scythe moves with no charging, crits or launch of their own
+  if (scyMoves) return scyMoves;
+  scyMoves = { ...COLBY_MOVES };
+  for (const k of ['neutralRanged', 'scythe2', 'scythe3', 'downRanged', 'nairR', 'fairR', 'bairR', 'dairR', 'upRanged'])
+    scyMoves[k] = { ...COLBY_MOVES[k], charge: false, hitboxes: COLBY_MOVES[k].hitboxes.map(h => ({ ...h, base: Math.min(h.base, 260), growth: 0, noCrit: true, xray: undefined })) };
+  return scyMoves;
+}
+function scyCloneFx(x, y) {
+  burst(x, y - 50, SCY_CLONE.colors, 22, 0, Math.PI, 420, { grav: 0 }); ring(x, y - 45);
+  if (!playClonePoof()) sfx.whoosh(true);
+}
+function summonScytheClone(f) {
+  if (scyCloneOf(f)) return;
+  f.scyBack = 0;
+  const c = makeFighter({ name: 'SCYTHE CLONE', color: f.color, energy: f.energy, x: f.x, controller: 'scyClone', char: 'COLBY' });
+  c.minion = true; c.scyClone = true; c.owner = f; c.alt = f.alt;
+  c.look = { ...lookFor('COLBY', f.alt), timeStop: false };        // (exactly him - it just has no TIME meter)
+  c.moveset = scyCloneMoves(); c.stats = { ...f.stats };
+  c.x = f.x - f.face * 46; if (f.ground) { const S = f.onPlatform || STAGE; if (!wideFloor()) c.x = clamp(c.x, S.x + 8, S.x + S.w - 8); }
+  c.y = f.y; c.vx = 0; c.vy = Math.min(f.vy, 0); c.face = f.face; c.ground = f.ground; c.onPlatform = f.onPlatform; c.halo = 0; c.invuln = 0.4;
+  c.stocks = Infinity; c.ult = 0; c.life = Infinity; c.cpuLevel = null;
+  fighters.push(c);
+  scyCloneFx(c.x, c.y);
+}
+// (each step, for Colby: it got knocked out of the fight while he's still transformed - it re-forms beside him)
+function scyCloneTick(f, dt) {
+  if (!f.transformed || (f.ult || 0) <= 0 || ultRunning() || scyCloneOf(f)) return;
+  f.scyBack = (f.scyBack || 0) + dt;
+  if (f.scyBack >= SCY_CLONE.reform) summonScytheClone(f);
+}
+// (each step, for the clone: is it time to go?)
+function scyCloneLife(c, dt) {
+  const o = c.owner;
+  c.damage = Math.min(c.damage, SCY_CLONE.maxPct);                 // (never so hurt that one hit sends it flying)
+  if (c.poofT > 0) { c.poofT -= dt; if (c.poofT <= 0) killMinion(c); return; }
+  if (!o || o.out || o.respawnTimer > 0 || !fighters.includes(o) || !o.transformed || (o.ult || 0) <= 0) { scyCloneFx(c.x, c.y); killMinion(c, true); }
+  else if (c.x < BLAST.left + 40 || c.x > BLAST.right - 40 || c.y > BLAST.bottom - 40 || c.y < BLAST.top + 40) killMinion(c);
+}
+// Its hit landed clean: they're knocked to right in front of COLBY - on whichever side of him they are, up to his height
+function scyCloneSetUp(c, t) {
+  const o = c.owner; if (!o || o.respawnTimer > 0 || o.out || !fighters.includes(o)) return;
+  t.scyN = time - (t.scyAt ?? -9) < SCY_CLONE.chain ? (t.scyN || 0) + 1 : 0; t.scyAt = time;
+  const T = Math.max(SCY_CLONE.stunMin, SCY_CLONE.stun * Math.pow(SCY_CLONE.decay, t.scyN));
+  const side = Math.sign(t.x - o.x) || o.face, gx = clamp(o.x + side * SCY_CLONE.front, stageL() + 10, stageR() - 10);
+  t.vx = clamp((gx - t.x) * LAUNCH_DECAY / (1 - Math.exp(-LAUNCH_DECAY * T)), -1500, 1500);
+  const rise = clamp(t.y - (o.y - (o.ground ? 45 : 10)), 26, 260);
+  t.vy = -Math.min(1100, Math.sqrt(2 * GRAVITY * HITSTUN_GRAVITY * rise) * 1.15);
+  if (t.ground) { t.ground = false; t.y -= 2; }
+  t.action.dur = T;
+}
+// Its brain
+function scyCloneInput(c) {
+  const inp = emptyInput(), o = c.owner, B = c.scyAI || (c.scyAI = { wait: 0.25, warp: 0 });
+  B.wait = Math.max(0, B.wait - STEP); B.warp = Math.max(0, B.warp - STEP);
+  if (!o || c.dead) return inp;
+  inp.jumpHeld = c.vy < 0;                                         // (always its full jumps)
+  const L = stageL(), R = stageR(), mid = (L + R) / 2;
+  if (!c.ground && (c.x < L || c.x > R)) {                         // off the stage: get back
+    inp.dir = Math.sign(mid - c.x);
+    if (c.vy > 0 && c.y > STAGE.y - 90 && !c.action) {
+      if (c.airJumps > 0) inp.jumpTap = inp.jumpHeld = true;
+      else if (!c.upSpecialUsed) inp.up = inp.spcTap = true;
+    }
+    return inp;
+  }
+  let t = null, bd = Infinity;                                     // whoever Colby's fighting
+  for (const q of fighters) {
+    if (q.minion || allies(q, c) || q.respawnTimer > 0 || q.out || q.dead || q.halo > 0) continue;
+    const d = Math.hypot(q.x - o.x, q.y - o.y) - (q.action && q.action.type === 'hitstun' ? 150 : 0);
+    if (d < bd) { bd = d; t = q; }
+  }
+  if (!t || ultRunning()) return inp;
+  const ta = t.action, stunned = !!(ta && ta.type === 'hitstun'), left = stunned ? ta.dur - ta.t : 0;
+  const side = Math.sign(t.x - o.x) || o.face;
+  const tx = t.x + t.vx * 0.08, ty = t.y + (t.ground ? 0 : t.vy * 0.08);
+  const dx = tx - c.x, ax = Math.abs(dx), dy = ty - c.y, face = Math.sign(dx) || c.face;
+  // get round to the far side of them (never off the edge)
+  const goal = clamp(tx + side * 90, L + 34, R - 34);
+  if (Math.abs(goal - c.x) > 22) inp.dir = Math.sign(goal - c.x);
+  // hands off: he's holding them / they're in a clash, he has them locked in his string, or they can't be hit
+  if (cloneShielded(c, t) || (ta && (ta.locked || ta.crit)) || isIntangible(t) || beingUlted(t)) return inp;
+  const oa = o.action, his = !!(oa && oa.type === 'attack' && oa.phase !== 'end' && Math.hypot(o.x - t.x, o.y - t.y) < 150);
+  if (his && !(stunned && left < 0.14)) return inp;                // (his own hit is on its way: let it land)
+  if (!stunned && B.wait > 0) return inp;                          // (nobody stunned: it picks its moments)
+  const ca = c.action, onward = ca && ca.type === 'attack' && ca.move.combo && ca.phase !== 'startup' && ca.hit.size > 0;
+  if (ca && ca.type !== 'land' && !onward) return inp;
+  if (stunned && !ca && left > 0.12 && B.warp <= 0 && Math.hypot(dx, dy) > SCY_CLONE.warpFrom && tx > L + 30 && tx < R - 30) {   // too far off: WARP in behind them
+    B.warp = SCY_CLONE.warpCD;
+    ghosts.push({ fig: figureOf(c), life: 0.25, max: 0.25, color: '#8a6bff' });
+    c.x = clamp(tx + side * 62, L + 20, R - 20); c.y = Math.min(ty, STAGE.y); c.vx = 0; c.vy = 0; c.squat = 0; c.face = -side;
+    c.ground = t.ground; c.onPlatform = t.ground ? t.onPlatform : null;
+    burst(c.x, c.y - 50, SCY_CLONE.colors, 10, 0, Math.PI, 300, { grav: 0 }); if (sfx.vanish) sfx.vanish(0.5);
+    return scyCloneSwing(c, inp, B);
+  }
+  if (c.ground) {
+    if (ax < 145 && dy > -75) { c.face = face; return scyCloneSwing(c, inp, B); }                          // the scythe string
+    if (stunned && ax < 60 && dy > -190 && !c.upSpecialUsed) { inp.up = true; return scyCloneSwing(c, inp, B); }   // right above it: Harvest Spin
+    if (dy < -75 && ax < 220 && c.squat <= 0) { inp.jumpTap = inp.jumpHeld = true; inp.dir = face; }        // up after them
+  } else if (Math.abs(dy) < 95) {
+    if (ax < 85) return scyCloneSwing(c, inp, B);                                                          // Crescent Wheel, all round it
+    if (ax < 135) { c.face = face; scyCloneSwing(c, inp, B); inp.dir = face; return inp; }                  // Sky Reaper
+  } else if (dy < -95 && stunned && ax < 200 && c.vy > -150 && c.airJumps > 0) { inp.jumpTap = inp.jumpHeld = true; inp.dir = face; }
+  return inp;
+}
+function scyCloneSwing(c, inp, B) {
+  inp.dir = 0; inp.spcTap = true; B.wait = SCY_CLONE.rest * (0.8 + Math.random() * 0.6);
+  return inp;
+}
 function summonShadowClone(f) {
   if ((f.cloneCD || 0) > 0) { burst(f.x, f.y - 50, ['#3a0000', '#6e6e78'], 8, 0, Math.PI, 200, { grav: 0 }); return; }   // too soon: a puff of smoke
   let made = 0;
@@ -6234,6 +6356,7 @@ function updateMinions(dt) {
       if (c.action && c.action.type === 'rgEcho' && !(o && o.action && o.action.type === 'reaperGod')) { c.action = null; c.invuln = 0.3; }
       continue;
     }
+    if (c.scyClone) { scyCloneLife(c, dt); continue; }                 // COLBY'S SCYTHE CLONE
     const rage = !!(c.owner && c.owner.transformed);                  // transformed owner: faster clones (with a red aura)
     if (c.raging !== rage) {
       c.raging = rage;

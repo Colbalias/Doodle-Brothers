@@ -2253,7 +2253,7 @@ function drawFighter(p) {
     (a.type === 'attack' && (a.move.rapid || a.move.beam) && a.phase !== 'end') ||
     (ult && ult.user === p && ult.phase === 'final'));                      // ultimate charge-up
   if (p.minion) {                                                           // CLONES: a single cheap aura (not 2 full ones each)
-    if (!sketch && ((p.owner && p.owner.transformed) || p.transformed)) drawAura(p, '#ff1a1a', false, 1.05, 0.55);
+    if (!sketch && ((p.owner && p.owner.transformed) || p.transformed)) drawAura(p, p.scyClone ? '#8a6bff' : '#ff1a1a', false, 1.05, 0.55);
   } else {
   if ((p.transformed && !p.hForm) || p.lanceForm) drawAura(p, auraColor(p), true);   // (Lance's forms stay on with an empty meter)
   if (p.hForm && !sketch) drawHunterAura(p);                         // HUNTER'S RAGE FORMS: a huge aura (green + lightning when Legendary)
@@ -2286,7 +2286,7 @@ function drawFighter(p) {
   }
   if (p.tc) drawAura(p, TC.color, !p.transformed);                                // SEVON: TOTAL CONCENTRATION - a flame aura
   if (p.kaioken) for (let k = 0; k < Math.min(2, p.kaioken); k++) drawAura(p, KAIOKEN.color, !p.transformed && k === 0);   // (x3 / x10: a bigger, double aura)                // KAIOKEN: red aura (on top of Super Saiyan's gold)
-  if (p.minion && !p.mirror && CLONE_ART === 'copy') {                      // CLONES AS EXACT COPIES of him: drawn just like Colbalias himself, in his outfit
+  if (p.minion && !p.mirror && !p.scyClone && CLONE_ART === 'copy') {                      // CLONES AS EXACT COPIES of him: drawn just like Colbalias himself, in his outfit
     const windup = a && a.type === 'attack' && a.phase === 'startup';
     const fadeIn = p.strikeClone ? 1 : clamp((CLONE.life - p.life) / 0.15, 0, 1), fadeOut = clamp(p.life / 0.6, 0, 1), al = alpha * Math.min(fadeIn, fadeOut);
     const fig = figureOf(p); if (cloneCrowd()) { fig.look = cloneLiteLook(fig.look); fig.crowd = p; }   // (a crowd of them: drawn lite)
@@ -2296,7 +2296,7 @@ function drawFighter(p) {
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.fillRect(snap(p.x - 2), snap(p.y - p.h - 22), 4, 10); ctx.fillRect(snap(p.x - 2), snap(p.y - p.h - 9), 4, 4);
     }
-  } else if (p.minion && !p.mirror) {                                       // (COLBY's MIRROR isn't a shadow clone - it's drawn as itself, below)
+  } else if (p.minion && !p.mirror && !p.scyClone) {                                       // (COLBY's MIRROR isn't a shadow clone - it's drawn as itself, below)
     const CS = cloneScheme(p);                                             // (in the colours of the outfit Colbalias has on)
     // SHADOW CLONE: a pitch-black silhouette with burning red eyes. Its eyes FLASH WHITE during the wind-up
     // of every attack - the tell that a hit is coming.
@@ -2315,7 +2315,7 @@ function drawFighter(p) {
   } else {
     // OUTLINE: a dark, slightly fatter silhouette behind the fighter so they always read clearly against
     // the background and each other (the thick-bodied, high-contrast look of an animated stick fight)
-    if (!sketch && !pixelMode && !vanished) drawFigure(figureOf(p), { alpha: alpha * 0.95, tint: p.mirror ? '#c0101e' : p.ultBall && ultBallMode() ? ubOutline() : FIG_OUTLINE_COLOR, outline: p.ultBall && ultBallMode() ? FIG_OUTLINE * 2.2 : FIG_OUTLINE });   // (holding an ULT BALL: a glowing purple outline)   // (COLBY's MIRROR: a blood-red outline - so it's never mistaken for him)
+    if (!sketch && !pixelMode && !vanished) drawFigure(figureOf(p), { alpha: alpha * 0.95, tint: p.mirror ? '#c0101e' : p.scyClone ? '#8a6bff' : p.ultBall && ultBallMode() ? ubOutline() : FIG_OUTLINE_COLOR, outline: p.ultBall && ultBallMode() ? FIG_OUTLINE * 2.2 : FIG_OUTLINE });   // (holding an ULT BALL: a glowing purple outline)   // (COLBY's MIRROR: a blood-red outline - so it's never mistaken for him)
     drawFigure(figureOf(p), { alpha, tint: vanished ? (sketch ? '#8c8c8c' : p.energy) : tint, bladeOf: p,
       eye: charging || (a && a.type === 'attack' && a.mult > 1.3) ? '#fff3a8' : null });
     if (a && a.type === 'flameDragon' && a.phase !== 'follow' && !sketch) drawNinthBlaze(p, a);   // Sevon's NINTH FORM: his body fills with flame

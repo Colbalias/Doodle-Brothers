@@ -134,7 +134,7 @@ function stepFinalExplosion(f, a, dt, inp) {
       a.touched.set(t, a.t);
       const dmg = C.tick * (f.ultPower || 1) * (tfStats(f).power || 1);
       t.damage += dmg; t.hitFlash = 0.08;
-      if (t.minion && t.owner && t.owner.respawnTimer <= 0) t.owner.damage += dmg * cloneLink(t.owner);
+      if (t.minion && t.owner && t.owner.respawnTimer <= 0) t.owner.damage += dmg * cloneLink(t.owner, t);
       burst(t.x, t.y - 50, ['#ffffff', '#ffe066'], 6, 0, Math.PI, 380, { grav: 0 }); sfx.hit(0.4);
     }
     a.poseOverride = pose({ lean: -0.32 * k - 0.1 * hk + Math.sin(a.t * 70) * (0.02 + 0.05 * hk) * k, bob: -10 * k, armA: [0.45, -0.3], legA: [0.75, 0.55], legB: [-0.75, 0.55] });
@@ -257,15 +257,14 @@ CHARACTERS.LANCE.transformStats = { power: 1.1, speed: 1.18 };   // Super Saiyan
 CHARACTERS.LANCE.throwKinds = { forward: 'masho', back: 'masho', up: 'godBind', down: 'beamCannon' };
 // HAILIE'S UP THROW: straight up above her, to a steady height whatever their % - right into the middle kunai of her UP K (a combo)
 CHARACTERS.HAILIE.throwStats = { ...(CHARACTERS.HAILIE.throwStats || {}), up: { dmg: 6, base: 560, growth: 1.2, angle: 90 } };   // (see LANCE'S GRABS)
-// Colby: GOD SPEED (Killua's Nen, Hunter x Hunter) - a crackling electric aura, he moves and attacks much faster,
-// EVERY hit he lands adds extra lightning damage, and his bare-handed K string blinks round them (see GOD_SPEED)
-CHARACTERS.COLBY.transformName = 'GOD SPEED';
+// Colby: THE SCYTHE CLONE - transforming calls a second Colby, scythe in hand, to help him combo till the meter's gone. That's all
+// it is: no buffs of his own (see COLBY'S TRANSFORMATION in 02-moves.js)
+CHARACTERS.COLBY.transformName = 'SCYTHE CLONE';
 // (PRIMARY LOTUS is no longer an ultimate - it's Colby's COMEBACK: the first time he's knocked out, once a match - see startLotusComeback)
-CHARACTERS.COLBY.transformStats = { power: 1.1, speed: 1.3 };     // the lightning adds the damage - God Speed is about SPEED
+CHARACTERS.COLBY.transformStats = { power: 1, speed: 1 };
 CHARACTERS.COLBALIAS.transformStats = { power: 1.3, speed: 1.22 };
 CHARACTERS.COLTEN.transformStats = { power: 1.45, speed: 1.1 };      // COLTEN TRANSFORMED: much more damage AND knockback (knockback scales with power) - only while it lasts   // SAGE MODE: hits harder and moves faster than a normal transform (+ the auto dodge - see SAGE)
-CHARACTERS.COLBY.look.transformAura = '#7fd8ff';
-CHARACTERS.COLBY.look.godSpeed = true;
+CHARACTERS.COLBY.look.transformAura = '#8a6bff';
 // SCYTHELESS SIDE J - HWOARANG'S FLYING KICKS: three flying spinning kicks, each one carrying him FORWARD off his feet.
 // Press J again for the next (the first two keep them close for the next one; the third sends them away).
 const HWO_KICK = { speed: 540, hop: [0, 380, 470, 520] };   // (each kick flies a little higher)
@@ -1591,7 +1590,7 @@ function fkTfStep(f, dt) {
   const d = FK_TF_BURN.dmg * (CHAR_DMG.FLAMEKING || 1);
   f.damage += d; f.hitFlash = Math.max(f.hitFlash || 0, 0.03);
   if (B.by && fighters.includes(B.by)) { f.lastHitBy = B.by; f.lastHitAt = time; }
-  if (f.minion && f.owner && f.owner.respawnTimer <= 0) f.owner.damage += d * cloneLink(f.owner);
+  if (f.minion && f.owner && f.owner.respawnTimer <= 0) f.owner.damage += d * cloneLink(f.owner, f);
 }
 function amaBurnStep(f, dt) {                                       // (every fighter, every step: the black flame eating away)
   const B = f.amaBurn; if (!B) return;
@@ -1601,7 +1600,7 @@ function amaBurnStep(f, dt) {                                       // (every fi
   const d = AMA.burn.dmg * (CHAR_DMG.FLAMEKING || 1);
   f.damage += d; f.hitFlash = Math.max(f.hitFlash || 0, 0.03);
   if (B.by && fighters.includes(B.by)) { f.lastHitBy = B.by; f.lastHitAt = time; }
-  if (f.minion && f.owner && f.owner.respawnTimer <= 0) f.owner.damage += d * cloneLink(f.owner);
+  if (f.minion && f.owner && f.owner.respawnTimer <= 0) f.owner.damage += d * cloneLink(f.owner, f);
 }
 function updateAmaShot(s, dt) {                                     // true = gone
   const o = s.owner;
