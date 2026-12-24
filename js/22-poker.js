@@ -327,6 +327,7 @@ function pkFace(ch, x, y, r, ring = '#d8b040', t = menuTime) {     // a fighter'
   const bg = ctx.createLinearGradient(x, y - r, x, y + r); bg.addColorStop(0, info.a); bg.addColorStop(1, info.b); ctx.fillStyle = bg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   const look = lookFor(ch, 0), base = look.idle || pose({ armA: [0.35, -0.6], armB: [-0.25, -0.4] });
   const tune = (typeof CH_FACE !== 'undefined' && CH_FACE[ch]) || {}, z = (r * PK.faceZ * (tune.z || 1)) / 12 / (look.scale || 1), hd = iHead(ch, 0, 0, z, 1, base);
+  D3M.face = { x: x - r * 0.05, y: y + r * 0.05, r: r * 1.05 };
   drawPortrait(ch, x - hd.x + (tune.x || 0) * r, y - hd.y - r * 0.08 + (tune.y || 0) * r, z, '#e8e8e8', t + x * 0.01);
   ctx.restore();
 }

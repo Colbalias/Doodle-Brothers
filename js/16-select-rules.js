@@ -1317,6 +1317,7 @@ function drawRosterTile(r, ch, isRandom, i, hoverCol) {
     sctx.fillStyle = 'rgba(255,255,255,0.07)';
     sctx.beginPath(); sctx.moveTo(x + 110, y); sctx.lineTo(x + 160, y); sctx.lineTo(x + 80, y + h); sctx.lineTo(x + 30, y + h); sctx.fill();
     const z = FACE_ZOOM * (tune.z || 1) * (hoverCol ? 1.05 : 1);
+    D3M.face = { x: x + w / 2 - 14, y: y + 50, r: 130 };             // (3D: his head right in the middle, whoever he is)
     drawPortrait(ch, x + w / 2 + (tune.x || 0), y + 60 + FACE_H * z + (tune.y || 0), z, '#e8e8e8', menuTime * 0.7 + i);
     // name plate
     sctx.fillStyle = 'rgba(8,6,6,0.88)'; sctx.fillRect(x, y + h - 28, w, 28);
@@ -1329,6 +1330,7 @@ function drawRosterTile(r, ch, isRandom, i, hoverCol) {
     sctx.fillStyle = g; sctx.fillRect(x, y, w, h);
     const n = ROSTER.filter(Boolean).length, k = ((Math.floor(menuTime * 6) % n) + n) % n;   // flicker through everyone
     sctx.globalAlpha = 0.22;
+    D3M.face = { x: x + w / 2, y: y + 50, r: 130 };
     drawPortrait(ROSTER.filter(Boolean)[k], x + w / 2, y + 60 + FACE_H * FACE_ZOOM, FACE_ZOOM, '#e8e8e8', menuTime);
     sctx.globalAlpha = 1;
     text('?', x + w / 2, y + h * 0.62, 50, '#ffd23f', 'center');

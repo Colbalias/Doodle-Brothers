@@ -228,7 +228,7 @@ function drawHUD() {
       `V P1 CHARACTER:${fighters[0].char}   N CPU CHARACTER:${fighters[1].char}`,
       `1 CLASH DEMO   2 PERFECT BLOCK DEMO   M SLOW-MO:${timeScale < 1 ? 'ON' : 'OFF'}   O SOUND:${soundOn ? 'ON' : 'OFF'}`,
       `${kn('ult')} TRANSFORM (BAR FULL), ${kn('ult')} AGAIN WHILE TRANSFORMED = ULTIMATE (XBOX: LB)   3 ULTIMATE DEMO   4 BEAM CANNON DEMO`,
-    ].concat(sandbox ? ['SANDBOX:  F FILL EVERY METER   0 EVERYONE TO 0%   INFINITE LIVES   ESC TO LEAVE'] : []);
+    ].concat(sandbox ? ['SANDBOX:  F FILL EVERY METER   0 EVERYONE TO 0%   8 NEXT STAGE   7 NEXT FIGHTER   INFINITE LIVES   ESC TO LEAVE'] : []);
     const top = sketch ? 92 : 26;               // sketch: start below the spiral binding, inside the margin
     lines.forEach((l, i) => text(l, sketch ? 92 : 16, top + i * (sketch ? 24 : 18), 9, '#b4b4bb'));
   } else {

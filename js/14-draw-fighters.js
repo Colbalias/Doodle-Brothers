@@ -2132,6 +2132,7 @@ function updateSmear(p, dt) {
   if (swinging && tips && tr.prev && dt > 0) {
     let best = null, bv = 0;
     for (const k in tips) {                                 // the fastest-moving hand/foot (relative to his body)
+      if (!tr.prev[k]) continue;                            // (a limb that wasn't there a moment ago: a weapon or a body change)
       const v = Math.hypot(tips[k].x - tr.prev[k].x - p.vx * dt, tips[k].y - tr.prev[k].y - p.vy * dt) / dt;
       if (v > bv) { bv = v; best = k; }
     }
