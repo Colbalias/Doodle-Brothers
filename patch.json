@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.144",
+    "version":  "0.7.145",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -252,15 +252,15 @@
                                                     "size":  76702
                                                 },
                   "js/59-home-3d.js":  {
-                                           "hash":  "b5918390b75cc95001bd557a990a99d551ee6e54fd42af6f5116eb930540df6d",
-                                           "size":  11248
+                                           "hash":  "2628ae0882955a9e8095d59d36b6d4afca8895df5dac0cc9da40496e7d662ca0",
+                                           "size":  13853
                                        },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "d6b1cc7d3caefcd3d0c10d689b16c849e2bf65daacb6a33b385dcbc1f33bef4d",
+                                 "hash":  "60f85d330a9fe994b4e99c9cdd3095ce46246ab95fcf4f41bc522a91250f9dbe",
                                  "size":  75335
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
