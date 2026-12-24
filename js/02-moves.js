@@ -5509,10 +5509,11 @@ function drawLegionCrowd(U, stand) {
   }
   const u = U.user, d = U.dir, n = Math.min(U.crowd || 0, 40);
   const multi = !!u.arcadeBoss;                                  // (the BONUS BOSS: every clone from another universe - vk = which one)
-  const drawClone = (x, y, face, pz, alpha = 0.95, spin = 0, lite = false, vk) => {
+  const drawClone = (x, y, face, pz, alpha = 0.95, spin = 0, lite = false, vk, share) => {
     const fig = figureOf(u);
     if (multi && vk !== undefined) fig.look = colbVariantLook(colbVariantAt(u, vk));
     fig.x = x; fig.y = y; fig.face = face; fig.pose = { ...pz, raw: true, ...(spin ? { spin } : {}) };
+    if (share) { fig.share = share + face + (multi ? 'v' + vk : ''); fig.vx = fig.vy = fig.squash = 0; }   // (the 3D ones waiting their turn: everyone in the same pose is one picture)
     legionFig(fig, alpha, lite);
   };
   if (U.swarm) U.swarm.forEach((q, i) => {                      // THE SWARM: all round them, each at its own spot, waiting its turn
@@ -5520,7 +5521,7 @@ function drawLegionCrowd(U, stand) {
     const P = swarmXY(U, q), air = q.dy < -20, face = -Math.sign(q.ax || 1) * d;
     const bob = Math.sin(time * (air ? 4 : 6) + i * 1.3) * (air ? 5 : 2);
     drawClone(P.x, P.y + bob, face, air ? (i % 2 ? LP.tuck : pose({ lean: 0.35, bob: 0, legA: [1.1, 1.8], legB: [0.5, 1.4], armA: [1.2, -1.2], armB: [-0.6, -0.8] }))
-                                       : i % 3 ? LP.guard : pose({ lean: 0.2, bob: -8, legA: [0.7, 0.6], legB: [-0.6, 0.2], armA: [0.6, -1.8], armB: [0.4, -1.9] }), 0.9, 0, true, q.n * 4 + (q.i || 0));
+                                       : i % 3 ? LP.guard : pose({ lean: 0.2, bob: -8, legA: [0.7, 0.6], legB: [-0.6, 0.2], armA: [0.6, -1.8], armB: [0.4, -1.9] }), 0.9, 0, true, q.n * 4 + (q.i || 0), 'swarm' + (air ? i % 2 : 2 + (i % 3 ? 1 : 0)));
   });
   if (U.ex) for (const E of U.ex) {                              // the ones fighting
     if (E.countered) continue;
@@ -5892,13 +5893,14 @@ function stepHellGrab(f, a) {
 }
 // ---------------- HELLFIRE CHARGE SHOT (side K) - Samus's Charge Shot ----------------
 // Press side K: he starts gathering a ball of hellfire between his palms (CHARGE_SHOT.full seconds to max).
+//   - IN THE AIR: he floats down slowly while he charges (CHARGE_SHOT.airTime a jump) and can drift; landing carries on charging
 //   - press K again while charging = FIRE it at whatever charge it has
 //   - shield / dodge / Z-vanish / jump / move (or grab) = stop charging but KEEP the charge for later
 //   - get HIT while charging = the charge is LOST
 //   - reach full charge = he stops by himself and HOLDS it (the orb glows in his hand) until the next
 //     side K, which fires it instantly
 // The more charge, the bigger, faster and harder-hitting the shot.
-const CHARGE_SHOT = { full: 1.25,
+const CHARGE_SHOT = { full: 1.25, airTime: 1.4, airFall: 110, airDrift: 0.5,
   min: { dmg: 4,  base: 200, growth: 2,   r: 9,  speed: 1000 },
   max: { dmg: 24, base: 540, growth: 7.6, r: 27, speed: 1350 } };
 function fireChargeShot(f, a) {
@@ -5926,7 +5928,10 @@ function stepChargeShot(f, a, dt, inp) {
   }
   // CHARGING
   if (f.ground) f.vx = approach(f.vx, 0, FRICTION * dt);
-  else f.vx = approach(f.vx, 0, AIR_DRAG * dt);
+  else {                                                     // floating: slow fall, and the stick drifts him instead of cancelling
+    f.shotAir = (f.shotAir || 0) + dt; if (f.shotAir < CHARGE_SHOT.airTime) f.vy = Math.min(f.vy, CHARGE_SHOT.airFall);
+    f.vx = approach(f.vx, inp.dir * f.stats.airSpeed * CHARGE_SHOT.airDrift, AIR_DRAG * (inp.dir ? 3 : 1) * dt); a.dirReleased = false;
+  }
   const was = f.cshot || 0;
   f.cshot = Math.min(1, was + dt / CHARGE_SHOT.full);
   const w = Math.sin(f.anim * 60) * 0.04 * f.cshot;
@@ -6145,7 +6150,7 @@ function summonShadowClone(f) {
     made++;
   }
   if (!made) { burst(f.x, f.y - 50, ['#3a0000', '#6e6e78'], 8, 0, Math.PI, 200, { grav: 0 }); return; }
-  f.cloneCD = CLONE.cd;
+  f.cloneCD = CLONE.cd; f.sealT = 0.6;                    // (sealT: how long he's drawn holding the seal - looks only)
   painTexts.push({ x: f.x, y: f.y - 130, t: 0.5, max: 0.5, text: made > 1 ? 'CLONES!' : 'CLONE!', big: false });
   if (!playClonePoof()) sfx.whoosh(true);                 // shadow clone jutsu POOF (falls back to a whoosh)
 }

@@ -53,6 +53,18 @@ function withCarry(p, ps) {
   return p.look.carry ? { ...ps, sc: p.look.carry } : ps;
 }
 
+// THE BIG MEN'S RUN: no arms-back ninja sprint - a freight train. Upright, chest out, fists pumping at his ribs, knees driving up and each foot
+// coming down flat and hard: he sinks on every landing and heaves himself up off it. Long, slow strides (the feet still cover the same ground).
+const heavyRunner = L => !!(L.heavyGait || L.hunter || (L.skeleton && L.pirateHat));
+function heavyRun(p) {
+  const L = p.look, col = !!L.heavyGait, q = p.runPhase * (col ? 0.45 : L.hunter ? 0.46 : 0.5), s = Math.sin(q), c = Math.cos(q), land = Math.pow(Math.abs(s), 1.5);   // (land: 1 = legs at full stretch, a foot hitting the floor)
+  const leg = (s, c) => { const up = Math.max(0, c); return [0.24 + s * 1.12 + up * 0.55, 0.12 + up * 1.75 + Math.max(0, -s) * 0.4]; };
+  const arm = (s, big) => [0.02 - s * big, -1.45 - 0.35 * Math.max(0, -s) + 0.3 * Math.max(0, s)];
+  const big = col ? 0.75 : 1.15, ps = { lean: (col ? 0.3 : L.hunter ? 0.28 : 0.32) + 0.07 * land, spin: 0, bob: 3 - 11 * land, legA: leg(s, c), legB: leg(-s, -c), armA: arm(s, big), armB: arm(-s, big) };
+  if (L.skeleton) { ps.armC = arm(-s, 0.8); ps.armD = arm(s, 0.8); }                          // (four arms: the lower pair pumps the other way)
+  if (col) { ps.armA[0] += 0.35; ps.armB[0] += 0.3; }                                         // (his hands are full: carried up in front of him)
+  return ps;
+}
 function movementPose(p) {
   const flipSpin = p.flip > 0 ? p.face * p.flip * Math.PI * 2 : 0;
   const speed = Math.abs(p.vx);
@@ -64,13 +76,7 @@ function movementPose(p) {
     }
     else if (p.squat > 0) ps = pose({ bob: -8, legA: [0.6, 1.2], legB: [0.3, 0.9], lean: 0.2 });
     else if (p.slide > 0) ps = pose({ lean: -0.1, bob: -6, legA: [0.9, 0.9], legB: [-0.7, 0.2], armA: [1.4, -0.4], armB: [-1.2, 0.4] });
-    else if (speed > 40 && p.running && p.look && p.look.heavyGait) {   // COLTEN running: a heavy, pounding charge - leaning in, arms pumping short
-      const s = Math.sin(p.runPhase), c = Math.cos(p.runPhase);
-      ps = { lean: 0.42, spin: 0, bob: -4 + Math.abs(s) * 5,
-        legA: [s * 0.95, 0.2 + Math.max(0, c) * 1.0], legB: [-s * 0.95, 0.2 + Math.max(0, -c) * 1.0],
-        armA: [0.7 - s * 0.45, -1.4], armB: [0.5 + s * 0.45, -1.5] };
-      return ps;
-    }
+    else if (speed > 40 && p.running && p.look && heavyRunner(p.look)) return heavyRun(p);   // (the big men: HUNTER, CAPTAIN HEEL, COLTEN)
     else if (speed > 40 && p.running) {
       // NARUTO RUN: body pitched way forward, head down, arms swept straight back, legs churning
       const s = Math.sin(p.runPhase), c = Math.cos(p.runPhase);
@@ -111,6 +117,9 @@ function movementPose(p) {
 // The pose a fighter is AIMING for right now (the drawn pose eases toward this - see tickPose).
 function getPose(p) { const ps = withCarry(p, basePose(p)); return p.look && p.look.jrFit ? jrArms(p, ps) : ps; }   // (LANCE JR: his second arm - see jrArms)
 
+// LANCE's arm thrust up / down for an aimed Kamehameha
+const kameAimPose = aim => aim < 0 ? pose({ armA: [3.0, 0.02], lean: -0.15, bob: -8, legA: [0.75, 0.6], legB: [-0.75, 0.2] })
+                                   : pose({ armA: [0.15, 0.02], lean: 0.3, bob: -4, legA: [0.8, 1.2], legB: [-0.2, 0.8] });
 function basePose(p) {
   const a = p.action;
   if (a && a.odmPose) return { ...a.odmPose };                // Sevon on his ODM gear (reeling in / Levi spin)
@@ -121,6 +130,7 @@ function basePose(p) {
   if (a && a.type === 'beamClash') { const q = { ...a.pose }; q.lean += Math.sin(p.anim * 70) * 0.04; return q; }   // pushing his beam, shaking
   if (a && a.type === 'attack') {
     const m = a.move;
+    if (m.beam && m.overcharge && a.phase === 'active' && a.t < KAME_PUSH) return lerpPose(m.wind, a.aim ? kameAimPose(a.aim) : m.strike, easeOut(clamp(a.t / (KAME_PUSH * 0.8), 0, 1)));   // LANCE's KAMEHAMEHA: his arm drives the ball out from his hip (see drawBeam in 47)
     if (a.poseOverride) return { ...a.poseOverride };       // moves that animate themselves (Alolan Whip, Cross Chop)
     if (a.phase === 'startup' || a.phase === 'charge') {
       const w = m.windUp && a.phase === 'startup'                // (Colten: the wind-up RISES into place - you see it coming)
@@ -188,7 +198,12 @@ function basePose(p) {
   if (a && a.type === 'hitstun' && a.downed) return { ...pose({ lean: -0.3, legA: [0.5, 0.3], legB: [-0.4, 0.4], armA: [-2.3, 0.3], armB: [2.2, -0.3], spin: a.downed * Math.PI / 2 }), raw: true };   // knocked flat
   if (a && a.type === 'ledge' && a.pose) return { ...a.pose };     // hanging from / climbing up the ledge
   if (a && a.type === 'ultBeam') {                     // hand cupped at the hip while charging, thrust out when firing
-    const m = p.moveset.neutralRanged;
+    const m = p.moveset.neutralRanged, U = CHARACTERS[p.char].ult;
+    if (U && !U.fkBeam && m.overcharge) {              // LANCE: the last of the wind-up is the PUSH - the ball driven forward from his hip, so it's out in front of him as the beam goes
+      const w = U.windTime * (ultBallMode() ? UB_ULT.kameWind : 1), out = a.aim ? kameAimPose(a.aim) : m.strike;
+      if (a.phase !== 'charge') return { ...out };
+      const q = lerpPose(m.wind, out, easeOut(clamp((a.t - w * 0.68) / (w * 0.3), 0, 1))); q.lean += Math.sin(p.anim * 70) * 0.05; return q;
+    }
     const ps = { ...(a.phase === 'charge' ? m.wind : m.strike) };
     if (a.phase === 'charge') ps.lean += Math.sin(p.anim * 70) * 0.05;   // shaking with power
     return ps;
@@ -1305,7 +1320,7 @@ function drawFigure(fig, opts = {}) {
     ctx.fillStyle = 'rgba(210,235,255,0.35)'; ctx.fillRect(head.x + f * 2 - (f > 0 ? 0 : 10), head.y - 4, 10, 5.5);
     ctx.beginPath(); ctx.moveTo(head.x + f * 2, head.y - 2.5); ctx.lineTo(head.x - f * 10, head.y - 3.5); ctx.stroke();   // arm back to the ear
   }
-  if (opts.eye) {                                         // glowing eye when powered up
+  if (opts.eye && !look.hunter && !look.slayer) {                                         // glowing eye when powered up
     ctx.fillStyle = opts.eye;
     ctx.fillRect(head.x + (f > 0 ? 2 : -9), head.y - 3, 7, 4);
   }
@@ -1418,15 +1433,13 @@ function drawHunterGear(hip, shoulder, head, pz, f, opts, fig) {
   ctx.beginPath(); ctx.ellipse(px, py, 7, 5.4, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = sketch ? '#222' : '#d8261e'; ctx.beginPath(); ctx.ellipse(px, py, 3.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
   if (!sketch) { ctx.fillStyle = '#ffc0b8'; ctx.beginPath(); ctx.arc(px - 1, py - 1, 1, 0, Math.PI * 2); ctx.fill(); }
-  // TRANSFORMED: glowing orange veins up his chest, and burning eyes
+  // TRANSFORMED: glowing orange veins up his chest (no eyes)
   const lv = fig && (fig.transformed || fig.hForm) ? 2 : 0;
   if (lv > 0 && !sketch) {
     ctx.strokeStyle = fig.hForm ? HUNTER_FORMS[fig.hForm].aura : HUNTER_SIZE.color; ctx.globalAlpha = 0.35 + 0.2 * lv + 0.15 * Math.sin(time * 12); ctx.lineWidth = 1.4;
     for (const s2 of [-1, 1]) { const c0 = { x: hip.x + ux * 10 + nx * s2 * 4, y: hip.y + uy * 10 + ny * s2 * 4 }, c1 = { x: shoulder.x - ux * 4 + nx * s2 * 6, y: shoulder.y - uy * 4 + ny * s2 * 6 };
       ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo((c0.x + c1.x) / 2 + nx * s2 * 3, (c0.y + c1.y) / 2 + ny * s2 * 3); ctx.lineTo(c1.x, c1.y); ctx.stroke(); }
     ctx.globalAlpha = 1;
-    // eyes burning
-    ctx.fillStyle = fig.hForm >= 2 ? '#ffffff' : '#ffb36b'; ctx.beginPath(); ctx.arc(head.x + f * 5, head.y - 2, fig.hForm >= 2 ? 2.4 : 1.8, 0, Math.PI * 2); ctx.fill();   // (Legendary: blank white eyes)
   }
   ctx.restore();
 }
@@ -1667,7 +1680,7 @@ function drawPowerFist(shoulder, arm, f, opts, A, grip, hot, far) {   // (far = 
     const o = (opts.outline || 0) * 0.5; poly([[-15 - o, -9 - o], [-4, -14 - o], [18 + o, -14 - o], [21 + o, 0], [18 + o, 14 + o], [-4, 14 + o], [-15 - o, 9 + o]], opts.tint); ctx.restore(); return;
   }
   const C = sketch ? { green: '#ffffff', light: '#ffffff', dark: '#dddddd', black: '#333333', gold: '#ffffff' } : A || { green: '#2e9a3e', light: '#55c763', dark: '#1d6b28', black: '#151515', gold: '#c98f4a' };
-  if (!sketch) {                                                    // THE POWER FIELD
+  if (!sketch && !(A && A.plain)) {                                 // THE POWER FIELD (A.plain = switched off: an intro)
     const q = 0.5 + 0.5 * Math.sin(time * 14), c = P(8, 0), R0 = hot ? hot / (CHARACTERS.COLTEN.look.scale || 1) : 30, g = ctx.createRadialGradient(c.x, c.y, 6, c.x, c.y, R0);
     g.addColorStop(0, `rgba(127,216,255,${0.45 + 0.2 * q})`); g.addColorStop(1, 'rgba(42,124,255,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, R0, 0, Math.PI * 2); ctx.fill();
@@ -1696,7 +1709,7 @@ function drawPowerFist(shoulder, arm, f, opts, A, grip, hot, far) {   // (far = 
     poly([[14, -14.5], [18, -13], [19, -9.5], [15.5, -9.5]], sketch ? '#ffffff' : '#aeb6bd');          // (its steel knuckle)
     const c = P(1, -3); ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(c.x, c.y, 2.6, 0, Math.PI * 2); ctx.fill(); edge(0.9);
   }
-  if (!sketch) {                                                    // LIGHTNING crawling over it
+  if (!sketch && !(A && A.plain)) {                                 // LIGHTNING crawling over it
     const seed = Math.floor(time * 16), R = k => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
     ctx.strokeStyle = '#e8fbff'; ctx.lineWidth = 1.2;
     for (let l = 0; l < 2; l++) { ctx.beginPath(); for (let k = 0; k <= 4; k++) { const p = P(-6 + k * 7, (R(k + l * 9) - 0.5) * 34); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke(); }
@@ -2276,7 +2289,7 @@ function drawFighter(p) {
   if (p.minion && !p.mirror && CLONE_ART === 'copy') {                      // CLONES AS EXACT COPIES of him: drawn just like Colbalias himself, in his outfit
     const windup = a && a.type === 'attack' && a.phase === 'startup';
     const fadeIn = p.strikeClone ? 1 : clamp((CLONE.life - p.life) / 0.15, 0, 1), fadeOut = clamp(p.life / 0.6, 0, 1), al = alpha * Math.min(fadeIn, fadeOut);
-    const fig = figureOf(p); if (cloneCrowd()) fig.look = cloneLiteLook(fig.look);   // (a crowd of them: drawn lite)
+    const fig = figureOf(p); if (cloneCrowd()) { fig.look = cloneLiteLook(fig.look); fig.crowd = p; }   // (a crowd of them: drawn lite)
     if (!sketch && !pixelMode) drawFigure(fig, { alpha: al * 0.95, tint: FIG_OUTLINE_COLOR, outline: FIG_OUTLINE });
     drawFigure(fig, { alpha: al, tint, bladeOf: p });
     if (windup && !sketch) {                                 // (the tell stays: a little glint over its head as it winds up)
@@ -2791,6 +2804,7 @@ function drawFkBeam(s) {                                           // PROMINENCE
   for (const [r, col, al] of [[0.75, '#ff7a1a', 0.5], [0.5, '#ffd23f', 0.7], [0.28, '#ffffff', 0.9]]) { ctx.globalAlpha = al; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0, s.y, W * r * (0.9 + 0.15 * Math.sin(T * 40)), 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
+const KAME_PUSH = 0.09;   // (how long the push takes: the ball's still in his hand, then the beam shoots out of it)
 function drawBeam(s) {
   if (stageDef.chamber && !s.vdir && !s.lapped && (s.x + s.dir * s.len < CHAMBER.l || s.x + s.dir * s.len > CHAMBER.r)) {   // TIME CHAMBER: out one side, in the other
     ctx.save(); ctx.beginPath(); ctx.rect(CHAMBER.l, -4000, CHAMBER.r - CHAMBER.l, 9000); ctx.clip();

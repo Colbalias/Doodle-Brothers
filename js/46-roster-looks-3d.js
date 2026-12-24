@@ -11,14 +11,19 @@ R3.who = L => L.hellcat ? 'hailie' : L.madara ? 'colbalias' : L.astartes ? 'colt
 R3.tick = (f, s, dt) => {
   const pz = f.disp, I = f.look.idle || NEUTRAL_POSE, q = Math.abs(pz.legA[0] - I.legA[0]) + Math.abs(pz.legB[0] - I.legB[0]) + 0.6 * Math.abs(pz.armA[0] - I.armA[0]) + 0.4 * Math.abs(pz.armA[1] - I.armA[1]) + Math.abs(pz.bob - I.bob) / 14 + Math.abs(d3Wrap(pz.spin || 0)) * 3;
   const st = f.ground && !f.crouching && !pz.grip && !(f.action && f.action.type === 'attack') ? clamp(1.35 - q * 1.1, 0, 1) : 0; s.sty = s.sty === undefined ? st : s.sty + (st - s.sty) * (1 - Math.exp(-dt * (st > s.sty ? 14 : 26)));
+  if (f.look && f.look.madara) { const a = f.action, on = f.sealT > 0 && !a || a && a.type === 'attack' && a.phase === 'startup' && a.move.wind === handSign ? 1 : 0; s.seal = (s.seal || 0) + (on - (s.seal || 0)) * (1 - Math.exp(-dt * (on ? 34 : 13))); if (s.seal < 0.01) s.seal = 0; }
   const e = 1 - Math.exp(-dt * 9), wx = clamp(-(f.vx || 0) * 0.03, -26, 26), wy = clamp(-(f.vy || 0) * 0.02, -16, 20); s.wx = (s.wx || 0) + (wx - (s.wx || 0)) * e; s.wy = (s.wy || 0) + (wy - (s.wy || 0)) * e;   // (hair and cloth lag behind)
 };
 // THEIR STANCES IN 3D: hips (how high), feet (front, back), lean, arms - each one breathes
 const legIK = (x, hip) => { const y = hip - 3.2, l = clamp(Math.hypot(x, y), 6, LEG_UP + LEG_LOW - 0.1), a = Math.atan2(x, y), A = Math.acos(clamp((LEG_UP * LEG_UP + l * l - LEG_LOW * LEG_LOW) / (2 * LEG_UP * l), -1, 1)), B = Math.acos(clamp((LEG_LOW * LEG_LOW + l * l - LEG_UP * LEG_UP) / (2 * LEG_LOW * l), -1, 1)); return [a + A, A + B]; };
 const STANCE = {
   stick:     { hip: 46.5, a: 7, b: -7, lean: 0.03, A: [0.42, -0.75], B: [-0.12, -0.55], v: 2.1 },
-  hailie:    { hip: 40, a: 17, b: -23, lean: 0.2, A: [1.02, -1.75], B: [0.35, -1.95], v: 2.7 },
-  colbalias: { hip: 44.5, a: 13, b: -14, lean: 0.03, A: [1.02, -2.05], B: [-0.12, -0.4], v: 1.7 },
+  hailie:    { hip: 40, a: 17, b: -23, lean: 0.16, A: [0.66, -1.32], B: [0.42, -1.8], v: 2.7 },
+  colbalias: { hip: 33.5, a: 30, b: -25, lean: -0.07, A: [1.42, -0.16], B: [0.2, -1.5], v: 1.3 },          // sunk on his back leg, the front one stretched out long, an open palm held out at them (see `open` below)
+  colbseal:  { hip: 40.5, a: 17, b: -20, lean: 0.1, A: [0.6, -1.3], B: [0.6, -1.3], v: 1.3 },              // ...calling a clone: feet planted wide, the cross seal at his chest
+  coltenps:  { hip: 47, a: 9, b: -11, lean: -0.04, A: [0.9, -0.3], B: [-0.16, -0.3], v: 1.4 },          // COLTEN with the giant sword: stood up straight, an arm over it (see PLANTED)
+  coltengun: { hip: 44.5, a: 10, b: -16, lean: -0.1, A: [-0.2, -0.3], B: [1.6, -0.05], v: 1.5 },       // ...with a gun: levelled at them at arm's length, the blade hanging low behind
+  coltenfist:{ hip: 42.5, a: 14, b: -15, lean: 0.04, A: [1.25, -0.72], B: [0.95, -0.5], v: 2.6 },         // ...with the power fists: a boxer's guard, elbows in, the lead hand a little further out
   hunter:    { hip: 45.5, a: 13, b: -13, lean: 0.02, A: [0.24, -0.62], B: [-0.14, -0.62], v: 1.6 },
   aiden:     { hip: 41, a: 18, b: -21, lean: 0.16, A: [1.15, -1.55], B: [0.95, -1.75], v: 1.9 },
   flameking: { hip: 43.5, a: 14, b: -18, lean: 0.06, A: [0.85, -1.2], B: [0.35, -1.75], v: 2 },
@@ -30,9 +35,11 @@ function stance(pz, who, k) {
 }
 
 // ---------------- BUILDING ONE ----------------
+const coltIdle = (fig, L) => fig.rifle || fig.noScythe || L.katana || L.scythe3d || L.kunaiHand ? null : L.powerFist ? 'coltenfist' : L.powerSword ? 'coltenps' : L.bolter && !fig.transformed ? 'coltengun' : null;
 R3.build = (fig, opts, extra, who) => {
-  const look = fig.look, d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }, p0 = fig.pose, pz = d.sty > 0.01 && !(who === 'oldman' && look.roshiMax) ? stance(p0, who, d.sty) : p0;
-  const ct = Math.cos(d.th), st = Math.sin(d.th), spin = pz.spin || 0, cs = Math.cos(spin), sn = Math.sin(spin), hip0 = -(LEG_UP + LEG_LOW - 1) - pz.bob * LEG_SCALE, flatOn = Math.abs(d3Wrap(spin)) < 0.15;
+  const colt = who === 'colten' ? coltIdle(fig, fig.look) : null;
+  const look = fig.look, d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }, p0 = fig.pose, seal = who !== 'colbalias' || p0.grip ? 0 : p0.armA === handSign.armA ? 1 : d.seal || 0, pz0 = d.sty > 0.01 && !(who === 'oldman' && look.roshiMax) ? stance(p0, colt || who, d.sty) : p0, pz = seal && d.sty > 0.01 ? stance(pz0, 'colbseal', seal * d.sty) : pz0, open = who === 'colbalias' ? smo(0, 1, (d.sty || 0) * (1 - seal)) : 0;
+  const thS = d.th + (seal ? d3Wrap(Math.PI / 2 - d.th) * 0.62 * seal : 0), ct = Math.cos(thS), st = Math.sin(thS), spin = pz.spin || 0, cs = Math.cos(spin), sn = Math.sin(spin), hip0 = -(LEG_UP + LEG_LOW - 1) - pz.bob * LEG_SCALE, flatOn = Math.abs(d3Wrap(spin)) < 0.15;
   const PL = d.gr && flatOn ? d3Plant([pz.legA, pz.legB], hip0, d.still) : { drop: 0, legs: [pz.legA, pz.legB] }, hipY = hip0 + PL.drop;
   const rot = p => { const x = p[0] * ct - p[2] * st, z = p[0] * st + p[2] * ct; return [x * cs - p[1] * sn, x * sn + p[1] * cs, z]; };
   let n = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; R3.nv = R3.ni = 0;
@@ -52,15 +59,21 @@ R3.build = (fig, opts, extra, who) => {
   const hang = (S, o, X, Y, th) => { const x = rot(X), y = rot(Y), w = nrm(crs(x, y)), O = rot([o[0], o[1] - hipY, o[2]]); spr.push({ S, O, X: x, Y: y, W: w, th }); for (let k = 0; k < 4; k++) seen([0, 1, 2].map(j => O[j] + x[j] * S.rc[k & 1 ? 2 : 0] + y[j] * S.rc[k & 2 ? 3 : 1]), 2); };
   // ---- his bones ----
   const main = fig.color, skin = look.headColor || main, hip = [0, hipY, 0], sl = Math.sin(pz.lean), cl = Math.cos(pz.lean), up = [sl, -cl, 0], dn = [-sl, cl, 0], fw = [cl, sl, 0], chest = add(hip, up, TORSO), head = [chest[0] + sl * NECK, chest[1] - NECK, 0];
-  const big = !!look.muscle, wide = who === 'hunter' ? 16.5 : big ? 15.5 : who === 'colten' ? 12 : 9.2, sp = big ? 6 : 4.6;
-  const legOf = (z, L) => { const root = add(hip, Z, z), k = z > 0 ? 0.07 : -0.07, a2 = L[0] - L[1], knee = add(root, [Math.sin(L[0]) * LEG_UP, Math.cos(L[0]) * LEG_UP, k * LEG_UP]), end = add(knee, [Math.sin(a2) * LEG_LOW, Math.cos(a2) * LEG_LOW, k * LEG_LOW]);
+  const beef = who === 'colten' ? look.beef ?? 1 : 0;                                              // (COLTEN's built like a real Space Marine: broad shoulders, arms clear of his legs. 0 = the slimmer old build)
+  const big = !!look.muscle, wide = who === 'hunter' ? 16.5 : big ? 15.5 : who === 'colten' ? 12 + 6 * beef : 9.2, sp = big ? 6 : 4.6;
+  const legOf = (z, L) => { const root = add(hip, Z, z), k = (z > 0 ? 1 : -1) * (pz.splay || 0.07) /* (splay: an intro pose with the knees apart) */, a2 = L[0] - L[1]; let knee = add(root, [Math.sin(L[0]) * LEG_UP, Math.cos(L[0]) * LEG_UP, k * LEG_UP]); const end = add(knee, [Math.sin(a2) * LEG_LOW, Math.cos(a2) * LEG_LOW, k * LEG_LOW]);
     const flat = Math.abs(d3Wrap(spin)) < 0.3 && end[1] > -10; let toe = flat ? [1, clamp(-Math.sin(a2), -0.35, 0.35) * 0.6, 0] : [Math.cos(a2), -Math.sin(a2), 0]; toe = nrm(toe); toe[2] = z > 0 ? 0.16 : -0.16;
+    if (open && z < 0) {                                                                          // (his back knee swings OUT to the side instead of forward: the hips open)
+      const v = nrm(sub(end, root)), m = add(root, v, dot(sub(knee, root), v)), q = sub(knee, m), h = Math.hypot(...q), fq = nrm(q), out = nrm(crs(fq, v)), sg = out[2] > 0 ? -1 : 1, w = open * 2.05; knee = add(add(m, fq, h * Math.cos(w)), out, sg * h * Math.sin(w)); toe = nrm(mix(toe, [-0.42, 0, -0.9], open)); const sh = nrm(sub(end, knee)), kn = knee;
+      return { z, sd: -1, root, knee, end, P: t => mix(kn, end, t), T: t => mix(root, kn, t), sh, td: nrm(sub(knee, root)), toe, sole: [-toe[1], toe[0], 0], a2 };
+    }
     return { z, sd: z > 0 ? 1 : -1, root, knee, end, P: t => mix(knee, end, t), T: t => mix(root, knee, t), sh: [Math.sin(a2), Math.cos(a2), 0], td: [Math.sin(L[0]), Math.cos(L[0]), 0], toe, sole: [-toe[1], toe[0], 0], a2 }; };
   const legB = legOf(-sp, PL.legs[1]), legA = legOf(sp, PL.legs[0]); tip('fA', legA.end); tip('fB', legB.end);
   const sc = pz.sc && look.scythe3d && !fig.noScythe ? { ...pz.sc, yaw: d.scYaw !== null && d.scYaw !== undefined ? d.scYaw : pz.sc.yaw } : null;
   let tw = pz.grip || sc ? 0 : clamp((Math.sin(pz.armA[0]) - Math.sin(pz.armB[0])) * 0.28, -0.5, 0.5);
   const sh = sd => add(add(chest, Z, sd * wide * Math.cos(tw)), fw, sd * wide * Math.sin(tw)), shA = sh(1), shB = sh(-1), AL = big ? 19 : 16, AL2 = big ? 17 : 15;
-  const armTo = (root, [t, b], sd, l1 = AL, l2 = AL2) => { const a2 = t - b, tuck = 1.6 + 6.5 * smo(1, 2, Math.abs(b)) * (big ? 1.5 : 1), el = add(root, [Math.sin(t) * l1, Math.cos(t) * l1, sd * 3.2]); return { sd, root, el, hand: add(el, [Math.sin(a2) * l2, Math.cos(a2) * l2, -sd * tuck]) }; };
+  const armTo = (root, [t, b], sd, l1 = AL, l2 = AL2) => { if (pz.wide) { const c = Math.cos(pz.wide), n = Math.sin(pz.wide) * sd, at = (p, a, l) => add(p, [Math.sin(a) * l * c, Math.cos(a) * l, Math.abs(Math.sin(a)) * l * n]), e = at(root, t, l1); return { sd, root, el: e, hand: at(e, t - b, l2) }; }   // (wide: an intro pose with the arms swung out to the sides, this far round)
+    const a2 = t - b, tuck = 1.6 - 1.8 * beef + 6.5 * smo(1, 2, Math.abs(b)) * (big ? 1.5 : 1), el = add(root, [Math.sin(t) * l1, Math.cos(t) * l1, sd * (3.2 + 2.6 * beef)]); return { sd, root, el, hand: add(el, [Math.sin(a2) * l2, Math.cos(a2) * l2, -sd * tuck]) }; };
   const reach = (root, T, sd, l1 = AL, l2 = AL2) => {
     let v = sub(T, root), D = Math.hypot(...v) || 0.01; const k = clamp(D / (l1 + l2 - 0.5), 1, 1.18); l1 *= k; l2 *= k; v = mul(v, 1 / D); D = clamp(D, 3, l1 + l2 - 0.05);
     let po = [-0.15, 1, 0.55 * sd]; po = nrm(add(po, v, -dot(po, v))); const ca = clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), sa = Math.sqrt(1 - ca * ca); return { sd, root, el: add(add(root, v, l1 * ca), po, l1 * sa), hand: add(root, v, D) };
@@ -69,6 +82,11 @@ R3.build = (fig, opts, extra, who) => {
   // ---- what he's holding, and where his hands have to be for it ----
   const swA = pz.sw, dirOf = a => [Math.sin(a), Math.cos(a), 0], acr = D => nrm([-D[1], D[0], 0]);
   let A = G ? reach(shA, add(G, Z, 5), 1) : armTo(shA, pz.armA, 1), B = G ? reach(shB, add(G, [-3, 7, -5]), -1) : armTo(shB, pz.armB, -1); const arms = [B, A], after = []; let trail = [];
+  if (open > 0.01 && !G) { const b = Math.sin(time * 1.3 - 0.8) * 0.5; arms[0] = B = { ...B, el: mix(B.el, add(shB, [-3.5, 12.5 + b * 0.4, -5.5]), open), hand: mix(B.hand, add(shB, [9.5, 1.5 + b, -2]), open) }; }   // (his stance: that fist cocked by his shoulder)
+  if (seal && !G) {                                                                               // THE CROSS SEAL: two fingers up, two across them, elbows out wide
+    const c = add(chest, dn, 8), Hh = (x, y, z) => add(add(add(c, fw, x), dn, y), Z, z);
+    arms[1] = A = { ...A, el: mix(A.el, add(shA, [5.5, 9, 9.5]), seal), hand: mix(A.hand, Hh(17, 2.2, 1.2), seal) }; arms[0] = B = { ...B, el: mix(B.el, add(shB, [4.5, 7, -9.5]), seal), hand: mix(B.hand, Hh(13.6, -4.4, -7.6), seal) };
+  }
   const armed = !fig.noScythe && !G, gun = (look.bolter || fig.rifle) && !G, snipe = gun && (fig.rifle ?? fig.transformed), sword = look.greatsword && armed && !(fig.sheathed && look.katana) && !fig.rifle && !(look.bolter && snipe);
   if (sc) {                                                                                       // (a borrowed SCYTHE)
     const cp = Math.cos(sc.pitch), D = [cp * Math.cos(sc.yaw), -Math.sin(sc.pitch), cp * Math.sin(sc.yaw)]; let q = sc.n || Z_AXIS; if (d.scYaw !== null && d.scYaw !== undefined) { const e = pz.sc.yaw - sc.yaw, c = Math.cos(e), s = Math.sin(e); q = [q[0] * c + q[2] * s, q[1], -q[0] * s + q[2] * c]; }
@@ -79,10 +97,14 @@ R3.build = (fig, opts, extra, who) => {
   const flatPose = { armA: [Math.PI / 2, 0], armB: [Math.PI / 2, 0], sw: Math.PI / 2 }, at0 = { x: -31, y: 0 };   // (the drawing's hand at the middle, the weapon lying along x)
   const wpn = (key, rc, fn, o) => sprite(key, rc, fn, o);
   if (sword) {
-    const a2 = pz.armA[0] - pz.armA[1], saw = look.chainsword && fig.colMelee !== 'axe' && !look.powerSword && !look.katana, ang = swA !== undefined ? swA : saw ? a2 + 1.3 : a2, two = !look.dualKatana && !pz.freeB && !look.bolter && !fig.rifle, D = nrm(add(dirOf(ang), Z, look.dualKatana ? 0.16 : 0.05)), N = acr(D);
+    const a2 = pz.armA[0] - pz.armA[1], saw = look.chainsword && fig.colMelee !== 'axe' && !look.powerSword && !look.katana, ang0 = swA !== undefined ? swA : saw ? a2 + 1.3 : a2, ang = colt === 'coltengun' && d.sty > 0.02 ? lerp(ang0, fig.colMelee === 'axe' ? 1.32 : 1, d.sty * d.sty * (3 - 2 * d.sty)) : ang0, two = !look.dualKatana && !pz.freeB && !look.bolter && !fig.rifle, D = nrm(add(dirOf(ang), Z, look.dualKatana ? 0.16 : 0.05)), N = acr(D);
     if (two) { const h = [A.hand[0], A.hand[1], 4]; arms[1] = A = reach(shA, h, 1); arms[0] = B = reach(shB, add(h, D, look.katana ? -13 : -9), -1); }
     const H = A.hand;
     if (look.katana) after.push(() => put3(KATANA3(), H, D, N, crs(D, N)));
+    else if (look.powerSword && colt && d.sty > 0.02) {                                 // PLANTED: stabbed into the floor beside him, his arm slung over the guard
+      const k = d.sty * d.sty * (3 - 2 * d.sty), st = fig.psStore || 0, a0 = Math.atan2(D[0], D[1]), a1 = lerp(a0, 0.05, k), D2 = nrm([Math.sin(a1), Math.cos(a1), D[2] * (1 - k)]), H2 = mix(H, [33, -66, 16], k), cut = D2[1] > 0.3 ? Math.min(PSWORD.len + 26, Math.max(20, Math.ceil((-H2[1] + 2) / D2[1]))) : PSWORD.len + 26, br = Math.sin(time * 1.4) * 0.5, hang2 = armTo(shB, pz.armB, -1);
+      const on = reach(shA, [H2[0] + 2, H2[1] - 1 + br * 0.5, H2[2] + 3], 1); arms[1] = A = { ...A, el: mix(A.el, on.el, k), hand: mix(A.hand, on.hand, k) }; arms[0] = B = { ...B, el: mix(B.el, hang2.el, k), hand: mix(B.hand, hang2.hand, k) };
+      after.push(() => hang(wpn('ps' + st + (cut < PSWORD.len ? 'cut' : ''), [-38, -34, cut, 34], () => drawPowerSword(at0, flatPose, 1, { psStore: st }), { fps: 14, soft: 1 }), H2, D2, acr(D2), 5)); }
     else if (look.powerSword) { const st = fig.psStore || 0, L = PSWORD.len; after.push(() => hang(wpn('ps' + st, [-38, -34, L + 26, 34], () => drawPowerSword(at0, flatPose, 1, { psStore: st }), { fps: 14, soft: 1 }), H, D, N, 5)); }
     else if (saw) { const busy = swA !== undefined; after.push(() => hang(wpn('saw' + busy, [-22, -14, 74, 14], () => drawChainsword(at0, busy ? flatPose : { armA: [Math.PI / 2, 1.3] }, 1, {}), { fps: 30 }), H, D, N, 6)); }
     else if (look.chainsword) { const s = pz.axeSlide || 0, t = pz.axeTwist || 0, k = t * 1.2, N2 = nrm(add(mul(N, Math.cos(k)), Z, Math.sin(k))); after.push(() => hang(wpn('axe', [-24, -32, 80, 32], () => drawPowerAxe(at0, flatPose, 1, {})), add(H, D, -s), D, N2, 5)); }
@@ -99,13 +121,17 @@ R3.build = (fig, opts, extra, who) => {
   }
   if (look.powerFist && !fig.noScythe && !fig.rifle) for (const [J, hot, far] of [[B, fig.fistHotB, true], [A, fig.fistHotA, false]]) { const D = nrm(sub(J.hand, J.el)), e = hot ? Math.ceil(hot) + 8 : 40; after.push(() => hang(wpn('fist' + far + (hot || 0) + look.astartes.green, [-e, -e, e + 16, e], () => drawPowerFist(at0, [Math.PI / 2, 0], 1, {}, look.astartes, null, hot, far), { fps: 16, soft: 1 }), J.hand, D, acr(D), 17)); }
   if ((look.hellcat || look.kunaiHand) && !G) {                                                    // the KUNAI, in a reverse grip: the blade out of the bottom of the fist, back along the forearm
-    const D = nrm([A.hand[0] - A.el[0], A.hand[1] - A.el[1], 0]), a = swA !== undefined ? dirOf(swA) : D; let p = [-a[1], a[0], 0]; if (-p[0] + p[1] < 0) p = mul(p, -1); const K = nrm([p[0] * 0.75 - a[0] * 0.65, p[1] * 0.75 - a[1] * 0.65, 0.5]); after.push(() => put3(KUNAI3(), add(add(A.hand, K, 4), Z, 2), K, acr(K), crs(K, acr(K))));
+    const D = nrm([A.hand[0] - A.el[0], A.hand[1] - A.el[1], 0]), a = swA !== undefined ? dirOf(swA) : D; let p = [-a[1], a[0], 0]; if (-p[0] + p[1] < 0) p = mul(p, -1); let K = nrm([p[0] * 0.75 - a[0] * 0.65, p[1] * 0.75 - a[1] * 0.65, 0.5]); if (swA === undefined && d.sty > 0.02) K = nrm(mix(K, nrm([0.5, 0.86, 0.12]), d.sty * d.sty * (3 - 2 * d.sty))); after.push(() => put3(KUNAI3(), add(add(A.hand, K, 4), Z, 2), K, acr(K), crs(K, acr(K))));
   }
   if (look.jrFit && fig.jrBlade && !G) { const D = dirOf(swA !== undefined ? swA : pz.armA[0] - pz.armA[1]), N = acr(D), H = A.hand; after.push(() => put3(JRBLADE3(), H, D, N, crs(D, N))); trail.push([add(H, D, 66), add(H, D, 26), 'jr']); }
   tip('hA', A.hand); tip('hB', B.hand); tip('head', head);
+  if (fig.hold) {                                                                                 // (intros: something HELD, part of his own body: it carries straight on from the forearm. parts: [mesh, x, y], palm: where the hand goes, k: its size (the meshes are already made that size), ang: tipped off that line, tip: the end to report)
+    const h = fig.hold, F = nrm(sub(A.hand, A.el)), dn0 = nrm(add([0, 1, 0], F, -F[1])), c = Math.cos(h.ang || 0), s = Math.sin(h.ang || 0), X = add(mul(F, c), dn0, s), Y = add(mul(dn0, c), F, -s), W = crs(X, Y), at = (x, y) => add(add(A.hand, X, (x - h.palm[0]) * h.k), Y, (y - h.palm[1]) * h.k);
+    after.push(() => { for (const [M, x, y] of h.parts) put3(M, at(x, y), X, Y, W); }); const e = local(at(...h.tip)); tips.end = { x: fig.x + e.x * S0, y: fig.y + e.y * S0 };
+  }
 
   const ctxG = { fig, look, opts, d, pz, main, skin, hip, chest, head, up, dn, fw, sl, cl, hipY, cap, put3, tip, legA, legB, A, B, shA, shB, G, arms, armTo, reach, tw, wide, spin,
-    onT: (M, o = hip, blow) => put3(M, o, fw, dn, Z, blow), onB: (M, o, y, blow) => { const X = nrm([y[1], -y[0], 0]); put3(M, o, X, nrm(y), crs(X, nrm(y)), blow); }, wx: d.wx || 0, wy: d.wy || 0, sty: d.sty || 0, c2: d3Col('#ff7a1a'), c3: d3Col('#e0301e'), under: null };
+    onT: (M, o = hip, blow) => put3(M, o, fw, dn, Z, blow), onB: (M, o, y, blow) => { const X = nrm([y[1], -y[0], 0]); put3(M, o, X, nrm(y), crs(X, nrm(y)), blow); }, wx: d.wx || 0, wy: d.wy || 0, sty: d.sty || 0, seal, open, c2: d3Col('#ff7a1a'), c3: d3Col('#e0301e'), under: null };
   // (cloth and loose hair, worked out fresh: in body space, but measured from his hip)
   const K = R3, off = p => [p[0], p[1] - hipY, p[2]]; ctxG.cloth = (C, R, at, col, o) => { const e = o && o.pad || 0; grid(K, C, R, (i, r) => { const p = off(at(i, r)); if (r === R || r === 0 || i === 0) seen(rot(p), e); return p; }, col, o && o.ctr ? { ...o, ctr: off(o.ctr) } : o); };
   ctxG.lock = (P, w, col, o) => { P = P.map(off); for (const p of P) seen(rot(p), 3); tube(K, P, w, col, o); }; // long loose hair as ONE smooth sheet round the back of his head, its ends in soft points
@@ -113,7 +139,7 @@ R3.build = (fig, opts, extra, who) => {
     return [head[0] - 0.6 - c * lerp(rr, rr * 0.82 + 2.5, u) + w * 1.1 * q + sw, head[1] + lerp(-5, L, u) - ctxG.wy * 0.9 * q - Math.abs(w) * 0.4 * q, head[2] + s * rr * lerp(1, o.w || 0.95, u) - d.w * 0.4 * q]; }, col, { ol: 1.1, uv: (i, r) => [i / 6, r / R2 * 0.95 + 0.05, 2] }); };
   ctxG.plate = (pts, O, A2, B2, t, col, o) => { plate(K, pts, off(O), A2, B2, t, col, o); seen(rot(off(O)), 16); };
   WHO[who](ctxG); for (const f of after) f();
-  const nE = n, eye = opts.eye; if (eye) for (const z of [-4.4, 4.4]) cap(add(head, [11, -1.5, z - 1.6]), add(head, [11, -1.5, z + 1.6]), 1.9, 1.9, eye, null, 1, 0);
+  const nE = n, eye = who === 'hunter' || who === 'sevon' ? null : opts.eye; /* (those two never have eyes) */ if (eye) for (const z of [-4.4, 4.4]) cap(add(head, [11, -1.5, z - 1.6]), add(head, [11, -1.5, z + 1.6]), 1.9, 1.9, eye, null, 1, 0);
   return { n: opts.tint ? nE : n, nE, nAll: n, x0, x1, y0, y1, tips, lh: null, jobs, spr, ni: R3.ni, R: [...rot([1, 0, 0]), ...rot([0, 1, 0]), ...rot(Z)], hipY, c2: ctxG.c2, c3: ctxG.c3, under: ctxG.under, trail: trail.map(([a, b, k]) => [local(a), local(b), k]) };
 };
 // the arc of light his blade leaves (drawn flat, under him, from where the blade really is)
@@ -168,10 +194,27 @@ const tinted = (key, M, col) => { const k = key + col; let T = R3.made.get(k); i
 // a set of spikes: each one [root, tip, width, colour] - out of the scalp first, then bending over to where it's going
 const spikes = (K, L, o = {}) => { for (const [r, t, w, col, mid] of L) { const M = mid || add(mul(r, 1.45), sub(t, r), 0.24); tube(K, [r, mix(r, M, 0.7), mix(M, t, 0.35), t], spike(w * 1.55, o.k === undefined ? 0.35 : o.k), typeof col === 'function' ? col : u => shade(col, 0.86 + 0.2 * u), { C: 9, R: 12, uv: (a, u) => [a * 3 + 0.5, u, o.mode === undefined ? 2 : o.mode], ol: 0.9, flat: o.flat || 1 }); } };
 const scalp = (K, col, front, back, R0 = 13.1, mode = 2) => grid(K, 48, 14, (i, r) => { const az = i / 48 * PI2, b = (1 - Math.cos(az)) / 2, low = lerp(front, back, b * b * (3 - 2 * b)), e = lerp(Math.PI / 2, Math.asin(clamp(low / R0, -1, 1)), r / 14); return [R0 * Math.cos(e) * Math.cos(az) - 0.4, -R0 * Math.sin(e), R0 * Math.cos(e) * Math.sin(az)]; }, col, { wrap: true, ctr: [0, 0, 0], ol: 0.6, uv: (i, r) => [i / 4, r / 14 * 0.3, mode] });
-const JRSSJ = (two, gold) => mesh('jrssj' + two + gold, K => { const L = two ? 1.18 : 1, lite = '#fff0a0', back = '#dca21a'; scalp(K, gold, 5, -8);
-  const S = []; for (const z of [-1, 0, 1]) for (const [a, d2, l, w] of [[-1.5, -1.2, 18, 5.6], [-0.95, -0.9, 21, 6], [-0.4, -0.58, 22, 6], [0.15, -0.26, 20, 5.2]]) { const c = Math.cos(z * 0.62), r = [Math.sin(a) * 10 * c, -Math.cos(a) * 10 * c, z * 6.6], t = [r[0] + Math.sin(a) * 3 + Math.sin(d2) * l * L, r[1] - 2 - Math.cos(d2) * l * L, z * (12 + l * 0.12)]; S.push([r, t, w * (two ? 0.9 : 1), z ? gold : back]); }
-  for (const z of [-0.5, 0.5]) for (const [a, d2, l, w] of [[-1.75, -1.35, 12, 4.8], [-1.15, -0.95, 17, 5.6], [-0.6, -0.62, 18, 5.6], [-0.05, -0.3, 17, 4.8], [0.4, 0, 14, 3.6]]) S.push([[Math.sin(a) * 10.5, -Math.cos(a) * 10.5, z * 7], [Math.sin(a) * 13 + Math.sin(d2) * l * L, -Math.cos(a) * 13 - Math.cos(d2) * l * L, z * 13], w, gold]);
-  spikes(K, S); spikes(K, (two ? [[[8, -10, -1.5], [16.5, 1.5, -4.5], 2.2]] : [[[8, -10, -3], [13, 0.5, -10], 2.5], [[8.5, -10, 1.5], [17, 0, 4], 2.2]]).concat([[[8, -10, 3], [12.5, 1.5, 10.5], 2.5]]).map(([r, t, w]) => [r, t, w, lite, [14, -14, (r[2] + t[2]) * 0.6]])); });
+// LANCE JR, SUPER SAIYAN: Trunks' hair - pale blond, parted in the middle: two thick bangs arch up off his brow and droop down either side of it, and
+// behind them the rest flares up and out in two big wings of flame-shaped tips, with a dip between them. Super Saiyan 2: longer and sharper
+const mixC = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), c = q => Math.round(lerp((A >> q) & 255, (B >> q) & 255, t)).toString(16).padStart(2, '0'); return '#' + c(16) + c(8) + c(0); };
+const JRSSJ = (two, gold0) => mesh('jrssj' + two + gold0, K => {
+  const gold = mixC(gold0, '#fffbe6', 0.52), L = two ? 1.17 : 1, dim = mixC(gold, '#c9a24a', 0.3), lite = mixC(gold, '#ffffff', 0.5); scalp(K, gold, 9, -7, 13.1, 0);
+  const lock = (r, a, b, t, w, c, o = {}) => { const k = p => o.set ? p : [r[0] + (p[0] - r[0]) * L, r[1] + (p[1] - r[1]) * L, r[2] + (p[2] - r[2]) * (two ? 1.05 : 1)]; tube(K, [r, k(a), k(b), k(t)], o.w || (u => w * (1 - u) * (1 + 1.35 * u) + 0.03), u => mixC(c, lite, clamp(u * 1.2 - 0.5, 0, 0.7)), { C: 14, R: 16, ol: o.ol || 0.7, uv: (q, u) => [0.5, 0.2, 0] }); };
+  for (const s of [-1, 1]) {
+    ball(K, [-4.2, -14.2, s * 6.2], [11.2, 10, 8.4], gold, { C: 20, R: 12, ol: 0.7 });                                          // (the body of each wing: what the tips grow out of)
+    lock([3.5, -11, s * 3.6], [6, -20, s * 5], [5, -29, s * 8.5], [-0.5, -41, s * 11.5], 7.4, gold);                               // THE WINGS: the tall tips either side of the dip...
+    lock([1.5, -9, s * 6.5], [5, -16, s * 13], [4, -24, s * 17.5], [-1, -35, s * 19.5], 6.8, gold);
+    lock([0, -6.5, s * 8.5], [3, -10, s * 17], [1, -16, s * 22.5], [-3.5, -26.5, s * 25], 5.8, gold);                             // ...fanning out over his ears, each one curling up at the end
+    lock([-1.5, -3, s * 9.5], [0, -4.5, s * 17], [-2, -8.5, s * 22], [-6, -16.5, s * 25], 4.6, gold);
+    lock([-3, 0.5, s * 9.8], [-3.5, 0.5, s * 15], [-6, -2, s * 18.5], [-10, -7.5, s * 20.5], 3.5, dim);
+    lock([-5, -10, s * 4.5], [-8, -20, s * 6.5], [-12, -28, s * 9.5], [-20, -37.5, s * 11], 7.4, gold);                          // the back of each wing
+    lock([-8, -7, s * 5], [-16, -13, s * 8], [-22, -18, s * 11], [-29.5, -27.5, s * 12.5], 6.6, gold);
+    lock([-9.5, -2.5, s * 5], [-17, -5, s * 7.5], [-23, -8, s * 9.5], [-29, -16, s * 10.5], 5.2, dim);
+    lock([-10.4, 2.5, s * 4.2], [-15, 2, s * 5.5], [-19.5, 0.5, s * 6.5], [-24, -5, s * 7], 3.6, dim);
+    lock([4.5, -11.5, s * 0.8], [11.5, -24, s * 2.4], [18.5, -16.5, s * 9.8], [14.2, -1.6, s * 10.4], 4, gold, { set: 1, ol: 0.8, w: u => 4 * Math.pow(1 - u, 0.75) * (0.75 + 0.95 * u) + 0.03 });   // THE BANGS: up from the part, over, and down past his brow
+  }
+  lock([-6, -10, 0], [-11, -18, 0], [-17, -23, 0], [-25, -31, 0], 6.5, dim); lock([12.4, -7.5, 0.6], [15.6, -7.5, 0.8], [16, -4, 2], [14.6, 1.2, 2.8], 0.9, gold, { set: 1, ol: 0.5 });   // (and one thin strand on his forehead)
+});
 // HUNTER: the same layers of spikes as his flat drawing, fanned out round his whole head
 const HMANE = (n, col) => mesh('hmane' + n + col, K => {
   const H = HUNTER_HAIR[n], dark = parseInt(col.slice(1), 16) < 0x404040, tone = (l, k) => hTone(col, H_HAIR_LAYER[l].tone[dark ? 0 : 1] * k), S = []; scalp(K, tone('mid', 1), 7.5, -9);
@@ -229,7 +272,12 @@ const COMBED = col => mesh('combed' + col, K => {                               
   dome(K, nrm([-0.12, -1, 0]), nrm([1, -0.12, 0]), 72, 18, a => { const k = Math.cos(a); return (k > 0 ? lerp(92, 62, Math.pow(k, 0.7)) : lerp(92, 128, Math.pow(-k, 0.8))) * RAD; }, (a, k) => 12.9 + 0.7 * Math.sin(Math.PI * k), col, { uv: (i, r) => [i / 72 * 20, r / 18, 2] });
   ball(K, [-1, -14.6, 0], [5.8, 3.6, 5.8], col, { C: 16, R: 8, uv: (i, r) => [i / 2, 0.8, 2] }); ball(K, [-1, -19, 0], [4.6, 4.9, 4.6], col, { C: 16, R: 10, uv: (i, r) => [i / 2, r / 10, 2] }); tube(K, [[-14, -15.4, -1.5], [12, -20.2, 1.5]], 1.1, '#8a5a2b', { R: 3, line: 1, round: 1, ol: 0.6 }); tube(K, [[12, -20.2, 1.5], [16.5, -21, 1.8]], u => 1.6 * (1 - u) + 0.05, '#8a5a2b', { R: 4, line: 1, ol: 0.5 });
 });
-const FORETOP = col => mesh('foretop' + col, K => { scalp(K, col, 6.5, -5, 12.9); const S = []; for (const z of [-7, -2.4, 2.4, 7]) for (const [x, y, tx, ty, w] of [[7, -9.5, 20, -15.5, 4], [2.5, -11.5, 15, -21, 4.6], [-3, -11.5, 5, -21.5, 4.6]]) S.push([[x - Math.abs(z) * 0.2, y + Math.abs(z) * 0.25, z], [tx - Math.abs(z) * 0.35, ty + Math.abs(z) * 0.45, z * 1.5], w, col]); spikes(K, S); });
+const FORETOP = col => mesh('foretop' + col, K => {                                                // a BUZZ CUT: clipped right down to the skull, with a row of short spikes stood up along his hairline
+  const dk = shade(col, 0.7), T = nrm([-0.35, -1, 0]), U = nrm([1, -0.35, 0]);
+  dome(K, T, U, 48, 16, a => { const k = Math.cos(a); return (k > 0 ? lerp(103, 70, Math.pow(k, 0.55)) : lerp(103, 122, Math.pow(-k, 0.6))) * RAD; }, () => 12.6, (i, r) => r >= 13 ? dk : r >= 11 ? shade(col, 0.82) : col, { ol: 0.7 });
+  const row = (list, bx, tx, k) => { for (const [z, l, w] of list) { const x = bx - Math.abs(z) * 0.3, y = -Math.sqrt(Math.max(1, 155 - x * x - z * z)) + 1.6, n = nrm([tx - Math.abs(z) * 0.02, -1, z * 0.06]); tube(K, [[x, y, z], add([x, y, z], n, l * k)], u => w * (1 - u) + 0.05, u => shade(col, 0.95 + 0.25 * u), { C: 8, R: 5, line: 1, ol: 0.8 }); } };
+  row([[-7.4, 7.5, 2.4], [-3.8, 9.6, 2.7], [0, 10.6, 2.9], [3.8, 9.6, 2.7], [7.4, 7.5, 2.4]], 7.6, 0.55, 1); row([[-5.6, 7, 2.3], [-1.9, 8, 2.5], [1.9, 8, 2.5], [5.6, 7, 2.3]], 4.2, 0.25, 0.9);
+});
 const EMB = (key, make) => mesh(key, make);
 
 const WHO = {
@@ -255,7 +303,7 @@ const WHO = {
   },
   // ---------------- COLBALIAS: Colby from somewhere worse. Red war plate, ash hair to his shoulder blades, red eyes, always smoking ----------------
   colbalias(g) {
-    const { cap, main, legA, legB, hip, chest, up, fw, head, look, fig, skin } = g, base = typeof look.madara === 'string' ? look.madara : MADARA.armor, dk = shade(base, 0.6), lt = shade(base, 1.3), f = fig.face;
+    const { cap, main, legA, legB, hip, chest, up, dn, fw, head, look, fig, skin } = g, base = typeof look.madara === 'string' ? look.madara : MADARA.armor, dk = shade(base, 0.6), lt = shade(base, 1.3), f = fig.face;
     for (const L of [legB, legA]) { cap(L.root, L.knee, 5.8, 4.7, main); cap(L.knee, L.P(0.4), 4.7, 4.5, main); cap(L.P(0.42), L.P(0.8), 4.8, 4.2, MADARA.wrap); for (const k of [0.48, 0.58, 0.68, 0.78]) cap(add(L.P(k), L.sh, 0.4), add(L.P(k), L.sh, -0.4), 4.95 - k * 0.6, 4.95 - k * 0.6, '#c9c7bf', L.sh, 0.12, 0); cap(L.P(0.8), L.P(0.9), 4, 3.8, skin); shoe(g, L, skin, MADARA.sandal, 3.5, 7.5); cap(add(L.P(0.92), L.toe, 4), add(L.P(0.92), L.toe, 4), 4.1, 4.1, MADARA.sandal, L.toe, 0.32, 0); }
     cap(hip, add(hip, up, 6), 6.2, 6, main, Z, 1.25); cap(add(hip, up, 7), add(chest, up, -2), 6, 6.8, main, Z, 1.36);
     g.onT(mesh('mplate' + base, q => {                                                            // the chest plate: four bands, laced, with gold studs - and the tall collar
@@ -267,9 +315,36 @@ const WHO = {
     neck(g, skin); belt(g, 4.5, 8.7, '#2a2024', 0.24);
     for (const [J, s] of [[g.arms[0], -1], [g.arms[1], 1]]) { arm(g, J, main, main, 4.5, skin, 4.2); cap(mix(J.el, J.hand, 0.45), mix(J.el, J.hand, 0.8), 4.2, 3.9, '#26242a');
       const D = nrm(sub(J.el, J.root)), O = add(J.root, D, 1); g.onB(mesh('mguard' + base, q => { for (let i = 0; i < 3; i++) grid(q, 14, 3, (c, r) => { const a = lerp(-1.5, 1.5, c / 14), R0 = 6.3 + i * 0.3 + r * 0.25; return [Math.sin(a) * R0, -3 + i * 4.4 + r * 1.6, Math.cos(a) * R0]; }, (c, r) => r === 3 ? dk : base, { ol: 0.9 }); }), O, s > 0 ? D : D); }
-    const h = head; cap(h, h, 12, 12, skin); g.put3(tinted('slickC', SLICKC(), look.longHair), h, undefined, undefined, undefined, 0);
-    // his hair: loose, straight and long, down to the shoulder blades
-    g.mane(look.longHair, 44);
+    if (g.open > 0.02 && !g.G) {                                                                  // his lead hand: an open palm, fingers spread; the other's a fist
+      const J = g.arms[1], k = g.open, D = nrm(add(nrm(sub(J.hand, J.el)), [0, -1.05, 0], k)), N = nrm([D[1], -D[0], 0]), at = (a, n, z) => add(add(add(J.hand, D, a * k), N, n * k), Z, z), P = at(3.6, 0, 0); cap(J.hand, P, 3.7, 3.6, skin);
+      for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 2.1, q = at(7.4, 1.2 - Math.abs(i - 1.5) * 0.4, z * 1.5), r = at(11 - Math.abs(i - 1.3) * 0.8, 0.4, z * 1.95); cap(add(P, Z, z), q, 1.4, 1.25, skin, null, 1, 0.7); cap(q, r, 1.25, 0.9, skin, null, 1, 0.7); }
+      const t = at(4.6, -2.4, 4.4); cap(add(J.hand, N, -1.2 * k), t, 1.7, 1.5, skin, null, 1, 0.8); cap(t, at(7.4, -2.8, 6), 1.4, 1, skin, null, 1, 0.8);
+      const F = g.arms[0].hand; cap(add(F, [1.6, -0.6, 1.4]), add(F, [1.8, 0.8, -1.6]), 3.5, 3.5, skin);
+    }
+    if (g.seal > 0.3 && !g.G) {                                                                   // the seal's hands: each a palm, two slim fingers held straight together, the other two curled in and the thumb over them
+      const k = smo(0.3, 0.9, g.seal), hand = (W, U, N, S) => {                                    // (W the wrist, U the way the fingers point, N out of the palm, S across it to the little finger)
+        const at = (u, n, q) => add(add(add(W, U, u), N, n), S, q), c = (a, b, r0, r1, o = 0.55) => cap(a, b, r0, r1, skin, null, 1, o);
+        cap(at(0.5, 0, 0), at(4.4, 0, 0), 2.7, 3.3, skin, N, 0.72);                                 // the palm
+        for (const q of [-1.95, -0.2]) { c(at(5, 0.1, q), at(5 + 4.6 * k, 0.2, q * 0.86), 1.12, 1.05); c(at(5 + 4.6 * k, 0.2, q * 0.86), at(5 + 8.6 * k, 0, q * 0.74), 1.05, 0.8); }   // two straight fingers
+        for (const q of [1.5, 3]) { const l = q > 2 ? 0.5 : 0; c(at(5, 0.3, q), at(5.9 - l, 2.5, q), 1.15, 1.1); c(at(5.9 - l, 2.5, q), at(3.2, 3.1, q * 0.92), 1.1, 0.95); }              // two curled into the palm
+        c(at(1.6, 1.2, -2.7), at(3.6, 3, -1.5), 1.35, 1.2); c(at(3.6, 3, -1.5), at(4.3, 3.7, 1.7), 1.2, 0.95); };                                                                       // the thumb, folded over them
+      hand(g.arms[1].hand, nrm([0.05, -1, -0.1]), nrm([1, 0.05, -0.15]), Z);                        // the lower hand: fingers straight up
+      hand(g.arms[0].hand, nrm([0.12, -0.05, 1]), nrm([1, 0, -0.12]), [0, 1, 0]);                    // the upper one: lying across, just behind them
+    }
+    const h = head; cap(h, h, 12, 12, skin); g.put3(tinted('silkC', mesh('silkraw', K => scalp(K, '#ffffff', 8.6, -8, 13.1)), look.longHair), h);
+    // his hair: silver silk, straight and very long - a sheet down his back, long locks in front of the shoulders, loose strands swept back off his face
+    const hc = look.longHair, hd = shade(hc, 0.86), hl = mixC(hc, '#ffffff', 0.5), wx = g.wx * f, F = (x, y, z) => add(add(add(h, fw, x), dn, y), Z, z), sway = Math.sin(time * 1.5) * 0.7;
+    g.mane(hc, 60, { N: 11, sp: 1.72 });
+    const rib = (w, tip = 0.62) => u => w * (0.55 + 0.45 * smo(0, 0.25, u)) * (u < tip ? 1 : Math.pow(1 - (u - tip) / (1 - tip), 0.75)) + 0.12, C = (x, y, z) => add(add(add(chest, fw, x), dn, y), Z, z);
+    for (const s of [-1, 1]) {                                                                     // it falls from a part down the middle: every lock starts at the top of his head
+      const at = (az, el, R0) => F(Math.cos(el) * Math.cos(az) * R0 - 0.4, -Math.sin(el) * R0, s * Math.cos(el) * Math.sin(az) * R0), top = x => F(x, -Math.sqrt(Math.max(1, 172 - x * x)), s * 0.7), tan = az => nrm([Math.sin(az), 0, -s * Math.cos(az)]);
+      const fall = (x, az, w, col, ends, o) => g.lock([top(x), at(az, 0.72, 13.5), at(az + 0.03, 0.08, 13.7), ...ends], rib(w), col, { C: 12, R: 26, flat: 0.34, ref: tan(az), ol: 0.6, ...o });
+      fall(-4, 1.75, 5, hd, [F(-4, 13, s * 11.5), F(-9 + wx * 0.3, 27, s * 8.5), F(-11 + wx * 0.8 + sway, 44, s * 7.5)]);
+      fall(-0.5, 1.36, 4.6, hc, [F(1, 12, s * 12.2), F(-5 + wx * 0.2, 22, s * 11), F(-9 + wx * 0.7 + sway, 38, s * 9.5)]);
+      fall(3, 1.0, 4.2, hc, [C(8, -3, s * 11.4), C(10.8 + wx * 0.15, 8, s * 9.6 + sway * 0.4), C(9.8 + wx * 0.45 + sway, 21, s * 9), C(8 + wx * 0.8 + sway * 1.6, 35, s * 8.2)]);      // the long lock in front of each shoulder
+      fall(6, 0.72, 2.3, hl, [F(9.6 + wx * 0.1, 11, s * 10.2), F(10.4 + wx * 0.35 + sway, 24, s * 9)], { ol: 0.5 });                                                                  // ...a thinner one beside his face
+      g.lock([at(0.85, 0.55, 13.9), at(1.15, 0.1, 14.5), at(1.75, -0.22, 14.6), at(2.4, -0.42, 14.2)], rib(1.5, 0.4), hl, { C: 9, R: 18, flat: 0.55, ref: [0, 1, 0], ol: 0.45 });          // ...and a strand drawn back past his ear
+    }
     const sage = look.demonEyes && look.sage && fig.transformed, eC = sage ? SAGE.eye : typeof look.demonEyes === 'string' ? look.demonEyes : '#ff3a2a';
     g.put3(mesh('deye' + eC + sage, q => { for (const s of [-1, 1]) { if (sage) grid(q, 10, 6, (i, r) => { const az = s * lerp(0.12, 0.95, i / 10), y = lerp(-6.5, 2.5, r / 6) * (1 - 0.35 * i / 10), R0 = Math.sqrt(12.25 * 12.25 - y * y); return [Math.cos(az) * R0, y, Math.sin(az) * R0]; }, '#e8701a', { ctr: [0, 0, 0], solid: 1, ol: 0 });
       grid(q, 10, 4, (i, r) => { const u = i / 10, az = s * lerp(0.16, 0.8, u), top = lerp(-1.6, -4.6, u), bot = lerp(-0.2, -1, u) + (sage ? 1 : 0), y = lerp(top, bot, r / 4) + 0.4, R0 = Math.sqrt(12.5 * 12.5 - y * y); return [Math.cos(az) * R0, y, Math.sin(az) * R0]; }, eC, { ctr: [0, 0, 0], solid: 1, ol: 0, uv: () => [0, 0, 1] }); if (sage) tube(q, [[12.2, -1.6, s * 3.2], [10.4, -2, s * 6.8]], 0.65, '#111', { R: 2, line: 1, ol: 0, mode: 1 }); } }), h);
@@ -302,33 +377,35 @@ const WHO = {
         const u = (v - 0.36) / 0.64, y = lerp(hip[1] - 2, hemY - ly * 0.55 * Math.max(0, -c * 0.7 + 0.5), u), bx = c < 0 ? Math.max(15, -back + 5) - Math.min(0, sw) * 0.9 : Math.max(9, Math.min(17, frt * 0.55 + 5)); rx = lerp(8.8, bx, Math.pow(u, 1.15)); rz = lerp(11.6, 14.5 + Math.abs(sw) * 0.05, u); return [hip[0] + (c * rx * sc) + Math.max(0, sw) * 0.35 * u * u + wob(i) * u, y, s * rz * sc - g.d.w * 0.35 * u * -c];
       }, (i, r) => Math.floor(i / 36 * 11 + 0.5) % 2 ? '#f6f3ec' : '#e9e4d8', { ol: 1.1, pad: 2, uv: (i, r) => [i / 36 * 15, Math.max(0, (1 - r / 14)) * 4.2, 6] });
       for (const J of g.arms) arm(g, J, main, main, 4.5, skin, 4.4);
-      cap(head, head, 12, 12, skin); g.put3(FMANE(), head, undefined, undefined, undefined, 0.6); g.put3(mesh('seye', q => { for (const s of [-1, 1]) { ball(q, [10.5, -0.8, s * 4.6], [1.1, 2.3, 2.2], '#ffffff', { C: 10, R: 8, ol: 0 }); ball(q, [11.2, -0.6, s * 4.5], [0.8, 1.7, 1.3], '#e0301e', { C: 8, R: 6, ol: 0 }); tube(q, [[12, -4.6, s * 2.2], [10.2, -5.6, s * 6.6]], 0.8, '#b8780f', { R: 3, line: 1, round: 1, ol: 0 }); } }), head);
+      cap(head, head, 12, 12, skin); g.put3(FMANE(), head, undefined, undefined, undefined, 0.6); /* (no eyes: his face is left plain) */
     }
     if (look.odm) { const gas = fig.odmGas !== undefined ? fig.odmGas : ODM_GAS.max; [1, -1].forEach((s, i) => { const o = S(1, 0, s * 10.5); cap(add(o, [-8, 1, 0]), add(o, [6, -1, 0]), 3.3, 3.3, '#8a8f99'); cap(add(o, [-5, 0.6, 0]), add(o, [-5, 0.6, 0]), 3.6, 3.6, '#5c616b', [1, 0, 0], 0.4, 0); cap(add(o, [2.4, -0.4, s * 3]), add(o, [2.4, -0.4, s * 3]), 1.4, 1.4, i < gas ? '#7fd8ff' : '#e0301e', null, 1, 0); }); }
   },
   // ---------------- COLTEN: a Space Marine. Everything is thick, heavy and bolted on; the shoulders are the size of his head ----------------
   colten(g) {
-    const { cap, legA, legB, hip, chest, up, fw, head, look, fig, skin } = g, A = look.astartes, S = (u, x, z) => add(add(add(hip, up, u), fw, x), Z, z), gr = A.green, dk = A.dark, lt = A.light, bk = A.black;
+    const { cap, legA, legB, hip, chest, up, fw, head, look, fig, skin } = g, A = look.astartes, S = (u, x, z) => add(add(add(hip, up, u), fw, x), Z, z), gr = A.green, dk = A.dark, lt = A.light, bk = A.black, bf = look.beef ?? 1, bz = 1 + 0.24 * bf, grow = (q, x, y, z) => { if (bf) for (let v = 0; v < q.nv; v++) { const o = v * R3.F; q.V[o] *= x; q.V[o + 1] *= y; q.V[o + 2] *= z; } };   // (beef: how broad he is)
     for (const L of [legB, legA]) {
       cap(L.root, L.knee, 7, 6.2, gr); cap(L.T(0.55), L.T(0.9), 6.6, 6.4, dk, null, 1, 0.4); cap(L.knee, L.P(0.52), 5.6, 6.2, gr); const kn = add(L.knee, nrm([L.sh[1], -L.sh[0], 0]), 2.6); cap(kn, kn, 5.9, 5.9, lt, nrm([L.sh[1], -L.sh[0], 0]), 0.85); cap(add(kn, nrm([L.sh[1], -L.sh[0], 0]), 4.7), add(kn, nrm([L.sh[1], -L.sh[0], 0]), 4.7), 1.7, 1.7, A.gold, null, 1, 0.3);
       cap(L.P(0.56), L.P(0.9), 6.7, 6, bk); cap(L.P(0.56), L.P(0.56), 7.2, 7.2, '#34343a', L.sh, 0.22, 0.4); shoe(g, L, bk, '#34343a', 5, 9);
     }
-    cap(hip, S(5, 0, 0), 7.6, 7.2, dk, Z, 1.25); cap(S(6, 0.4, 0), S(11, 0.4, 0), 7.4, 8, bk, Z, 1.25, 0.6); cap(S(14, 0.6, 0), S(21, 0, 0), 9.4, 9.2, gr, Z, 1.32); cap(S(24, 0, 0), S(24, 0, 0), 7.6, 7.6, dk, up, 0.5);
-    g.onT(mesh('aplate' + gr + A.gold, q => {
+    cap(hip, S(5, 0, 0), 7.6, 7.2, dk, Z, 1.25 * (1 + 0.08 * bf)); cap(S(6, 0.4, 0), S(11, 0.4, 0), 7.4, 8, bk, Z, 1.25 * (1 + 0.14 * bf), 0.6); cap(S(14, 0.6, 0), S(21, 0, 0), 9.4, 9.2, gr, Z, 1.32 * bz); cap(S(24, 0, 0), S(24, 0, 0), 7.6, 7.6, dk, up, 0.5);
+    g.onT(mesh('aplate' + gr + A.gold + (bf || ''), q => {
       grid(q, 22, 10, (i, r) => { const a = lerp(-1.18, 1.18, i / 22), u = r / 10, b = 9.9 + 1.7 * Math.sin(u * Math.PI) * Math.exp(-Math.pow(Math.abs(a) - 0.5, 2) * 5); return [Math.cos(a) * b, -10.4 - u * 12.6, Math.sin(a) * b * 1.3]; }, (i, r) => r === 0 ? dk : gr, { ctr: [0, -16, 0], solid: 1, ol: 0.8 });   // the breastplate, with its two swells
       const O = [11.3, -16.6, 0]; for (const s of [-1, 1]) for (const [w1, w2, y] of [[12, 10.4, 0], [9.6, 7.8, 2.9], [7, 5.2, 5.6]]) { const pt = (w, dy) => { const a = w / 13; return [Math.cos(a) * 11.6 + 0.2, -17.6 + dy, s * Math.sin(a) * 14.6]; }, P1 = pt(0.6, y), P2 = pt(w1, y - 4.4), P3 = pt(w2, y + 0.2), P4 = pt(0.6, y + 2.2); grid(q, 6, 2, (i, r) => { const u = i / 6, a = mix(P1, P2, u), b = mix(P4, P3, u), m = mix(a, b, r / 2); m[0] += 0.75 * Math.sin(u * Math.PI); return m; }, r => A.gold, { ctr: [0, -16, 0], solid: 1, ol: 0.35, mode: 3 }); }   // THE AQUILA
       ball(q, [12.6, -17, 0], [1.6, 3.4, 1.9], shade(A.gold, 0.85), { C: 10, R: 8, ol: 0.4, mode: 3 });
       // the JUMP PACK
       plate(q, [[-11, -13], [-8, -16], [8, -16], [11, -13], [11, 13], [8, 16], [-8, 16], [-11, 13]], [-15.5, -14, 0], Z, [0, 1, 0], 11, dk); plate(q, [[-8.5, -13], [8.5, -13], [8.5, -1], [-8.5, -1]], [-21.4, -14, 0], Z, [0, 1, 0], 1.6, gr, { ol: 0.3 }); plate(q, [[-2.5, -11], [2.5, -11], [2.5, -7], [-2.5, -7]], [-22.4, -14, 0], Z, [0, 1, 0], 1, A.gold, { ol: 0 });
       for (const s of [-1, 1]) { ball(q, [-14.5, -33.5, s * 10], [8, 7.6, 7.6], bk, { C: 18, R: 12, mode: 3 }); tube(q, u => { const a = u * PI2; return [-14.5 + Math.cos(a) * 7.7, -30.6, s * 10 + Math.sin(a) * 7.4]; }, 1.2, gr, { R: 20, C: 6, ol: 0.3 }); tube(q, [[-15.5, 1, s * 6], [-16.5, 8.5, s * 7]], u => 3.4 + 1.8 * u, '#2a2c30', { R: 4, line: 1, mode: 3 }); ball(q, [-16.5, 8.6, s * 7], [4, 1, 4], '#0b0b0c', { C: 12, R: 6, ol: 0, mode: 1 }); }
+      grow(q, 1 + 0.05 * bf, 1, bz);
     }));
     belt(g, 4.4, 10, bk, 0.3); g.onT(EMB('abuckle' + A.gold, q => { plate(q, [[-3.4, -3], [3.4, -3], [3.4, 3], [-3.4, 3]], [10, -4.4, 0], Z, [0, 1, 0], 1.8, A.gold, { mode: 3 }); plate(q, oval(1.5, 1.5, 8), [11.2, -4.4, 0], Z, [0, 1, 0], 0.8, '#2a2018', { ol: 0 }); }));
     for (const [J, s] of [[g.arms[0], -1], [g.arms[1], 1]]) {
       cap(J.root, J.el, 5.4, 4.9, dk); cap(J.el, J.el, 5.6, 5.6, bk, null, 1, 0.6); cap(mix(J.el, J.hand, 0.2), mix(J.el, J.hand, 0.82), 5.4, 5.8, gr); cap(J.hand, J.hand, 5.1, 5.1, bk);
       const D = nrm(add(nrm(sub(J.el, J.root)), [0, 1, 0], 1.1)), O = add(add(J.root, [0, 1, 0], -1), Z, s * 2);
-      g.onB(mesh('pauldron' + s + gr + A.red + A.gold, q => {                                     // THE PAULDRON: a great curved plate, rimmed in black, the legion's mark on it
+      g.onB(mesh('pauldron' + s + gr + A.red + A.gold + (bf || ''), q => {                                     // THE PAULDRON: a great curved plate, rimmed in black, the legion's mark on it
         const T = [0, -0.62, 0.785 * s], U = [1, 0, 0]; dome(q, T, U, 36, 9, () => 1.36, (a, k) => 11.6 - 0.9 * k * k, (i, r) => r >= 8 ? bk : r === 1 ? lt : gr, { mode: 0 }); tube(q, u => { const a = u * PI2, c = Math.cos(1.36), v = Math.sin(1.36), W = crs(T, U); return [0, 1, 2].map(j => (T[j] * c + (U[j] * Math.cos(a) + W[j] * Math.sin(a)) * v) * 10.9); }, 1.5, bk, { R: 30, C: 7, ol: 0.6 });
         const n = [0, 0.05, s], M2 = (x, y) => { const q2 = nrm([x / 11, y / 11 - 0.1, s]); return mul(q2, 12); }; grid(q, 10, 3, (i, r) => { const u = i / 10, x = lerp(-5.4, 5.4, u) * (s > 0 ? 1 : 1), y = -1.5 - 4.2 * Math.sin(u * Math.PI) + (r / 3 - 0.5) * 4.6 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.05)); return M2(x, y); }, A.red, { ctr: [0, 0, 0], solid: 1, ol: 0 });
+        const k = 1 + 0.13 * bf; grow(q, k, k, k);
       }), O, D);
     }
     neck(g, bk, 6); if (look.astartesHelm) g.put3(HELM(gr, dk, lt, bk), head);
@@ -346,14 +423,14 @@ const WHO = {
       const pl = (r, rz, ry, z, c, o) => { const a = z / 11.5; plate(q, oval(rz, ry, 20), [Math.cos(a) * r, -4, Math.sin(a) * r * 1.05], nrm([-Math.sin(a), 0, Math.cos(a)]), [0, 1, 0], 1.6, c, { mode: 3, ...o }); }; pl(11, 8.4, 6.6, 0, GOLD); pl(12, 6.2, 4.7, 0, GD, { ol: 0 }); pl(12.7, 5.4, 4, 0, GOLD, { ol: 0 }); ball(q, [13.7, -4, 0], [1.4, 2.4, 2.8], '#d8261e', { C: 12, R: 8, mode: 3, ol: 0.3 }); for (const s of [-1, 1]) { pl(10.8, 3.6, 4.2, s * 11.5, GOLD); pl(11.7, 1.7, 2.1, s * 11.5, '#d8261e', { ol: 0 }); } }));
     for (const J of g.arms) { bigArm(g, J, main, 7); const D = nrm(sub(J.el, J.root)), c = add(J.root, D, 1.5); cap(c, add(c, D, 2.5), 9.6, 9, main, null, 1, 1); const q = t => mix(J.el, J.hand, t), V = sub(J.hand, J.el); cap(q(0.28), q(0.86), 6.9, 6.5, GOLD); cap(q(0.26), q(0.26), 7.6, 7.6, GD, V, 0.22, 0.4); cap(q(0.88), q(0.88), 7.2, 7.2, GD, V, 0.22, 0.4); cap(q(0.57), q(0.57), 7.3, 7.3, '#fff0a8', V, 0.1, 0); }   // delts and BRACERS
     neck(g, main, 6.6); cap(head, head, 12, 12, main);
-    if (n || fig.transformed) { const c = n >= 2 ? '#ffffff' : '#ffb36b', a = n ? HUNTER_FORMS[n].aura : HUNTER_SIZE.color; for (const z of [-4.6, 4.6]) cap(add(head, [11, -2, z - 1.2]), add(head, [11, -2, z + 1.2]), 1.9, 1.9, c, null, 1, 0); for (const s of [-1, 1]) { const q = (u, f, z) => add(add(add(hip, up, u), fw, f), Z, z); cap(q(8, 8.3, s * 4.8), q(13, 8.6, s * 6), 0.6, 0.6, a, null, 1, 0); cap(q(13, 8.6, s * 6), q(20, 8.6, s * 5.5), 0.6, 0.6, a, null, 1, 0); } }
+    if (n || fig.transformed) { const a = n ? HUNTER_FORMS[n].aura : HUNTER_SIZE.color; /* (no eyes, powered up or not) */ for (const s of [-1, 1]) { const q = (u, f, z) => add(add(add(hip, up, u), fw, f), Z, z); cap(q(8, 8.3, s * 4.8), q(13, 8.6, s * 6), 0.6, 0.6, a, null, 1, 0); cap(q(13, 8.6, s * 6), q(20, 8.6, s * 5.5), 0.6, 0.6, a, null, 1, 0); } }
     const gk = n === 3 && fig.hairGrow !== undefined && fig.hairGrow < 1 ? 0.62 + 0.38 * fig.hairGrow : 1; g.put3(HMANE(n, look.longHair || '#121212'), head, [gk, 0, 0], [0, gk, 0], [0, 0, gk], n === 3 ? 1.2 : 0.7);
   },
   // ---------------- AIDEN: Captain Heel. A pirate skeleton with four arms, a beard down to his ribs and a belt made of fire ----------------
   aiden(g) {
     const { cap, main, legA, legB, hip, chest, up, fw, head, look, fig, G } = g, c = main, lo = shade(c, 0.8), knob = (p, r, k = c) => cap(p, p, r, r, k);
     const bone = (a, b, r, r2 = r) => { cap(a, b, r, r2, c); }, two = (a, b, r) => { const v = nrm(sub(b, a)), s = nrm(crs(v, [0.3, 0.2, 1])); cap(add(a, s, 1.9), add(b, s, 1.5), r, r, c); cap(add(a, s, -1.9), add(b, s, -1.5), r, r, lo); };
-    for (const L of [legB, legA]) { knob(L.root, 5.2); bone(L.root, L.knee, 3.7, 3.5); knob(add(L.knee, [0, 0, 1.8]), 4.3); knob(add(L.knee, [0, 0, -1.8]), 4.3); two(L.knee, L.P(0.9), 2.3); knob(L.P(0.9), 3.7); const H = add(L.P(0.92), L.sole, 1.4); for (const z of [-2.2, 0, 2.2]) cap(add(H, Z, z * 0.6), add(add(H, L.toe, 9.5 - Math.abs(z) * 0.6), Z, z * 1.25), 2, 1.7, c); }
+    for (const L of [legB, legA]) { knob(L.root, 6.6); bone(L.root, L.knee, 5.3, 4.8); knob(add(L.knee, [0, 0, 2.2]), 5.4); knob(add(L.knee, [0, 0, -2.2]), 5.4); { const v = L.sh, q = nrm(crs(v, [0.3, 0.2, 1])), b = L.P(0.9); cap(add(L.knee, q, 2.4), add(b, q, 1.9), 3.5, 3, c); cap(add(L.knee, q, -2.4), add(b, q, -1.9), 3.3, 2.9, lo); } knob(L.P(0.9), 4.8); const H = add(L.P(0.92), L.sole, 0.6); for (const z of [-2.6, 0, 2.6]) cap(add(H, Z, z * 0.6), add(add(H, L.toe, 10 - Math.abs(z) * 0.6), Z, z * 1.25), 2.7, 2.2, c); }
     g.onT(mesh('ribs' + c, q => {                                                                  // the RIBCAGE: real hoops of bone round a dark hollow, up the spine to the collarbones
       ball(q, [0.5, -14.5, 0], [7.2, 9.4, 11], '#1a1511', { C: 20, R: 12, ol: 0.2 }); for (let i = 0; i < 8; i++) ball(q, [-3.2 - 2.6 * Math.sin(i / 7 * Math.PI), -i * 3.4, 0], [3, 2, 3.3], i % 2 ? lo : c, { C: 10, R: 6, ol: 0.6 });
       for (let k = 0; k < 5; k++) { const y = -21.5 + k * 3.7, w = 14.6 - k * 1.35 - (k === 0 ? 2 : 0), dp = 9.4 - k * 0.5; for (const s of [-1, 1]) tube(q, u => { const a = lerp(Math.PI * 0.97, k > 3 ? 0.75 : 0.16, u); return [Math.cos(a) * dp, y + 3.6 * Math.sin(u * Math.PI * 0.62), s * Math.sin(a) * w]; }, 1.55, c, { R: 18, C: 7, round: 1, ol: 0.6 }); }
@@ -396,7 +473,7 @@ const WHO = {
     cap(B.root, B.el, 4.6, 4.2, C.under); cap(mix(B.root, B.el, 0.4), B.el, 4.9, 4.5, C.wrap); cap(B.el, mix(B.el, B.hand, 0.82), 4.5, 4, C.wrap); for (const [p, q] of [[mix(B.root, B.el, 0.45), B.el], [B.el, B.hand]]) for (const k of [0.12, 0.38, 0.64]) cap(mix(p, q, k), mix(p, q, k), 4.95 - k * 0.5, 4.95 - k * 0.5, C.wrapD, add(sub(q, p), [2, 3, 4]), 0.13, 0); cap(B.hand, B.hand, 4.3, 4.3, skin);
     if (A) { cap(A.root, A.el, 6.6, 6.2, C.robe); cap(A.el, A.hand, 4, 3.6, C.under); cap(A.hand, A.hand, 4.4, 4.4, skin); const V = nrm(sub(A.hand, A.el)), L = Math.hypot(...sub(A.hand, A.el)), dn = nrm(add([0, 1, 0], V, -V[1])), sd = crs(V, dn);   // THE WIDE SLEEVE: hangs off his forearm, whichever way it points
       g.cloth(24, 8, (i, r) => { const a = i / 24 * PI2, u = r / 8, c = Math.cos(a), R0 = lerp(6.2, 7, u), hg = (c > 0 ? 9.5 * Math.pow(u, 1.2) : 0) * c; return add(add(add(A.el, V, lerp(-3, L * 0.7, u)), dn, c * R0 + hg), sd, Math.sin(a) * lerp(6, 6.2, u)); }, (i, r) => r === 8 ? C.edge : C.robe, { wrap: true, ol: 1 }); }
-    cap(head, head, 12, 12, skin); g.put3(RONINHAIR(C), head); g.put3(mesh('roface' + C.eye, q => { for (const s of [-1, 1]) { ball(q, [11, -0.8, s * 4.8], [1.1, 1.9, 2.7], '#ffffff', { C: 12, R: 8, ol: 0 }); ball(q, [12, -0.7, s * 4.5], [0.6, 1.4, 1.3], C.eye, { C: 8, R: 6, ol: 0, mode: 1 }); tube(q, [[12.4, -2.9, s * 1.9], [10, -4.3, s * 7.6]], 0.85, '#4d525c', { R: 3, line: 1, round: 1, ol: 0 }); } tube(q, [[11.2, -6.4, 4], [12.2, -1.6, 5], [11.2, 3.6, 3.4]], 0.6, '#a14a3a', { R: 6, ol: 0, line: 1 }); }), head);
+    cap(head, head, 12, 12, skin); g.put3(RONINHAIR(C), head); g.put3(mesh('roface' + C.eye, q => { for (const s of [-1, 1]) { for (const [a0, a1, top, bot, R1, col, m] of [[0.2, 0.58, 1.5, 1.1, 12.12, '#f4f1ea', 0], [0.29, 0.43, 1.35, 0.95, 12.2, C.eye, 1]]) grid(q, 10, 6, (i, r) => { const u = i / 10, e = Math.sqrt(Math.max(0.02, 1 - Math.pow(u * 2 - 1, 2))), az = s * lerp(a0, a1, u), y = -1.1 + lerp(-top * Math.min(1, e * 1.1), bot * e, r / 6), R0 = Math.sqrt(R1 * R1 - y * y); return [Math.cos(az) * R0, y, Math.sin(az) * R0]; }, col, { ctr: [0, 0, 0], solid: 1, ol: 0, mode: m }); tube(q, [[12.4, -2.9, s * 1.9], [10, -4.3, s * 7.6]], 0.85, '#4d525c', { R: 3, line: 1, round: 1, ol: 0 }); } tube(q, [[11.2, -6.4, 4], [12.2, -1.6, 5], [11.2, 3.6, 3.4]], 0.6, '#a14a3a', { R: 6, ol: 0, line: 1 }); }), head);
     const T0 = add(head, [-11.4, -9.8, 0]); cap(add(T0, [1.6, 1.4, 0]), add(T0, [-1, -0.8, 0]), 3.8, 3.5, C.sash); [[-30, 14, 0, 5.2, 0, C.hair], [-26, 21, 4.5, 4.2, 0.7, C.hairD], [-28, 18, -4.5, 4.2, 1.4, C.hairD], [-22, 26, 0, 3.6, 2, C.hairD]].forEach(([x, y, z, wd, ph, col]) => { const s = Math.sin(t * 0.8 + ph) * 2; g.lock([T0, add(T0, [-9, -7, z * 0.3]), add(T0, [x * 0.8 + w * 0.5, y * 0.25 + s * 0.4 - g.wy * 0.4, z]), add(T0, [x + w * 1.1, y + s - g.wy, z * 1.4])], spike(wd, 1.4), u => u > 0.74 ? C.ember : col, { flat: 0.7, R: 16, C: 10, uv: (a, u) => [a * 4 + 0.5, u, 2] }); });   // the high tail, its ends still glowing
     if (!g.opts.tint) g.under = () => { const c = Math.cos(g.d.th); drawFlameKingFire({ x: head[0] * c, y: head[1] }, { x: chest[0] * c, y: chest[1] }, f, fig, 'back'); };
   },
@@ -442,5 +519,5 @@ const WHO = {
   },
 };
 // (COLBALIAS's crown: Colby's combed-back cap, turned into one of these meshes)
-const SLICKC = () => mesh('slickraw', K => { const M = lhMesh('slick'); for (let w = 0, i = 0; w < M.V.length; w += LNH_F, i++) { const v = M.V; K.V.push(v[w], v[w + 1], v[w + 2], v[w + 3], v[w + 4], v[w + 5], v[w + 6], v[w + 7], v[w + 8], 1, 1, 1, v[w + 9] * 22, v[w + 10], 2); K.nv++; } for (const q of M.I) { K.I.push(q); K.ni++; } });
+const SLICKC = () => mesh('slickraw', K => { const M = lhMesh('slick'); for (let w = 0, i = 0; w < M.V.length; w += LNH_F, i++) { const v = M.V; K.V.set([v[w], v[w + 1], v[w + 2], v[w + 3], v[w + 4], v[w + 5], v[w + 6], v[w + 7], v[w + 8], 1, 1, 1, v[w + 9] * 22, v[w + 10], 2], K.nv++ * R3.F); } for (const q of M.I) K.I[K.ni++] = q; });
 }

@@ -1,5 +1,5 @@
 'use strict';
-// ---------------- 3D FIGHTERS: COLBY + LANCE (the game's look, everywhere but the intros) ----------------
+// ---------------- 3D FIGHTERS: COLBY + LANCE (the game's look; an intro only uses them once it's been rebuilt for it: see 50) ----------------
 // The fight is still completely 2D: hitboxes, movement and poses don't know this exists. This only swaps how Colby is DRAWN:
 // the pose's joint angles drive a real 3D body (capsules + spheres, flat cartoon shading, thick dark outline), drawn with WebGL
 // into a small off-screen canvas and pasted where the flat drawing would have gone. Anyone else is drawn the old way.
@@ -198,10 +198,10 @@ function lhMesh(kind) {                                                         
   M = { V: new Float32Array(V), I: new Uint16Array(I), out: new Float32Array(V.length), vao: null, vb: null, gl: null }; M.out.set(M.V); LNH.made.set(kind, M); return M;
 }
 function lhPlace(M, head, rot0, put) {                                              // turn it with his head
-  const V = M.V, O = M.out;
+  const V = M.V, O = M.out, A = rot0([1, 0, 0]), B = rot0([0, 1, 0]), C = rot0([0, 0, 1]), a0 = A[0], a1 = A[1], a2 = A[2], b0 = B[0], b1 = B[1], b2 = B[2], c0 = C[0], c1 = C[1], c2 = C[2], hx = head[0], hy = head[1], hz = head[2];
   for (let w = 0; w < V.length; w += LNH_F) {
-    const p = rot0([V[w], V[w + 1], V[w + 2]]), n = rot0([V[w + 3], V[w + 4], V[w + 5]]), k = Math.hypot(V[w + 6], V[w + 7], V[w + 8]);
-    put(O, w, p[0] + head[0], p[1] + head[1], p[2] + head[2]); O[w + 3] = n[0]; O[w + 4] = n[1]; O[w + 5] = n[2]; O[w + 6] = n[0] * k; O[w + 7] = n[1] * k; O[w + 8] = n[2] * k;
+    const x = V[w], y = V[w + 1], z = V[w + 2], p = V[w + 3], q = V[w + 4], r = V[w + 5], e = V[w + 6], f = V[w + 7], g = V[w + 8], k = Math.sqrt(e * e + f * f + g * g), nx = a0 * p + b0 * q + c0 * r, ny = a1 * p + b1 * q + c1 * r, nz = a2 * p + b2 * q + c2 * r;
+    put(O, w, a0 * x + b0 * y + c0 * z + hx, a1 * x + b1 * y + c1 * z + hy, a2 * x + b2 * y + c2 * z + hz); O[w + 3] = nx; O[w + 4] = ny; O[w + 5] = nz; O[w + 6] = nx * k; O[w + 7] = ny * k; O[w + 8] = nz * k;
   }
 }
 function lhInit(gl, sh) {
@@ -306,9 +306,9 @@ function d3Rise(pz, k) {                                                        
 }
 const d3Who = L => !L ? null : L.lee ? 'colby' : L.gi && L.bowl ? 'lance' : D3.ready ? R3.who(L) : null;           // who has a 3D body so far
 { const tick0 = tickPose; tickPose = function (f, dt) { tick0(f, dt); if (!RB.resim && d3Who(f.look)) d3Tick(f, dt); };   // (online: steps being replayed don't turn him or swing his hair twice)
-  const fig0 = figureOf; figureOf = function (p) { const g = fig0(p), s = D3.st.get(p); if (s) g.d3 = { th: s.base + s.off, w: s.w, scYaw: s.scYaw, hair: hrSnap(s), wx: s.wx, wy: s.wy, up: s.up || 0, sty: s.sty || 0, gr: !!p.ground, still: Math.abs(p.vx) < 40 && !p.action }; return g; }; }
+  const fig0 = figureOf; figureOf = function (p) { const g = fig0(p), s = D3.st.get(p); if (s) g.d3 = { f: g.face, th: s.base + s.off, w: s.w, scYaw: s.scYaw, hair: hrSnap(s), wx: s.wx, wy: s.wy, up: s.up || 0, sty: s.sty || 0, seal: s.seal || 0, gr: !!p.ground, still: Math.abs(p.vx) < 40 && !p.action }; return g; }; }
 
-const d3Can = fig => D3.on && D3.ready && !D3.dead && scene !== 'intro' && !intro && !sketch && !pixelMode && (w => w && (w !== 'lance' || (!fig.look.greatsword && !fig.look.kunaiHand && !fig.look.scythe3d)))(d3Who(fig.look));   // (D3.on is only for testing: there's no switch in the game)
+const d3Can = fig => D3.on && D3.ready && !D3.dead && (D3.intro || scene !== 'intro' && !intro) && !sketch && !pixelMode && (w => w && (w !== 'lance' || (!fig.look.greatsword && !fig.look.kunaiHand && !fig.look.scythe3d)))(d3Who(fig.look));   // (D3.on is only for testing: there's no switch in the game)
 
 // his FEET on the floor: the poses were made for flat drawings, so a leg could end up inside the ground or hanging over it. This bends the
 // knees so his soles sit right on it: never through it - and when he's just standing, both feet down. Gives back his legs + how far his hips drop
@@ -329,6 +329,7 @@ function d3Plant(legs, hipY, still) {
 
 // ---- building him: shapes in body space, turned into the world as they're added ----
 function d3Build(fig, opts, extra) {
+  if (fig.d3 && fig.d3.f !== undefined && fig.d3.f !== fig.face) fig = { ...fig, d3: { ...fig.d3, f: fig.face, th: Math.PI - fig.d3.th, wx: -(fig.d3.wx || 0), hair: null } };   // (a clone of him, facing the other way)
   { const w = d3Who(fig.look); if (w !== 'colby' && w !== 'lance') { R3.lite = !!opts.noHair; R3.fast = scene === 'fight' && (lowQuality() || !!opts.tint || fighters.length >= 4); try { return R3.build(fig, opts, extra, w); } finally { R3.lite = false; } } }   // (everyone else: see 45 and 46)
   const look = fig.look, d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }, pz1 = d.up ? d3Rise(fig.pose, d.up * clamp(1.3 - Math.abs(d3Wrap(fig.pose.spin || 0)) * 3, 0, 1)) : fig.pose, sty = d.sty || 0, pz = sty > 0.01 ? d3Guard(pz1, sty) : pz1;
   const ct = Math.cos(d.th), st = Math.sin(d.th), hip0 = -(LEG_UP + LEG_LOW - 1) - pz.bob * LEG_SCALE, cs = Math.cos(pz.spin || 0), sn = Math.sin(pz.spin || 0);
@@ -396,7 +397,7 @@ function d3Build(fig, opts, extra) {
   cap(hip, add(hip, up, 6), 6.4, 6, main, Z, 1.28); cap(add(hip, up, 7), add(chest, up, -2), 6, 7.2, main, Z, 1.38);
   const B = add(hip, up, 5); cap(B, B, 8.5, 8.5, C.belt, up, 0.3, 0.5); cap(add(B, fw, 7.6), add(B, fw, 7.6), 3.5, 3.5, C.plate, fw, 0.45, 0.3);
   const kn = add(B, fw, -8), wv = clamp(-(fig.vx || 0) * fig.face * 0.01, -8, 4); cap(kn, kn, 2.4, 2.4, C.belt);
-  for (const z of [-2.5, 2.5]) cap(kn, [kn[0] - 5 + wv, kn[1] + 10, z * 1.6 - d.w * 0.25], 1.9, 1.1, C.belt, fw, 0.6);
+  for (const z of [-2.5, 2.5]) cap(kn, [kn[0] - 5 + wv, kn[1] + 10, z * 1.6 - d.w * 0.25], 1.9, 1.1, C.belt, fw, 0.6, 0.25);
   cap(add(chest, up, 1), add(head, up, -8), 3.8, 3.8, skin);
   }
 
@@ -414,7 +415,8 @@ function d3Build(fig, opts, extra) {
       } else cap(hand, hand, 4.2, 4.2, main);
       return; }   // (a short sleeve, a wristband, his fist)
     cap(root, el, 4.7, 4, main); cap(el, mix(el, hand, 0.8), 4, 3.7, main); cap(hand, hand, 4.3, 4.3, skin); };
-  const arm = (root, [t, b], sd) => { const el = [root[0] + Math.sin(t) * 16, root[1] + Math.cos(t) * 16, root[2] + sd * 3.2], a2 = t - b; drawArm(root, el, [el[0] + Math.sin(a2) * 15, el[1] + Math.cos(a2) * 15, el[2] - sd * 1.6], sd); };
+  const arm = (root, [t, b], sd) => { if (pz.wide) { const c = Math.cos(pz.wide), n = Math.sin(pz.wide) * sd, at = (p, a, l) => [p[0] + Math.sin(a) * l * c, p[1] + Math.cos(a) * l, p[2] + Math.abs(Math.sin(a)) * l * n], e = at(root, t, 16); drawArm(root, e, at(e, t - b, 15), sd); return; }   // (wide: an intro pose with the arms swung out to the sides, this far round)
+    const el = [root[0] + Math.sin(t) * 16, root[1] + Math.cos(t) * 16, root[2] + sd * 3.2], a2 = t - b; drawArm(root, el, [el[0] + Math.sin(a2) * 15, el[1] + Math.cos(a2) * 15, el[2] - sd * 1.6], sd); };
   const reach = (root, T, sd) => {                                                  // two bones to a point, the elbow hanging down and out
     let v = [T[0] - root[0], T[1] - root[1], T[2] - root[2]], D = Math.hypot(...v) || 0.01; const st2 = clamp(D / 30.5, 1, 1.18), l1 = 16 * st2, l2 = 15 * st2;
     v = v.map(q => q / D); D = clamp(D, 3, l1 + l2 - 0.05);
@@ -490,9 +492,19 @@ function d3Build(fig, opts, extra) {
 // AFTER-IMAGES never move: each is made once, kept as a picture, and just faded after that
 const D3G = { on: false, of: new WeakMap(), pool: [], i: 0 };
 { const g0 = drawGhosts; drawGhosts = function () { D3G.on = true; try { g0(); } finally { D3G.on = false; } }; }
+// A CROWD (Colbalias's clone rush): figures that look exactly alike (fig.share = the same name) use one picture between them, redrawn 15 times a second
+const D3S = { m: new Map(), hz: 15, n: 0, fr: 0, of: new WeakMap() };                    // (of: a big crowd of clones in a fight - each keeps its own picture, redrawn every other frame, half of them at a time)
+{ const r0 = render; render = function (...a) { D3S.fr++; return r0.apply(this, a); }; }
+const d3Stamp = (P, fig, opts, w, h, x, y, bw, bh, sx, sy) => { ctx.save(); ctx.globalAlpha = opts.alpha ?? 1; ctx.imageSmoothingEnabled = true; ctx.translate(fig.x, fig.y); ctx.scale(sx, sy); ctx.drawImage(P, 0, 0, w, h, x, y, bw, bh); ctx.restore(); };
 function d3Draw(fig, opts) {
+  let sk = null; if (fig.share && !opts.outline && !opts.tint) {
+    const m = ctx.getTransform(); sk = fig.share + '|' + Math.ceil(Math.hypot(m.a, m.b) * 8) + (D3.pend ? D3.pend.c + D3.pend.w : ''); const P = D3S.m.get(sk);
+    if (P && P.look === fig.look && Math.abs(time - P.t) < 1 / D3S.hz) { D3.pend = null; D3S.n++; d3Stamp(P.cv, fig, opts, P.w, P.h, P.x, P.y, P.bw, P.bh, P.sx, P.sy); return true; }
+  }
   const keep = D3G.on && opts.tint && !opts.outline && !D3.pend, old = keep && D3G.of.get(fig);
   if (old && old.tint === opts.tint) { ctx.save(); ctx.globalAlpha = opts.alpha ?? 1; ctx.translate(fig.x, fig.y); ctx.scale(old.sx, old.sy); ctx.drawImage(old.cv, 0, 0, old.w, old.h, old.x, old.y, old.bw, old.bh); ctx.restore(); return true; }
+  const cr = fig.crowd && !opts.outline && !sk ? fig.crowd : null; let cp = cr && D3S.of.get(cr); const ck = cr && (opts.tint || '') + fig.face + (D3.pend ? D3.pend.c : '');
+  if (cp && cp.fr === D3S.fr - 1 && cp.k === ck) { D3.pend = null; D3S.n++; d3Stamp(cp.cv, fig, opts, cp.w, cp.h, cp.x, cp.y, cp.bw, cp.bh, cp.sx, cp.sy); return true; }
   if (!D3.gl && !d3Init()) return false;
   const gl = D3.gl; if (gl.isContextLost()) { D3.gl = null; return false; }
   const only = !!opts.outline, pend = D3.pend; D3.pend = null;                       // (only = a glow: one flat, fat silhouette)
@@ -513,6 +525,10 @@ function d3Draw(fig, opts) {
   ctx.translate(fig.x, fig.y); ctx.scale(S * (1 + sq * 0.5), S * (1 - sq * 0.5));
   if (b.under) b.under(); if (b.trail && b.trail.length && opts.bladeOf && !opts.tint) R3.trails(b, opts.bladeOf);
   ctx.drawImage(D3.cv, 0, D3.size - h, w, h, b.x0, b.y0, bw, bh); ctx.restore(); D3.n++;
+  if (sk) { let P = D3S.m.get(sk); if (!P) { if (D3S.m.size >= 60) D3S.m.clear(); D3S.m.set(sk, P = { cv: document.createElement('canvas') }); } const c = P.cv.getContext('2d'); if (P.cv.width < w || P.cv.height < h) { P.cv.width = Math.max(P.cv.width, w); P.cv.height = Math.max(P.cv.height, h); } else c.clearRect(0, 0, P.cv.width, P.cv.height);
+    c.drawImage(D3.cv, 0, D3.size - h, w, h, 0, 0, w, h); Object.assign(P, { look: fig.look, t: time - Math.random() * 0.02, w, h, x: b.x0, y: b.y0, bw, bh, sx: S * (1 + sq * 0.5), sy: S * (1 - sq * 0.5) }); }
+  if (cr) { if (!cp) D3S.of.set(cr, cp = { cv: document.createElement('canvas'), fr: 0 }); const c = cp.cv.getContext('2d'); if (cp.cv.width < w || cp.cv.height < h) { cp.cv.width = Math.max(cp.cv.width, w); cp.cv.height = Math.max(cp.cv.height, h); } else c.clearRect(0, 0, cp.cv.width, cp.cv.height);
+    c.drawImage(D3.cv, 0, D3.size - h, w, h, 0, 0, w, h); Object.assign(cp, { fr: D3S.fr, k: ck, w, h, x: b.x0, y: b.y0, bw, bh, sx: S * (1 + sq * 0.5), sy: S * (1 - sq * 0.5) }); }
   if (keep) { let P = D3G.pool[D3G.i]; if (!P) P = D3G.pool[D3G.i] = { cv: document.createElement('canvas') }; else if (P.fig) D3G.of.delete(P.fig); D3G.i = (D3G.i + 1) % 40; const c = P.cv.getContext('2d'); if (P.cv.width < w || P.cv.height < h) { P.cv.width = Math.max(P.cv.width, w); P.cv.height = Math.max(P.cv.height, h); } else c.clearRect(0, 0, P.cv.width, P.cv.height);
     c.drawImage(D3.cv, 0, D3.size - h, w, h, 0, 0, w, h); P.fig = fig; D3G.of.set(fig, { cv: P.cv, tint: opts.tint, w, h, x: b.x0, y: b.y0, bw, bh, sx: S * (1 + sq * 0.5), sy: S * (1 - sq * 0.5) }); }
   return true;

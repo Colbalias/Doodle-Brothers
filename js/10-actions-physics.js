@@ -764,7 +764,7 @@ function updateFighter(f, inp, dt) {
   } else f.ult = Math.min(ULT_MAX, (f.ult || 0) + ULT_PASSIVE * dt);   // +1% every 2 seconds
 
   f.anim += dt;
-  f.cloneCD = Math.max(0, (f.cloneCD || 0) - dt);
+  f.cloneCD = Math.max(0, (f.cloneCD || 0) - dt); f.sealT = Math.max(0, (f.sealT || 0) - dt); if (f.ground) f.shotAir = 0;
   if (f.look && f.look.smoke && f.respawnTimer <= 0 && Math.random() < dt * 5) {   // cigarette smoke drifting up
     particles.push({ x: f.x + f.face * 22, y: f.y - 100 * (f.look.scale || 1), vx: (Math.random() - 0.5) * 20 - f.vx * 0.1, vy: -40 - Math.random() * 30,
                      life: 0.9, max: 0.9, size: 2, color: Math.random() < 0.5 ? '#9a9aa2' : '#c8c8cf', type: 'bit', grav: -30 });
@@ -948,7 +948,7 @@ function updateFighter(f, inp, dt) {
           shake = Math.max(shake, 8);
           burst(f.x, f.y, ['#cdb79a', '#b4b4bb'], 12, Math.PI / 2, 1.2, 300);
         } else if (!act.locked) f.action = null;                // (EWGF-locked targets stay stunned on landing)
-      } else if (act && act.type === 'attack' && act.air && (act.move.airHover || act.move.omCounter)) {   // (the Old Man's counter: the stance carries on when he lands)
+      } else if (act && act.type === 'attack' && act.air && (act.move.airHover || act.move.omCounter || act.move.chargeShot && (act.charging || act.phase === 'startup'))) {   // (the Old Man's counter: the stance carries on when he lands)
         //    // air Kamehameha: keep it going on the ground
         act.air = false;
       } else if (act && act.type === 'attack' && act.air && act.move.slamLand) {   // Heaven's Axe hits the floor: shockwave

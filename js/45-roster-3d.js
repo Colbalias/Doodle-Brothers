@@ -90,25 +90,50 @@ function grid(K, C, R, at, col, o = {}) {
     const u = C >= 12 && !(C % 2) ? 2 : 1, v = R >= 8 && !(R % 2) ? 2 : 1; if (u * v > 1) { const a0 = at, c0 = col, w0 = o.uv; C /= u; R /= v; at = (i, r) => a0(i * u, r * v); if (typeof c0 === 'function') col = (i, r) => c0(i * u, r * v); if (w0) o = { ...o, uv: (i, r) => w0(i * u, r * v) }; }
   }
   if ((K === R3 && R3.lite) || !room(K, (C + 1) * (R + 1), C * R * 6)) return;
-  const base = K.nv, W = !!o.wrap, ol = o.ol === undefined ? 1 : o.ol, m = o.mode || 0, fc = typeof col === 'function' ? col : null, c0 = fc ? null : d3Col(col), uv = o.uv, S = R + 1, need = (C + 1) * S * 3; if (GP.length < need) GP = new Float64Array(need * 2); const P = GP, V = K.V, I = K.I;
+  const need = (C + 1) * (R + 1) * 3; if (GP.length < need) GP = new Float64Array(need * 2); const P = GP, W = !!o.wrap;
   for (let i = 0, q = 0; i <= C; i++) for (let r = 0; r <= R; r++, q += 3) { if (W && i === C) { P[q] = P[r * 3]; P[q + 1] = P[r * 3 + 1]; P[q + 2] = P[r * 3 + 2]; } else { const p = at(i, r); P[q] = p[0]; P[q + 1] = p[1]; P[q + 2] = p[2]; } }
-  const ix = (i, r) => ((W ? (i < 0 ? i + C : i >= C ? i - C : i) : i < 0 ? 0 : i > C ? C : i) * S + (r < 0 ? 0 : r > R ? R : r)) * 3, half = (C >> 1) * S * 3, shut = r => Math.abs(P[r * 3] - P[half + r * 3]) + Math.abs(P[r * 3 + 1] - P[half + r * 3 + 1]) + Math.abs(P[r * 3 + 2] - P[half + r * 3 + 2]) <= 0.05, pole0 = W && shut(0), pole1 = W && shut(R), ctr = o.ctr, solid = W || o.solid;
-  for (let i = 0; i <= C; i++) for (let r = 0; r <= R; r++) {
-    const a = ix(i, r), px = P[a], py = P[a + 1], pz = P[a + 2], pole = (r === 0 && pole0) || (r === R && pole1), rr = pole ? (r ? R - 1 : 1) : r; let nx, ny, nz;
-    if (pole) { const b = rr * 3, c = half + rr * 3; nx = P[r * 3] - (P[b] + P[c]) / 2; ny = P[r * 3 + 1] - (P[b + 1] + P[c + 1]) / 2; nz = P[r * 3 + 2] - (P[b + 2] + P[c + 2]) / 2; }
-    else { const b = ix(i + 1, r), c = ix(i - 1, r), d = ix(i, r + 1), e = ix(i, r - 1), ax = P[b] - P[c], ay = P[b + 1] - P[c + 1], az = P[b + 2] - P[c + 2], bx = P[d] - P[e], by = P[d + 1] - P[e + 1], bz = P[d + 2] - P[e + 2]; nx = ay * bz - az * by; ny = az * bx - ax * bz; nz = ax * by - ay * bx; }
-    let l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l;
-    if (!pole && (W || ctr)) { let cx = 0, cy = 0, cz = 0; if (ctr) { cx = ctr[0]; cy = ctr[1]; cz = ctr[2]; } else for (let k = 0; k < 4; k++) { const b = (((k * C) >> 2) * S + rr) * 3; cx += P[b] / 4; cy += P[b + 1] / 4; cz += P[b + 2] / 4; } if (nx * (px - cx) + ny * (py - cy) + nz * (pz - cz) < 0) { nx = -nx; ny = -ny; nz = -nz; } }
-    let ex = 0, ey = 0, ez = 0; if (solid) { ex = nx * ol; ey = ny * ol; ez = nz * ol; } else if (i === 0 || i === C || r === 0 || r === R) {
-      for (let k = 0; k < 4; k++) { let b; if (k === 0) { if (i !== 0) continue; b = ix(1, r); } else if (k === 1) { if (i !== C) continue; b = ix(C - 1, r); ex = ey = ez = 0; } else if (k === 2) { if (r !== 0) continue; b = ix(i, 1); } else { if (r !== R) continue; b = ix(i, R - 1); } const x = px - P[b], y = py - P[b + 1], z = pz - P[b + 2], q = Math.sqrt(x * x + y * y + z * z) || 1; ex += x / q; ey += y / q; ez += z / q; } ex *= ol; ey *= ol; ez *= ol; }
-    const t = uv ? uv(i, r) : null, c = fc ? d3Col(fc(i, r)) : c0; let w = K.nv++ * R3.F; V[w++] = px; V[w++] = py; V[w++] = pz; V[w++] = nx; V[w++] = ny; V[w++] = nz; V[w++] = ex; V[w++] = ey; V[w++] = ez; V[w++] = c[0]; V[w++] = c[1]; V[w++] = c[2]; V[w++] = t ? t[0] : i / C; V[w++] = t ? t[1] : r / R; V[w] = t && t[2] !== undefined ? t[2] : m;
-    if (i < C && r < R) { const k = base + i * S + r, q = k + S; let u = K.ni; I[u++] = k; I[u++] = q; I[u++] = k + 1; I[u++] = q; I[u++] = q + 1; I[u++] = k + 1; K.ni = u; }
+  sheet(K, C, R, col, o, null);
+}
+// ...the points are in GP: their normals, outline, colours and triangles. rowC: a colour for each row (3 numbers each), instead of asking for one at every point
+const CT = new Float64Array(300), RC = new Float64Array(300);
+function sheet(K, C, R, col, o, rowC) {
+  const P = GP, base = K.nv, W = !!o.wrap, ol = o.ol === undefined ? 1 : o.ol, m = o.mode || 0, fc = !rowC && typeof col === 'function' ? col : null, c0 = fc || rowC ? null : d3Col(col), uv = o.uv, S = R + 1, S3 = S * 3, V = K.V, I = K.I, half = (C >> 1) * S3, ctr = o.ctr, solid = W || o.solid;
+  const shut = r => Math.abs(P[r * 3] - P[half + r * 3]) + Math.abs(P[r * 3 + 1] - P[half + r * 3 + 1]) + Math.abs(P[r * 3 + 2] - P[half + r * 3 + 2]) <= 0.05, pole0 = W && shut(0), pole1 = W && shut(R);
+  if (W && !ctr) for (let r = 0; r <= R; r++) { let x = 0, y = 0, z = 0; for (let k = 0; k < 4; k++) { const b = ((k * C) >> 2) * S3 + r * 3; x += P[b] / 4; y += P[b + 1] / 4; z += P[b + 2] / 4; } CT[r * 3] = x; CT[r * 3 + 1] = y; CT[r * 3 + 2] = z; }
+  let w = base * R3.F, u = K.ni, a = 0;
+  for (let i = 0; i <= C; i++) {
+    const n1 = (W ? (i + 1 >= C ? i + 1 - C : i + 1) : i < C ? i + 1 : C) * S3, p1 = (W ? (i ? (i - 1 >= C ? i - 1 - C : i - 1) : C - 1) : i ? i - 1 : 0) * S3, me = (W && i >= C ? i - C : i) * S3;
+    for (let r = 0; r <= R; r++, a += 3) {
+      const px = P[a], py = P[a + 1], pz = P[a + 2], pole = (r === 0 && pole0) || (r === R && pole1), r3 = r * 3; let nx, ny, nz;
+      if (pole) { const b = (r ? R - 1 : 1) * 3, c = half + b; nx = P[r3] - (P[b] + P[c]) / 2; ny = P[r3 + 1] - (P[b + 1] + P[c + 1]) / 2; nz = P[r3 + 2] - (P[b + 2] + P[c + 2]) / 2; }
+      else { const b = n1 + r3, c = p1 + r3, d = me + (r < R ? r3 + 3 : r3), e = me + (r ? r3 - 3 : 0), ax = P[b] - P[c], ay = P[b + 1] - P[c + 1], az = P[b + 2] - P[c + 2], bx = P[d] - P[e], by = P[d + 1] - P[e + 1], bz = P[d + 2] - P[e + 2]; nx = ay * bz - az * by; ny = az * bx - ax * bz; nz = ax * by - ay * bx; }
+      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l;
+      if (!pole && (W || ctr)) { const q = ctr || CT, k = ctr ? 0 : r3; if (nx * (px - q[k]) + ny * (py - q[k + 1]) + nz * (pz - q[k + 2]) < 0) { nx = -nx; ny = -ny; nz = -nz; } }
+      let ex = 0, ey = 0, ez = 0; if (solid) { ex = nx * ol; ey = ny * ol; ez = nz * ol; } else if (i === 0 || i === C || r === 0 || r === R) {
+        const edge = b => { const x = px - P[b], y = py - P[b + 1], z = pz - P[b + 2], q = Math.sqrt(x * x + y * y + z * z) || 1; ex += x / q; ey += y / q; ez += z / q; };
+        if (i === 0) edge(S3 + r3); if (i === C) { ex = ey = ez = 0; edge((C - 1) * S3 + r3); } if (r === 0) edge(a + 3); if (r === R) edge(a - 3); ex *= ol; ey *= ol; ez *= ol; }
+      const t = uv ? uv(i, r) : null; V[w++] = px; V[w++] = py; V[w++] = pz; V[w++] = nx; V[w++] = ny; V[w++] = nz; V[w++] = ex; V[w++] = ey; V[w++] = ez;
+      if (rowC) { V[w++] = rowC[r3]; V[w++] = rowC[r3 + 1]; V[w++] = rowC[r3 + 2]; } else { const c = fc ? d3Col(fc(i, r)) : c0; V[w++] = c[0]; V[w++] = c[1]; V[w++] = c[2]; }
+      if (t) { V[w++] = t[0]; V[w++] = t[1]; V[w++] = t[2] !== undefined ? t[2] : m; } else { V[w++] = i / C; V[w++] = r / R; V[w++] = m; }
+      if (i < C && r < R) { const k = base + i * S + r, q = k + S; I[u++] = k; I[u++] = q; I[u++] = k + 1; I[u++] = q; I[u++] = q + 1; I[u++] = k + 1; }
+    }
   }
+  K.nv = base + (C + 1) * S; K.ni = u;
 }
 const ball = (K, c, s, col, o = {}) => grid(K, o.C || 16, o.R || 10, (i, r) => { const a = i / (o.C || 16) * PI2, b = r / (o.R || 10) * Math.PI; return [c[0] + Math.sin(b) * Math.cos(a) * s[0], c[1] - Math.cos(b) * s[1], c[2] + Math.sin(b) * Math.sin(a) * s[2]]; }, col, { ctr: c, ...o, wrap: true });
 // a dome round an axis: from the pole T out to an edge that can be anywhere (edge(a): how far round in radians; rad(a, k): how far out)
 function dome(K, T, U, C, R, edge, rad, col, o = {}) {
   const W = crs(T, U); grid(K, C, R, (i, r) => { const a = i / C * PI2, ph = Math.max(0.015, edge(a) * r / R), s = Math.sin(ph), c = Math.cos(ph), q = rad(a, r / R, ph); return [0, 1, 2].map(j => (T[j] * c + (U[j] * Math.cos(a) + W[j] * Math.sin(a)) * s) * q); }, col, { wrap: true, ctr: [0, 0, 0], ...o });
+}
+// a loose lock or ribbon, redone every frame: its points go straight in, with one colour to a row
+function ropes(C, R, P, E, F, at1, w, f, rd, col, o) {
+  const u0 = R3.fast && C >= 12 && !(C % 2) ? 2 : 1, v0 = R3.fast && R >= 8 && !(R % 2) ? 2 : 1, c1 = C / u0, r1 = R / v0; if (!room(R3, (c1 + 1) * (r1 + 1), c1 * r1 * 6)) return;
+  const S3 = (r1 + 1) * 3, need = (c1 + 1) * S3; if (GP.length < need) GP = new Float64Array(need * 2); const G = GP, fc = typeof col === 'function' ? col : null;
+  for (let r = 0; r <= r1; r++) {
+    const k = r * v0, u = at1(k), q = (typeof w === 'function' ? w(u) : w) * (rd && (k === 0 || k === R) ? 0.02 : 1), p = P[k], e = E[k], g = F[k]; if (fc) { const c = d3Col(fc(u, 0)); RC[r * 3] = c[0]; RC[r * 3 + 1] = c[1]; RC[r * 3 + 2] = c[2]; }
+    for (let i = 0, z = r * 3; i <= c1; i++, z += S3) { if (i === c1) { G[z] = G[r * 3]; G[z + 1] = G[r * 3 + 1]; G[z + 2] = G[r * 3 + 2]; break; } const a = i / c1 * PI2, x = Math.cos(a) * q, y = Math.sin(a) * q * f; G[z] = p[0] + e[0] * x + g[0] * y; G[z + 1] = p[1] + e[1] * x + g[1] * y; G[z + 2] = p[2] + e[2] * x + g[2] * y; }
+  }
+  sheet(R3, c1, r1, fc ? null : col || '#fff', { wrap: true, uv: o.uv ? (i, r) => o.uv(i / c1, at1(r * v0)) : null, mode: o.mode, ol: o.ol }, fc ? RC : null);
 }
 // a tube along a curve: w(u) = how fat, flat = squashed across (1 = round), ref = which way its wide side goes
 function tube(K, path, w, col, o = {}) { if (K === R3 && R3.lite) return;
@@ -116,6 +141,7 @@ function tube(K, path, w, col, o = {}) { if (K === R3 && R3.lite) return;
   for (let r = 0; r <= R; r++) P.push(pt(at1(r))); let ref = o.ref || null; const E = [], F = [], D = [];
   for (let r = 0; r <= R; r++) { const d = nrm(sub(P[Math.min(R, r + 1 + (r === 0 ? rd / 2 : 0))], P[Math.max(0, r - 1 - (r === R ? rd / 2 : 0))])); if (!ref) ref = Math.abs(d[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0]; const e = nrm(add(ref, d, -dot(ref, d))); if (!o.ref) ref = e; E.push(e); F.push(crs(d, e)); D.push(d); }
   if (rd) { const e = u => 0.45 * (typeof w === 'function' ? w(u) : w); P[0] = add(P[0], D[0], -e(0)); P[R] = add(P[R], D[R], e(1)); }
+  if (K === R3) { ropes(C, R, P, E, F, at1, w, f, rd, col, o); return; }
   grid(K, C, R, (i, r) => { const a = i / C * PI2, u = at1(r), q = typeof w === 'function' ? w(u) : w, cap = rd && (r === 0 || r === R) ? 0.02 : 1; return add(add(P[r], E[r], Math.cos(a) * q * cap), F[r], Math.sin(a) * q * f * cap); }, col ? (typeof col === 'function' ? (i, r) => col(at1(r), i / C) : col) : '#fff', { wrap: true, uv: o.uv ? (i, r) => o.uv(i / C, at1(r)) : null, mode: o.mode, ol: o.ol });
 }
 const spike = (w, k = 1.5) => u => w * (0.55 + k * u) * Math.pow(1 - u, 0.8) + 0.03;             // (a lock: full through the middle, then a fine tip)
@@ -130,10 +156,11 @@ function plate(K, pts, O, A, B, t, col, o = {}) {
   for (let i = 0; i < n; i++) { const b0 = K.nv, v = out(N[i]), a = pts[i], b = pts[(i + 1) % n]; for (const p of [a, b]) for (const s of [1, -1]) vtx(K, at(p, s), v, mul(v, ol), c, 0.5, 0.5, m); tri(K, b0, b0 + 1, b0 + 2); tri(K, b0 + 1, b0 + 3, b0 + 2); }
 }
 const oval = (rx, ry, n = 16) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * PI2) * rx, Math.sin(i / n * PI2) * ry]);
+const MV = new Float32Array(R3.F * 40000), MI = new Uint16Array(240000);                        // (the same kind of list as R3's own: mixing kinds made every point ~40x slower to write)
 function mesh(key, make) {                                                                       // made once, kept
-  let M = R3.made.get(key); if (M) return M; const K = { V: [], I: [], nv: 0, ni: 0 }; make(K); let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  let M = R3.made.get(key); if (M) return M; const K = { V: MV, I: MI, nv: 0, ni: 0 }; make(K); let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (let i = 0; i < K.nv; i++) for (let j = 0; j < 3; j++) { const v = K.V[i * R3.F + j]; if (v < lo[j]) lo[j] = v; if (v > hi[j]) hi[j] = v; }
-  M = { V: new Float32Array(K.V), I: new Uint16Array(K.I), lo, hi, gl: null, g: null }; if (R3.made.size > 160) R3.made.clear(); R3.made.set(key, M); return M;
+  M = { V: K.V.slice(0, K.nv * R3.F), I: K.I.slice(0, K.ni), lo, hi, gl: null, g: null }; if (R3.made.size > 160) R3.made.clear(); R3.made.set(key, M); return M;
 }
 
 // ---- WEAPONS: the game's own drawing of each one, taken lying flat, then stood up in his hand with a thickness ----

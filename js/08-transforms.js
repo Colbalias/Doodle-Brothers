@@ -478,16 +478,6 @@ function drawHunterL3Cut(f) {
     sc.fillStyle = g; sc.beginPath(); sc.arc(P.x, P.y, rr, 0, Math.PI * 2); sc.fill();
     sc.strokeStyle = 'rgba(160,255,160,0.8)'; sc.lineWidth = 3; sc.beginPath(); sc.arc(P.x, P.y, rr, 0, Math.PI * 2); sc.stroke();
   }
-  // his EYES, close up: burning white... then RED
-  if (ph === 'eyes') {
-    const pz = a.pose || {}, lean = pz.lean || 0, hipY = -(LEG_UP + LEG_LOW - 1) - (pz.bob || 0) * LEG_SCALE;
-    const hx = (Math.sin(lean) * TORSO + Math.sin(lean) * NECK) * f.face, hy = hipY - Math.cos(lean) * TORSO - NECK;   // (his head, in his own units)
-    const H0 = toScreen(f.x + (hx + f.face * 6) * S, f.y + (hy - 2) * S), red = T >= C.redEyes, er = 2.4 * S * Z;    // (the eye: the front of his face)
-    sc.shadowColor = red ? '#ff3a1a' : '#ffffff'; sc.shadowBlur = 18 * Z;
-    sc.fillStyle = red ? '#ff4a1a' : '#ffffff'; sc.beginPath(); sc.ellipse(H0.x, H0.y, er * 1.6, er, 0, 0, Math.PI * 2); sc.fill();
-    if (red) { sc.fillStyle = '#ffd23f'; sc.beginPath(); sc.arc(H0.x, H0.y, er * 0.55, 0, Math.PI * 2); sc.fill(); }
-    sc.shadowBlur = 0;
-  }
   // the FLASHES
   const flash = (t0, d) => { if (T >= t0 && T < t0 + d) fill(`rgba(255,255,255,${1 - (T - t0) / d})`); };
   flash(C.flash1, 0.45); flash(C.flash2, 0.6);
@@ -1238,7 +1228,7 @@ function drawLeeCut(f) {
 // (x: along the line between them, + = his side, from the middle of the fight; y: up off the floor)
 const CG_CB = { src: 'sounds/battle/colby-comeback.wav', vol: 1.0, len: 21.38, fade: 0.22, fin: 20.58, up: 0.75, stand: 1.15, aura: 1.2, auraEnd: 2.85,
   crouch: 3.0, dash: 3.44, dashDur: 0.16, face: 3.6, burst: 5.05, slam: 17.85, walk: 19.4, cyan: '#5fe3ff', dust: '#c9a77c',
-  dmg: { hit: 0.45, big: 0.8, dome: 0.35, fill: 0.35, beam: 1.5, white: 2.5, orb: 0.3, punch: 3.5, slam: 6, fin: 9 } };
+  dmg: { hit: 0.63, big: 1.05, beam: 1.5, white: 2.5, punch: 3.5, slam: 6, fin: 9 } };
 const CG_P = (lean, bob, legA, legB, armA, armB) => pose({ lean, bob, legA, legB, armA, armB });
 const CG_POSE = {
   lie:    CG_P(0, 0, [0.15, 0.1], [-0.15, 0.1], [2.7, 0.2], [-2.7, -0.2]),
@@ -1284,52 +1274,96 @@ const CG_CPOSE = [[3.6, 'push'], [5.05, 'fly'], [5.42, 'crouch'], [5.75, 'guard'
   [8.75, 'guard'], [9.3, 'fly'], [9.4, 'jab'], [9.55, 'fly'], [9.78, 'tumble'], [10.07, 'lie'], [10.18, 'crouch'], [10.2, 'dome'], [12.05, 'kick'], [12.25, 'run'], [12.44, 'fly'], [12.6, 'crouch'],
   [12.8, 'stomp'], [13.0, 'cross'], [13.15, 'crouch'], [13.22, 'fly'], [13.35, 'crouch'], [13.47, 'upkick'], [13.75, 'crouch'], [13.95, 'fly'], [14.7, 'orb'], [16.27, 'cross'],
   [16.5, 'fly'], [16.62, 'kick'], [16.85, 'fly'], [17.5, 'stomp'], [17.88, 'kneel'], [18.6, 'stand'], [19.4, 'walk'], [20.15, 'coil'], [20.5, 'run'], [20.555, 'fin'], [21.15, 'stand']];
-// every hit in the song (found off the audio: [time, how hard]) - he lands one on EVERY one of them
-const CG_ON = [[6.02, 0.37], [6.08, 0.71], [6.26, 0.66], [6.34, 0.55], [6.39, 0.68], [6.50, 0.99], [6.65, 0.30], [6.71, 0.51], [6.76, 0.79], [6.87, 0.91], [6.91, 0.33], [7.01, 0.53], [7.12, 0.61], [7.22, 0.33], [7.27, 0.39], [7.31, 0.34], [7.45, 0.50], [7.49, 0.36], [7.55, 0.35], [7.62, 0.29], [7.71, 0.37], [7.84, 0.33], [8.00, 0.27], [8.13, 0.29], [8.28, 0.31], [8.41, 0.61], [8.67, 0.38], [8.79, 0.43], [8.96, 0.45], [9.06, 0.30], [9.12, 0.29], [9.25, 0.39], [9.32, 0.40], [9.37, 0.39], [9.47, 0.35], [9.66, 0.32], [9.74, 0.37], [9.79, 0.31], [9.85, 0.32], [10.05, 0.43], [10.29, 0.34], [10.36, 0.28], [10.45, 0.42], [10.56, 0.34], [10.74, 0.32], [10.79, 0.80], [10.97, 0.43], [11.04, 0.48], [11.10, 0.66], [11.28, 0.75], [11.37, 0.27], [11.49, 1.00], [11.59, 0.48], [11.70, 0.80], [11.78, 0.53], [11.82, 0.39], [11.87, 0.98], [11.95, 0.49], [12.12, 0.44], [12.22, 0.33], [12.28, 0.28], [12.45, 0.33], [12.50, 0.32], [12.77, 0.32], [12.83, 0.63], [12.92, 0.39], [13.20, 0.30], [13.29, 0.47], [13.53, 0.47], [13.58, 0.39], [13.79, 0.45], [13.89, 0.28], [13.97, 0.28], [14.08, 0.29], [14.18, 0.33], [14.33, 0.39], [14.45, 0.38], [14.62, 0.27], [14.98, 0.29], [15.04, 0.26], [15.08, 0.26], [15.23, 0.35], [15.30, 0.44], [15.37, 0.49], [15.42, 0.38], [15.48, 0.33], [15.59, 0.41], [15.63, 0.33], [15.67, 0.32], [15.71, 0.56], [15.76, 0.28], [15.81, 0.42], [15.87, 0.38], [15.91, 0.38], [15.99, 0.60], [16.03, 0.43], [16.09, 0.35], [16.13, 0.57], [16.17, 0.49], [16.25, 0.45], [16.33, 0.40], [16.53, 0.37], [16.60, 0.32], [16.65, 0.26], [16.70, 0.74], [16.74, 0.45], [17.04, 0.61], [17.16, 0.41], [17.41, 0.32], [17.57, 0.34], [17.62, 0.45], [17.83, 0.25]];
+// THE FIGHT, BLOW BY BLOW: [when it LANDS (off the audio's real hits), whose it is ('C' him / 'V' them / 'X' both at once - they
+// meet), the strike (CG_ST), what lands: hit / big / counter / clash / a set piece, { fx, side: which
+// side he comes from (time slowed / the sphere - he's all round them) }]. A blow's fully out exactly ON its time.
+const CG_BLOWS = [
+  [6.08, 'X', 'cross', 'clash'], [6.27, 'C', 'jab', 'hit'], [6.39, 'C', 'body', 'hit'], [6.49, 'C', 'round', 'big'],          // fists meet - jab, body, SPINNING ROUNDHOUSE
+  [6.62, 'V', 'cross', 'counter'], [6.75, 'C', 'elbow', 'big'], [6.87, 'C', 'palm', 'big', { fx: 'chidori' }],                             // they tag him - an elbow through it, CHIDORI into the chest
+  [7.00, 'V', 'hook', 'counter'], [7.11, 'C', 'low', 'hit'], [7.30, 'V', 'body', 'counter'], [7.445, 'C', 'round', 'big'],     // his low kick takes the leg - SPINNING HOOK KICK
+  [7.59, 'X', 'side', 'clash'], [7.71, 'C', 'upper', 'hit'], [7.93, 'C', 'body', 'hit', { side: 1 }], [8.125, 'V', 'side', 'counter', { side: 1 }],                  // shins meet - the uppercut takes it into the air
+  [8.27, 'C', 'knee', 'hit', { side: 1 }], [8.42, 'C', 'axe', 'big', { fx: 'drop' }], [8.78, 'X', 'cross', 'clash'], [8.95, 'C', 'side', 'hit'],        // an axe kick drops them - straight back in
+  [9.08, 'V', 'hook', 'counter'], [9.25, 'C', 'upkick', 'big'], [9.37, 'C', 'cross', 'hit', { side: 1 }], [9.46, 'V', 'elbow', 'counter', { side: 1 }],              // kicked up into the sky
+  [10.29, 'C', 'cross', 'hit', { side: 1 }], [10.45, 'C', 'knee', 'hit', { side: 1 }], [10.57, 'C', 'low', 'hit', { side: -1 }],            // TIME SLOWED: every one placed, from both sides
+  [10.79, 'C', 'round', 'big', { side: -1 }], [10.97, 'C', 'body', 'hit', { side: 1 }], [11.10, 'C', 'upper', 'big', { side: 1 }], [11.28, 'C', 'elbow', 'big', { side: -1 }],
+  [11.49, 'C', 'round', 'big', { side: 1 }], [11.70, 'C', 'side', 'big', { side: -1 }], [11.87, 'C', 'hammer', 'big', { side: 1 }],
+  [12.12, 'C', 'side', 'big'], [12.83, 'C', 'axe', 'big', { side: -1 }], [13.02, 'V', 'cross', 'counter', { side: -1 }], [13.19, 'C', 'body', 'hit', { side: -1 }], [13.53, 'C', 'upkick', 'white'],
+  [14.08, 'C', 'knee', 'big'], [14.185, 'V', 'hook', 'counter'], [14.32, 'C', 'elbow', 'hit'], [14.45, 'X', 'cross', 'ring'],
+  [14.815, 'C', 'cross', 'hit', { side: 1 }], [14.98, 'V', 'side', 'counter', { side: 1 }], [15.075, 'C', 'knee', 'hit', { side: 1 }], [15.22, 'C', 'round', 'hit', { side: -1 }],   // THE SPHERE
+  [15.375, 'V', 'hook', 'counter', { side: -1 }], [15.47, 'C', 'elbow', 'hit', { side: -1 }], [15.58, 'C', 'upper', 'hit', { side: 1 }], [15.715, 'X', 'side', 'clash', { side: 1 }], [15.865, 'V', 'cross', 'counter', { side: 1 }],
+  [16.055, 'C', 'jab', 'hit', { side: 1 }], [16.125, 'C', 'body', 'hit', { side: 1 }], [16.33, 'C', 'cross', 'punch'], [16.525, 'C', 'knee', 'hit'], [16.69, 'C', 'round', 'big'], [17.035, 'C', 'side', 'big'],
+].map(([t, who, mv, kind, o]) => ({ t, who, mv, kind, ...o }));
+// the strikes: drawn back -> all the way out. tip = what lands (hand / foot / knee / elbow), at = where on them, re = what it does to them
+const CG_ST = {
+  jab:    { w: CG_P(0.05, -10, [0.7, 0.6], [-0.7, 0.4], [0.35, -2.2], [0.75, -1.9]), h: CG_P(0.42, -8, [0.95, 0.5], [-0.85, 0.15], [1.66, 0], [0.7, -2.0]), tip: 'hA', at: 'head', re: 'head', kb: 10 },
+  cross:  { w: CG_P(-0.12, -10, [0.6, 0.6], [-0.75, 0.5], [0.9, -1.8], [-0.5, -1.9]), h: CG_P(0.62, -12, [1.1, 0.7], [-1.05, 0.1], [0.3, -2.1], [1.74, 0]), tip: 'hB', at: 'head', re: 'head', kb: 16 },
+  body:   { w: CG_P(0.25, -20, [0.95, 1.1], [-0.7, 0.8], [-0.7, -1.5], [0.8, -1.9]), h: CG_P(0.6, -20, [1.2, 1.1], [-1.05, 0.3], [1.42, -0.06], [0.5, -2.1]), tip: 'hA', at: 'gut', re: 'gut', kb: 9 },
+  palm:   { w: CG_P(-0.2, -14, [0.7, 0.7], [-0.8, 0.6], [-0.9, -1.4], [1.2, -0.7]), h: CG_P(0.7, -16, [1.25, 0.9], [-1.15, 0.1], [1.5, 0], [-1.0, -0.4]), tip: 'hA', at: 'gut', re: 'gut', kb: 22 },
+  hook:   { w: CG_P(-0.1, -10, [0.6, 0.6], [-0.75, 0.5], [-0.9, -1.1], [0.8, -1.9]), h: CG_P(0.45, -10, [0.95, 0.6], [-0.9, 0.2], [1.95, 0.45], [0.4, -2.1]), tip: 'hA', at: 'head', re: 'spin', kb: 14 },
+  elbow:  { w: CG_P(-0.05, -10, [0.6, 0.6], [-0.7, 0.5], [0.2, -2.3], [0.9, -1.5]), h: CG_P(0.62, -8, [1.15, 0.7], [-1.0, 0.1], [1.75, -2.5], [0.5, -1.6]), tip: 'eA', at: 'head', re: 'spin', kb: 14 },
+  upper:  { w: CG_P(0.45, -26, [1.1, 1.5], [-0.6, 1.2], [-0.4, -1.3], [0.7, -1.9]), h: CG_P(-0.12, 3, [0.35, 0.1], [-0.45, 0.05], [2.45, -0.35], [-0.5, -0.9]), tip: 'hA', at: 'head', re: 'up', kb: 8 },
+  hammer: { w: CG_P(-0.35, -2, [0.4, 0.3], [-0.6, 0.3], [2.95, -0.5], [2.8, -0.5]), h: CG_P(0.75, -16, [1.05, 1.0], [-0.95, 0.4], [1.6, 0], [1.5, 0]), tip: 'hA', at: 'head', re: 'down', kb: 6 },
+  knee:   { w: CG_P(0.2, -10, [0.1, 0.9], [-0.35, 0.3], [1.5, -0.4], [1.3, -0.5]), h: CG_P(-0.12, 0, [1.75, 2.35], [-0.3, 0.05], [0.9, -0.9], [0.7, -1.0]), tip: 'kA', at: 'gut', re: 'gut', kb: 10 },
+  low:    { w: CG_P(0.1, -8, [-0.5, 1.2], [-0.25, 0.4], [0.7, -1.9], [0.9, -1.7]), h: CG_P(-0.2, -10, [0.92, 0.02], [-0.35, 0.5], [-0.4, -0.8], [1.0, -1.7]), tip: 'fA', at: 'leg', re: 'leg', kb: 6 },
+  side:   { w: CG_P(-0.1, -8, [1.7, 2.3], [-0.2, 0.4], [0.7, -1.8], [0.8, -1.8]), h: CG_P(-0.52, -4, [1.6, 0], [-0.3, 0.1], [-0.5, -0.7], [0.9, -1.5]), tip: 'fA', at: 'gut', re: 'gut', kb: 26, fx: 'arc' },
+  round:  { w: CG_P(0.05, -10, [0.5, 1.9], [-0.3, 0.5], [0.9, -1.4], [-0.6, -0.9]), h: CG_P(-0.62, -2, [1.98, 0.02], [-0.28, 0.08], [-0.9, -0.3], [1.0, -1.2]), tip: 'fA', at: 'head', re: 'spin', kb: 24, fx: 'arc' },
+  upkick: { w: CG_P(0.35, -24, [0.6, 1.9], [-0.4, 1.2], [0.8, -1.5], [0.6, -1.6]), h: CG_P(-0.8, 0, [2.45, 0.02], [-0.25, 0.05], [-1.1, -0.3], [-0.7, -0.4]), tip: 'fA', at: 'head', re: 'up', kb: 8, fx: 'arc' },
+  axe:    { w: CG_P(-0.45, 2, [2.75, 0.05], [-0.15, 0.1], [-0.8, -0.4], [0.9, -0.9]), h: CG_P(0.12, -8, [1.5, 0.02], [-0.45, 0.4], [-1.1, -0.3], [0.7, -1.0]), tip: 'fA', at: 'head', re: 'down', kb: 8, fx: 'arc' },
+};
+const CG_RE = {   // what a blow does to whoever takes it - by where it lands
+  head: CG_P(-0.55, -5, [0.7, 0.3], [-0.55, 0.75], [0.15, -0.7], [-0.75, -0.5]),              // the head snaps back
+  spin: CG_P(-0.42, -10, [0.35, 0.7], [-0.9, 0.35], [-1.2, -0.3], [1.15, -0.2]),              // knocked round, arms swung out with it
+  gut:  CG_P(0.82, -12, [0.35, 0.45], [-0.15, 0.75], [1.15, -0.7], [0.95, -0.9]),             // folded over it
+  up:   CG_P(-0.85, 5, [0.75, 0.5], [0.2, 0.8], [-0.5, 0.2], [-0.95, 0.1]),                   // lifted off their feet, chin to the sky
+  leg:  CG_P(0.42, -22, [1.25, 1.95], [-0.35, 1.5], [0.9, -0.5], [-0.8, -0.3]),               // the leg goes from under them
+  down: CG_P(0.98, -22, [0.9, 1.5], [-0.3, 1.5], [0.4, 0.2], [-0.3, 0.2]),                    // hammered down
+};
+const CG_AT = { head: 80, gut: 57, leg: 22 };                   // how high up them each target is
+const cgEase = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const cgTip = (p, tip) => {                                      // where a pose puts that hand / foot / knee / elbow: x ahead of him, y up
+  const hip = LEG_UP + LEG_LOW - 1 + p.bob * LEG_SCALE, L = tip[0] === 'h' || tip[0] === 'e', q = L ? (tip[1] === 'A' ? p.armA : p.armB) : tip[1] === 'A' ? p.legA : p.legB, l1 = L ? 16 : LEG_UP, l2 = tip[0] === 'h' ? 15 : tip[0] === 'f' ? LEG_LOW : 0;
+  return { x: (L ? Math.sin(p.lean) * TORSO : 0) + Math.sin(q[0]) * l1 + Math.sin(q[0] - q[1]) * l2, y: hip + (L ? Math.cos(p.lean) * TORSO : 0) - Math.cos(q[0]) * l1 - Math.cos(q[0] - q[1]) * l2 };
+};
+for (const k in CG_ST) { const S = CG_ST[k]; S.r = cgTip(S.h, S.tip); }
+const cgBlowsAt = T => { let i = -1; while (i + 1 < CG_BLOWS.length && CG_BLOWS[i + 1].t <= T) i++; return [CG_BLOWS[i] || null, CG_BLOWS[i + 1] || null]; };
+// how far apart they are when it lands: his fist (foot...) ON them
+const cgGap = (b, sc, sv) => { const r = CG_ST[b.mv].r.x * 0.93; return b.who === 'X' ? r * (sc + sv) - 4 : r * (b.who === 'C' ? sc : sv) + (CG_ST[b.mv].tip[0] === 'h' || CG_ST[b.mv].tip[0] === 'f' ? 11 : 7) * (b.who === 'C' ? sv : sc); };
+function cgFight(T, pc, pv, sc, sv, hold) {                      // puts them in range for the blow (hold: they're frozen in his time - only he moves)
+  const [P, N] = cgBlowsAt(T), tp = P ? T - P.t : 9, tn = N ? N.t - T : 9, wP = 1 - cgEase(0.1, 0.24, tp), wN = 1 - cgEase(0.06, 0.16, tn), w = Math.max(wP, wN);
+  if (w <= 0) return 0;
+  const cur = wN > 0 && N && (!P || wP <= 0 || tp > Math.min(0.06, (N.t - P.t) * 0.45)) ? N : P, side = cur.side || Math.sign(pc.x - pv.x) || 1, kb = P ? CG_ST[P.mv].kb * (P.who === 'X' ? 1.4 : 1) : 0;
+  let d = P && wP > 0 ? cgGap(P, sc, sv) + kb * easeOut(clamp(tp / 0.07, 0, 1)) : cgGap(N, sc, sv) + 30;
+  if (N && wN > 0) d = lerp(d, cgGap(N, sc, sv), Math.pow(clamp(1 - (tn - 0.004) / 0.085, 0, 1), 1.6));                     // (the step in, right behind the strike)
+  if (hold) pc.x = lerp(pc.x, pv.x + side * d, w);
+  else { const push = P && P.who !== 'X' ? (P.who === 'C' ? -1 : 1) * side * kb * 0.45 * (1 - cgEase(0.05, 0.22, tp)) * clamp(tp / 0.04, 0, 1) : 0, c = (pc.x + pv.x) / 2 + push; pc.x = lerp(pc.x, c + side * d / 2, w); pv.x = lerp(pv.x, c - side * d / 2, w); }
+  if (Math.max(pc.y, pv.y) > 24) {                                // (in the air: level with each other, whoever's hitting lined up with what he's aiming at)
+    const S = CG_ST[cur.mv], y = hold ? pv.y : (pc.y + pv.y) / 2, up = cur.who === 'X' ? 0 : clamp(CG_AT[S.at] * (cur.who === 'C' ? sv : sc) - S.r.y * (cur.who === 'C' ? sc : sv), -40, 40);
+    pc.y = lerp(pc.y, y + (cur.who === 'C' ? up : 0), w); pv.y = lerp(pv.y, y + (cur.who === 'V' ? up : 0), w); pc.y = Math.max(0, pc.y); pv.y = Math.max(0, pv.y);
+  }
+  return w;
+}
+// one of them ('C' him / 'V' them) at that moment: drawn back, struck, holding it through - or taking one
+function cgFightPose(me, T, base, back) {                        // (back: it's come from behind them)
+  const [P, N] = cgBlowsAt(T); let p = base;
+  if (P) {
+    const t = T - P.t, S = CG_ST[P.mv];
+    if (P.who === me || P.who === 'X') p = t < 0.07 ? S.h : lerpPose(S.h, base, cgEase(0.07, 0.2, t));                       // (held right through it)
+    else if (t < 0.3) { let q = CG_RE[S.re]; if (back) q = { ...q, lean: -q.lean }; p = lerpPose(base, q, clamp((t + 0.012) / 0.028, 0, 1) * (1 - cgEase(0.11, 0.3, t))); }
+  }
+  if (N && (N.who === me || N.who === 'X')) {
+    const S = CG_ST[N.mv], t = N.t - T, from = Math.min(0.17, P ? Math.max(0.05, (N.t - P.t) - 0.055) : 0.17), out = 0.038;
+    if (t < from) p = t > out ? lerpPose(p, S.w, easeOut(clamp((from - t) / Math.max(0.012, from - out), 0, 1))) : lerpPose(S.w, S.h, Math.pow(1 - t / out, 1.5));
+  }
+  return { ...p, raw: true };
+}
 // the set pieces - and his TIME SLOW: a BRAWL till 16s, then they barely move and it's all him till the slam
 const CG_TS = { on: 15.99, off: 17.85, color: '#b39dff' };
 const CG_TSW = [[10.1, 12.0], [15.99, 17.85]];                   // (his TIME SLOWS - when they're on)
 const cgTs = T => CG_TSW.find(w => T >= w[0] && T < w[1]);
-const CG_SET = [[5.05, 'burst'], [9.78, 'spiked'], [10.07, 'floored'], [10.1, 'tstop'], [12.0, 'tres'], [12.12, 'big'], [12.5, 'beam'], [12.83, 'big'], [13.29, 'beam'], [13.53, 'white'], [14.08, 'big'],
-  [14.45, 'ring'], [15.99, 'tstop'], [16.33, 'punch'], [16.7, 'big'], [17.04, 'big'], [17.41, 'vbeam'], [17.85, 'slam']];
-const CG_HITS = (() => {
-  const L = CG_SET.slice(); let n = 0, c = 0;
-  const ctr = k => (c++ % 3 === 2 ? 'counter' : k);                              // (a BRAWL: every third beat it's THEM landing one on him)
-  let e = 0; const even = k => (e++ % 2 ? 'counter' : k);                         // (14-16s: blow for blow - every other beat is theirs)
-  for (const [t, s] of CG_ON) {
-    if (CG_SET.some(([u]) => Math.abs(u - t) < 0.04)) continue;
-    let k = null;
-    if (t >= 6.0 && t < 9.45) k = s >= 0.6 ? (n++ % 2 ? 'clash' : 'big') : ctr('hit');
-    else if (t >= 9.5 && t < 10.2) k = 'counter';                                  // (their moment: the kick that spikes him down)
-    else if (t >= 10.2 && t < 12.0) k = s >= 0.6 ? 'big' : 'dome';                // (time slowed: all him)
-    else if (t >= 14.75 && t < CG_TS.on) k = even('orb');
-    else if (t >= CG_TS.on && t < 16.3) k = 'orb';
-    else if (t >= 12.0 && t < 17.85) k = t >= 14.0 && t < CG_TS.on ? even('fill') : t < CG_TS.on ? ctr('fill') : 'fill';    // (time running again: they fight back)                                  // (lands if he's on them right then)
-    if (k) L.push([t, k]);
-  }
-  return L.sort((a, b) => a[0] - b[0]);
-})();
-const CG_CTR = CG_HITS.filter(h => h[1] === 'counter').map(h => h[0]);   // (when THEY swing)
-// HIS COMBO: his OWN moves (the bare-handed set), one after another - each one wound up, snapped out and HELD through,
-// not a new pose flicked in on every beat. [from, to, move, { turn: whips round (back to them) just before it lands,
-// flip: full flips through it in the air, fx: 'arc' a kick swoosh / 'chidori' lightning / 'drop' a streak down }]
-const CG_COMBO = [
-  [6.00, 6.26, 'p1'], [6.26, 6.48, 'punch2'], [6.48, 6.85, 'k2', { turn: true, fx: 'arc' }],                    // jab, cross - SPINNING ROUNDHOUSE on the big beat
-  [6.85, 7.10, 'jab', { fx: 'chidori', src: 'main' }], [7.10, 7.43, 'jab2', { fx: 'arc', src: 'main' }],         // CHIDORI IMPALE - a high kick -
-  [7.43, 7.71, 'jab3', { turn: true, fx: 'arc', src: 'main' }],                                                 // - the SPINNING HOOK KICK
-  [7.71, 8.13, 'k1', { flip: 1, fx: 'arc' }], [8.13, 8.41, 'nair', { flip: 1, fx: 'arc' }],                      // up after them: SPINNING JUMP GUT KICK, SPLIT KICK SPIN
-  [8.41, 8.75, 'dair', { fx: 'drop' }],                                                                         // METEOR PUNCH - drops them
-  [8.75, 9.09, 'dashAttack', { fx: 'arc' }], [9.09, 9.30, 'upGround', { flip: 1, fx: 'arc' }],                  // STORMFIRE KICK - the CORKSCREW KICK throws them up
-  [9.30, 9.47, 'fairR'],                                                                                        // an AIR STRAIGHT on the way up
-  [12.0, 12.25, 'sideGround', { fx: 'arc' }],                                                                   // FLYING SPIN KICK - out of the dome
-  [13.42, 13.75, 'k4', { fx: 'arc' }],                                                                          // LIFTING HIGH KICK - into the white-out
-  [16.27, 16.5, 'pFinish'], [16.62, 16.85, 'hwoKick3', { turn: true, fx: 'arc' }],                              // SUPERMAN PUNCH - TORNADO FINISHER
-  [17.5, 17.88, 'kFinish', { fx: 'drop' }],                                                                     // HEAVEN'S AXE - down onto them
-];
-// ...and in the FLURRIES (the dome, the sphere, time slowed): every blow the NEXT move in this list - never the same twice running
-const CG_FLURRY = [['p6'], ['k6', 'arc'], ['punch3'], ['bair', 'arc', 'turn'], ['k5'], ['nairR', 'arc', 'turn'], ['k3', 'arc'], ['punch1'], ['hwoKick2', 'arc', 'turn'],
-  ['fairR'], ['kSpin', 'arc', 'turn'], ['dairR', 'drop'], ['k2', 'arc', 'turn'], ['punch2'], ['fair', 'arc'], ['upRanged'], ['kneeDrop'], ['k4', 'arc']];
-const CG_AIR_FLURRY = [['fairR'], ['bair', 'arc', 'turn'], ['uair', 'arc', 'flip'], ['nairR', 'arc', 'turn'], ['k3', 'arc'], ['fair', 'arc'], ['dairR', 'drop'], ['nair', 'arc', 'flip'], ['k1', 'arc', 'flip'], ['bairR']];
+const CG_SET = [[5.05, 'burst'], [9.78, 'spiked'], [10.07, 'floored'], [10.1, 'tstop'], [12.0, 'tres'], [12.5, 'beam'], [13.29, 'beam'], [15.99, 'tstop'], [17.41, 'vbeam'], [17.85, 'slam']];
+const CG_HITS = CG_SET.concat(CG_BLOWS.map(b => [b.t, b.kind, b])).sort((a, b) => a[0] - b[0]);
+// (the last fall: HEAVEN'S AXE, down onto them)
+const CG_COMBO = [[17.5, 17.88, 'kFinish', { fx: 'drop', at: 17.84 }]];
 const cgMove = (k, src) => (src === 'main' ? COLBY_MOVES[k] : CHARACTERS.COLBY.bareMoves[k]) || CHARACTERS.COLBY.bareMoves[k] || COLBY_MOVES[k];
 const cgCombo = T => CG_COMBO.find(m => T >= m[0] && T < m[1]);
 const cgNoSc = p => { if (!p || !p.sc) return p; const q = { ...p }; delete q.sc; return q; };   // (bare hands - no scythe in it)
@@ -1479,22 +1513,14 @@ function stepCgComeback(f, a, dt) {
   if (!v.action || v.action.type !== 'leeVictim') v.action = { type: 'leeVictim', t: 0, by: f, buryY: v.action && v.action.buryY };
   const X = x => cx + sd * x, put = (g, x, y) => { g.x = x; g.y = y; g.vx = g.vy = 0; g.ground = y >= gy - 1; g.onPlatform = null; };
   let pc = cgTrack(CG_C, T), pv = cgTrack(CG_V, T);
-  const st = a.strike || { t: -9, i: 0 }, sk = clamp(1 - (T - st.t) / 0.09, 0, 1), tsw = cgTs(T), ts = !!tsw;
-  // inside the DOME and the SPHERE: they're slowed to nothing, and he's all round them at once - every beat from a new side
-  const ct = a.ctr || { t: -9, i: 0 }, ck = clamp(1 - (T - ct.t) / 0.09, 0, 1), bi = st.i + ct.i;
-  if (T >= 10.2 && T < 12.0) { pv = ts ? { x: -50 + Math.sin(T * 1.3) * 3, y: 0 } : { x: -50 + Math.sin(T * 7) * 12, y: Math.max(0, Math.sin(T * 9 + 2) * 26) }; const s2 = bi % 2 ? 1 : -1; pc = { x: pv.x + s2 * 42, y: hash(bi * 3.1) < 0.35 ? 30 + 40 * hash(bi) : 0 }; }
-  if (T >= 14.7 && T < 16.27) { pv = { x: -175 + Math.sin(T * (ts ? 1.3 : 6)) * (ts ? 4 : 14), y: 335 + (ts ? 0 : Math.sin(T * 5) * 12) }; const an = hash(bi * 2.7) * Math.PI * 2; pc = { x: pv.x + Math.cos(an) * 40, y: pv.y + Math.sin(an) * 34 }; }
-  const brawl = T >= 6.0 && !ts && T < CG_TS.off, nc = brawl ? CG_CTR.find(t => t > T - 0.14) : undefined, ncI = CG_CTR.indexOf(nc);
-  if (nc !== undefined && T >= nc - 0.1) { const tw2 = Math.sign(pc.x - pv.x) || 1, u = T < nc ? -(nc - T) / 0.1 : 1 - (T - nc) / 0.14; pv.x += tw2 * (u < 0 ? 6 * u : 14 * u); }   // (THEM: drawing back... and lunging into it)
-  if (brawl) { pv.x += Math.sin(T * 9) * 4; pv.y += pv.y > 40 ? Math.sin(T * 7) * 6 : 0; }   // (never still - on their toes)
-  const tw = Math.sign(pv.x - pc.x) || -1; pc.x += tw * 9 * sk - tw * 8 * ck; pv.x += tw * (ts ? 3 : 7) * sk - tw * 9 * ck;   // (each blow: he snaps in, they rock back)
-  if (T >= 6.0 && T < 9.45 && Math.abs(pc.x - pv.x) < 60) { const m = (pc.x + pv.x) / 2, sg = Math.sign(pc.x - pv.x) || 1; pc.x = m + sg * 30; pv.x = m - sg * 30; }   // (in range of each other - not on top of each other)
-  const lastHit = st.t;
+  const tsw = cgTs(T), ts = !!tsw;
+  if (T >= 10.2 && T < 12.0) { pv = { x: -50 + Math.sin(T * 1.3) * 3, y: 0 }; pc = { x: pc.x, y: 0 }; }                         // (THE DOME: they're slowed to nothing, he's all round them)
+  if (T >= 14.7 && T < 16.27) { pv = { x: -175 + Math.sin(T * 1.3) * 4, y: 335 }; pc = { x: pc.x, y: 335 }; }                    // (THE SPHERE)
+  const fw = T >= 5.9 && T < 17.3 ? cgFight(T, pc, pv, S, (v.look && v.look.scale) || 1, ts) : 0;                                 // IN RANGE: every blow connects
   // HIM
   let cp = cgStep(CG_CPOSE, T);
   if (cp === 'dome') cp = 'run'; else if (cp === 'orb') cp = 'fly';
   const cmb = T >= 6.0 ? cgCombo(T) : null;
-  if (ck > 0 && ck >= sk && T >= 6.0 && !cmb) cp = pc.y > 40 ? 'tumble' : 'stag';       // (rocked by one of theirs - not mid-move: he powers through those)
   const walking = cp === 'walk' && T < 20.15;
   if (walking) { const w = Math.sin(T * 9); a.pose = CG_P(0.08, -3, [0.45 * w, 0.25], [-0.45 * w, 0.25], [-0.3 * w, -0.3], [0.3 * w, -0.3]); }
   else if (cp === 'lie') a.pose = { ...CG_POSE.lie, spin: sd * Math.PI / 2 };
@@ -1506,20 +1532,17 @@ function stepCgComeback(f, a, dt) {
     const air = pc.y > 40, hand = () => ({ x: f.x + f.face * 46, y: f.y - 62 });
     let mv = null, u = 0, o = {}, flipK = -1, turnNow = false, base = a.pose, back = 0, tag = null;
     if (cmb) {
-      const [t0, t1, key, oo = {}] = cmb, h = t0 + Math.min(0.1, (t1 - t0) * 0.4);        // (it LANDS ~0.1s in - the rest is the follow-through)
+      const [t0, t1, key, oo = {}] = cmb, h = oo.at;                                        // (when it LANDS)
       mv = cgMove(key, oo.src); o = oo; tag = 'c' + t0;
-      u = T < h ? 0.2 * clamp((T - t0) / (h - t0), 0, 1) : 0.2 + 0.8 * clamp((T - h) / 0.045, 0, 1);
+      u = T < h - 0.04 ? 0.2 * clamp((T - t0) / (h - 0.04 - t0), 0, 1) : 0.2 + 0.8 * clamp((T - h + 0.04) / 0.04, 0, 1);
       back = clamp((T - (t1 - 0.05)) / 0.05, 0, 1) * 0.3;                                   // (only a hint of recovery - the next one's already coming)
       if (o.turn && T >= h - 0.08 && T < h - 0.015) turnNow = true;
       if (o.flip) flipK = clamp((T - t0) / (t1 - t0), 0, 1);
       if (T >= h && ev(tag)) cgMoveFx(a, f, o.fx, air, hand());
-    } else if (T >= 6.0 && T < CG_TS.off && st.t > 0 && T - st.t < 0.3 && !walking && cp !== 'lie' && !(ck > 0 && ck >= sk)) {
-      const L = air ? CG_AIR_FLURRY : CG_FLURRY, e = L[st.i % L.length];
-      mv = cgMove(e[0]); u = clamp((T - st.t + 0.02) / 0.05, 0, 1); tag = 'f' + st.t;
-      back = clamp((T - st.t - 0.18) / 0.12, 0, 1);
-      if (e.includes('turn') && T - st.t < 0.025) turnNow = true;
-      if (e.includes('flip')) flipK = clamp((T - st.t) / 0.28, 0, 1);
-      if (ev(tag)) cgMoveFx(a, f, e[1], air, hand());
+    }
+    if (fw > 0 && !mv) {                                              // THE FIGHT: his strike, or what theirs did to him
+      const [P] = cgBlowsAt(T); a.pose = cgFightPose('C', T, fw < 1 ? lerpPose(a.pose, CG_POSE.guard, fw) : CG_POSE.guard, false);
+      if (P && P.who === 'C' && T - P.t < 0.05 && ev('mv' + P.t)) cgMoveFx(a, f, P.fx || CG_ST[P.mv].fx, air, hand());
     }
     if (mv) {
       let p = cgMovePose(mv, u);
@@ -1540,20 +1563,14 @@ function stepCgComeback(f, a, dt) {
     if (u >= 0.7 && ev('finLand')) { dust(v.x, gy, 40, 4); shake = Math.max(shake, 26); sfx.slam(); burst(v.x, gy - 8, ['#8a7d6a', C.dust], 26, -Math.PI / 2, 1.2, 700, { grav: 1200 }); }
     if (u >= 0.7 && u < 1) dust(v.x, gy, 3, 2);
   } else put(v, X(pv.x), buried ? v.action.buryY + FK.bury.sink : gy - pv.y + (T >= C.slam && T - C.slam < 1.05 && !a.parried ? LIE_Y : 0));
-  v.face = Math.sign(f.x - v.x) || sd;
-  let vp = T < C.burst ? CG_POSE.push : pv.y > 40 ? CG_POSE.tumble : T - lastHit < 0.16 ? CG_POSE.stag : CG_POSE.guard;
-  for (const [t, k] of CG_HITS) if (k === 'clash' && T >= t - 0.08 && T < t + 0.1) vp = CG_POSE.jab;
-  if (brawl) {                                                       // IN THE BRAWL they fight: a guard on their toes, a wind-up, the blow - and a flinch when he lands one
-    const b = Math.sin(T * 16), w = Math.sin(T * 11), air = pv.y > 40;
-    vp = CG_P(air ? 0.2 : 0.25, -10 + 3 * b, [air ? 1.0 : 0.8 + 0.1 * b, air ? 1.2 : 0.6], [air ? -0.6 : -0.7, air ? 0.9 : 0.4], [1.1 + 0.25 * w, -1.6], [0.7 - 0.25 * w, -1.8]);
-    if (nc !== undefined && T >= nc - 0.1) vp = T < nc ? lerpPose(vp, CG_POSE.coil, clamp((T - nc + 0.1) / 0.1, 0, 1)) : CG_POSE[(air ? ['kick', 'cross', 'knee'] : ['jab', 'cross', 'kick'])[ncI % 3]];
-    else if (sk > 0) vp = lerpPose(vp, air ? CG_POSE.tumble : CG_POSE.stag, sk);
-    for (const [t, k] of CG_HITS) if (k === 'clash' && T >= t - 0.08 && T < t + 0.1) vp = CG_POSE.jab;
-  }
+  if (ts && fw > 0) v.face = a.tsFace || (a.tsFace = v.face); else { a.tsFace = 0; v.face = Math.sign(f.x - v.x) || sd; }          // (frozen in his time they can't turn to follow him)
+  let vp = T < C.burst ? CG_POSE.push : pv.y > 40 ? CG_POSE.tumble : CG_POSE.guard;
+  if (fw > 0 && !ts) vp = cgFightPose('V', T, fw < 1 ? lerpPose(vp, CG_POSE.guard, fw) : CG_POSE.guard, false);
   if (T >= 9.7 && T < 9.85) vp = CG_POSE.kick;                       // (the kick that spikes him)
   if (ts) {                                                          // SLOWED: they barely move - drifting into the blows like it's underwater
     if (a.tsW !== tsw[0]) { a.tsW = tsw[0]; a.tsPose = v.action.pose || CG_POSE.guard; }
-    vp = lerpPose(a.tsPose, pv.y > 40 ? CG_POSE.tumble : CG_POSE.stag, clamp((T - tsw[0]) / 6, 0, 1) * 0.8 + 0.15 * sk);
+    const slow = lerpPose(a.tsPose, pv.y > 40 ? CG_POSE.tumble : CG_POSE.stag, clamp((T - tsw[0]) / 6, 0, 1) * 0.8), hurt = cgFightPose('V', T, slow, (Math.sign(f.x - v.x) || 1) !== v.face);
+    vp = { ...lerpPose(slow, hurt, 0.85), raw: true };
   }
   if (T >= C.fin && !a.parried) vp = T - C.fin < 0.3 ? { ...CG_POSE.tumble, spin: a.finDir * Math.min(1, (T - C.fin) / 0.3) * Math.PI * 2 } : T - C.fin < 0.6 ? { ...CG_POSE.lie, spin: -a.finDir * Math.PI / 2 } : CG_POSE.kneel;
   else if (buried) vp = a.parried ? CG_POSE.stand : CG_P(-0.15, 0, [0.1, 0.1], [-0.1, 0.1], [1.5 + 0.12 * Math.sin(T * 14), 0.7], [-1.5 - 0.12 * Math.sin(T * 12), -0.7]);
@@ -1566,23 +1583,23 @@ function stepCgComeback(f, a, dt) {
   cgBolt(a, f, T);
   // THE BEATS
   const fxAt = (kind, x, y) => a.fx.push({ kind, x, y, t0: T });
+  let hy = 55;                                                       // (how high up them it lands)
   const hitV = (dmg, big) => {
     v.damage += dmg * pw; if (v.minion && v.owner && v.owner.respawnTimer <= 0) v.owner.damage += dmg * pw * cloneLink(v.owner);
     v.hitFlash = 0.12; hitstop = Math.max(hitstop, big ? 0.035 : 0.01); shake = Math.max(shake, big ? 20 : 9); sfx.hit(big ? 0.8 : 0.4);
-    burst(v.x, v.y - 55, ['#ffffff', C.cyan], big ? 22 : 10, v.x > f.x ? 0 : Math.PI, 0.9, big ? 800 : 550, { grav: 0 });
-    particles.push({ x: v.x, y: v.y - 55, vx: 0, vy: 0, life: 0.1, max: 0.1, r: big ? 30 : 18, type: 'impact' });
-    if (big && T >= 12) { impactFrame = Math.max(impactFrame, 0.06); impactAt = { x: v.x, y: v.y - 55, ang: 0, all: true, focus: true, invert: true }; }
+    burst(v.x, v.y - hy, ['#ffffff', C.cyan], big ? 22 : 10, v.x > f.x ? 0 : Math.PI, 0.9, big ? 800 : 550, { grav: 0 });
+    particles.push({ x: v.x, y: v.y - hy, vx: 0, vy: 0, life: 0.1, max: 0.1, r: big ? 30 : 18, type: 'impact' });
+    if (big && T >= 12) { impactFrame = Math.max(impactFrame, 0.06); impactAt = { x: v.x, y: v.y - hy, ang: 0, all: true, focus: true, invert: true }; }
   };
   const D = C.dmg;
-  for (const [t, k] of CG_HITS) {
+  for (const [t, k, b] of CG_HITS) {
     if (T < t || !ev('h' + t)) continue;
+    hy = b ? CG_AT[CG_ST[b.mv].at] * ((v.look && v.look.scale) || 1) : 55;
     const mx = (f.x + v.x) / 2, my = Math.min(f.y, v.y) - 55;
-    let landed = !['burst', 'tstop', 'floored', 'ring', 'vbeam', 'slam'].includes(k);
     switch (k) {
       case 'burst': fxAt('burst', mx, my); shake = Math.max(shake, 30); sfx.huge(); sfx.clash(true); dust(mx, gy, 40, 3.5); break;
       case 'clash': fxAt('clash', mx, my); sfx.clash(false); shake = Math.max(shake, 12); dust(mx, gy, 14, 2); burst(mx, my, ['#ffffff', C.cyan, '#ff9a6a'], 16, 0, Math.PI, 650, { grav: 0 }); break;
-      case 'hit': hitV(D.hit, false); fxAt('spark', v.x, v.y - 55); break;
-      case 'fill': if (Math.abs(f.x - v.x) < 110 && Math.abs(f.y - v.y) < 110) { hitV(D.fill, false); fxAt('spark', v.x, v.y - 55); } else landed = false; break;
+      case 'hit': hitV(D.hit, false); fxAt('spark', v.x, v.y - hy); break;
       case 'tstop':                                                  // TIME SLOW - the world drains, the clock stops
         fxAt('tstop', f.x, f.y - 55); shake = Math.max(shake, 18); sfx.clash(true); sfx.huge();
         auraWaves.push({ x: f.x, y: f.y - 55, t: 0, dur: 0.45, max: 900, color: CG_TS.color }); auraWaves.push({ x: f.x, y: f.y - 55, t: -0.06, dur: 0.4, max: 600, color: '#ffffff' });
@@ -1590,17 +1607,15 @@ function stepCgComeback(f, a, dt) {
         break;
       case 'tres':                                                   // time runs again - and they're straight back at him
         fxAt('tres', v.x, v.y - 55); shake = Math.max(shake, 14); sfx.clash(false); auraWaves.push({ x: v.x, y: v.y - 55, t: 0, dur: 0.3, max: 300, color: '#ffffff' }); break;
-      case 'big': hitV(D.big, true); fxAt('clash', v.x, v.y - 55); break;
-      case 'dome': hitV(D.dome, false); fxAt('spark', v.x, v.y - 55); break;
-      case 'counter': landed = false; if (T >= 12 && (Math.abs(f.x - v.x) > 110 || Math.abs(f.y - v.y) > 110)) break; a.ctr = { t, i: ((a.ctr && a.ctr.i) || 0) + 1 };   // THEM landing one on HIM (it's a brawl)
-        f.hitFlash = 0.1; shake = Math.max(shake, 10); sfx.hit(0.5); fxAt('spark', f.x, f.y - 55);
-        burst(f.x, f.y - 55, ['#ffffff', '#ffd0a0'], 10, f.x > v.x ? 0 : Math.PI, 0.9, 500, { grav: 0 }); break;
+      case 'big': hitV(D.big, true); fxAt('clash', v.x, v.y - hy); break;
+      case 'counter': hy = CG_AT[CG_ST[b.mv].at] * S;                      // THEM landing one on HIM (it's a brawl)
+        f.hitFlash = 0.1; shake = Math.max(shake, 10); sfx.hit(0.5); fxAt('spark', f.x, f.y - hy);
+        burst(f.x, f.y - hy, ['#ffffff', '#ffd0a0'], 10, f.x > v.x ? 0 : Math.PI, 0.9, 500, { grav: 0 }); break;
       case 'spiked': shake = Math.max(shake, 16); sfx.hit(0.7); burst(f.x, f.y - 50, ['#ffffff', '#ffd0a0'], 14, Math.PI / 2, 1, 600, { grav: 0 }); break;
       case 'floored': shake = Math.max(shake, 22); sfx.slam(); dust(f.x, gy, 40, 3); a.craters.push({ x: f.x, y: gy, r: 70 }); fxAt('dome', X(-50), gy); break;   // (he hits the floor - and gets straight back into it, in a dome of dust)
       case 'beam': hitV(D.beam, true); fxAt('beam', v.x, v.y - 55); if (sfx.beam) sfx.beam(0.5); else sfx.whoosh(true); break;
       case 'white': hitV(D.white, true); fxAt('white', v.x, v.y - 55); sfx.clash(true); break;
       case 'ring': fxAt('ring', v.x, v.y - 55); sfx.huge(); shake = Math.max(shake, 20); break;
-      case 'orb': hitV(D.orb, false); fxAt('spark', v.x, v.y - 55); if (ev('orbIn')) fxAt('orb', X(-175), gy - 390); break;
       case 'punch': hitV(D.punch, true); fxAt('flash', v.x, v.y - 55); sfx.clash(true); break;
       case 'vbeam': fxAt('vbeam', v.x, v.y - 55); if (sfx.beam) sfx.beam(1); else sfx.huge(); shake = Math.max(shake, 18); break;
       case 'slam': {                                                 // INTO THE GROUND - a pillar of dust
@@ -1618,7 +1633,7 @@ function stepCgComeback(f, a, dt) {
         break;
       }
     }
-    if (landed) a.strike = { t, i: ((a.strike && a.strike.i) || 0) + 1 };
+    if (b) a.strike = { t };
   }
   if (T >= C.fin && !a.parried && ev('fin')) {                       // THE FINAL PUNCH - everything he's got
     const hx = v.x, hy = v.y - 55;
@@ -1632,6 +1647,7 @@ function stepCgComeback(f, a, dt) {
     cracks.push({ x: hx, y: gy, life: 4, max: 4, seed: (hx * 2.3) % 1000, size: 2 });
     fxAt('final', hx, hy);
   }
+  if (T >= 14.75 && T < 15.9 && ev('orbIn')) fxAt('orb', X(-175), gy - 390);
   a.fx = a.fx.filter(e => T - e.t0 < 2.2);
   // THE CAMERA
   const far = Math.abs(f.x - v.x), hi = Math.max(gy - f.y, gy - v.y);

@@ -154,13 +154,13 @@ function iSpeedLines(cx, cy, n, col, a, inner, T, seed = 1, w = 9) {
 function iStreaks(ang, n, col, a, T, seed = 3, len = 420, w = 3) {
   if (a <= 0) return;
   const c = Math.cos(ang), s = Math.sin(ang), R = iFull();
-  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineCap = 'round';
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col; ctx.rotate(ang);   // (thin bars, not strokes: the same picture for a fraction of the work)
   for (let i = 0; i < n; i++) {
     const ph = (T * (2.5 + ih(i, seed) * 3) + ih(i, seed + 1)) % 1;
     const px = R.x + ih(i, seed + 2) * R.w, py = R.y + ih(i, seed + 4) * R.h, d = (ph - 0.5) * 2600, L = len * (0.4 + ih(i, seed + 5));
     const x = px + c * d, y = py + s * d;
-    ctx.lineWidth = w * (0.4 + ih(i, seed + 6));
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - c * L, y - s * L); ctx.stroke();
+    const b = w * (0.4 + ih(i, seed + 6));
+    ctx.fillRect(x * c + y * s - L, y * c - x * s - b / 2, L, b);
   }
   ctx.restore();
 }

@@ -340,23 +340,25 @@ function playPerfectShield() {
 // cancelled, hit, or fully charged).
 // ---- Sword slash (sounds/sword-slash.mp3 via sounds/slash-sfx.js): Colby's neutral scythe swings ----
 // One swoosh in the file, loudest ~0.25s in: play from 0.12s so it lands right as the swing comes out.
-// ---- MENU MUSIC (the dance house mix, split into its 36 songs: sounds/menu/menu-01..36.mp3) ----
+// ---- MENU MUSIC (the dance house mix, split into its 36 songs: sounds/menu/menu-01..36.mp3, less the ones in 'cut') ----
 // Plays on the home screen and every menu (options, controls, character select, results, online lobby) for as long
 // as the game is open. The songs come in a SHUFFLED order: none repeats until all of them have played (the bag is
 // remembered between sessions, and a fresh bag never starts with the song that just played). A fight PAUSES it (fading
 // out) and the menus RESUME the same song from where it was. Each song fades in and out a little (they were cut out of a
 // continuous mix, so their very starts and ends are mid-blend). Follows the music volume / sound on-off.
-const MENU_MUSIC = { vol: 0.42, fadeIn: 1.2, edgeFade: 1.6, switchTime: 0.8, count: 36 };
+const MENU_MUSIC = { vol: 0.42, fadeIn: 1.2, edgeFade: 1.6, switchTime: 0.8, count: 36,
+  cut: [27],              // songs taken OUT (counted from 0): menu-28 is 'Blue (Da Ba Dee)'
+  end: { 26: 166.9 } };    // songs that stop early (seconds): menu-27's last half minute is already 'Blue' coming in
 const MENU_BAG_KEY = 'doodle-menu-bag';
 const menuMusic = { el: null, next: null, song: -1, level: 0, unlocked: false, first: true };
 const MUSIC_SCENES = new Set(['home', 'options', 'controls', 'select', 'rules', 'stagevote', 'movesets', 'arcade', 'minigames', 'hunterball', 'chess', 'poker', 'blackjack', 'shop']);   // where the menu music plays (select = the online lobby too; rules = the presets; arcade + hunterball = their pick / bracket / result screens - their fights are scene 'fight')
 const menuSongFile = i => 'sounds/menu/menu-' + String(i + 1).padStart(2, '0') + '.mp3';
 function nextMenuSong() {                     // the next song out of the shuffled bag
   let st = null; try { st = JSON.parse(localStorage.getItem(MENU_BAG_KEY)); } catch (e) {}
-  let bag = st && Array.isArray(st.bag) ? st.bag.filter(i => Number.isInteger(i) && i >= 0 && i < MENU_MUSIC.count) : [];
+  let bag = st && Array.isArray(st.bag) ? st.bag.filter(i => Number.isInteger(i) && i >= 0 && i < MENU_MUSIC.count && !MENU_MUSIC.cut.includes(i)) : [];
   const last = st && Number.isInteger(st.last) ? st.last : -1;
   if (!bag.length) {
-    bag = [...Array(MENU_MUSIC.count).keys()];
+    bag = [...Array(MENU_MUSIC.count).keys()].filter(i => !MENU_MUSIC.cut.includes(i));
     for (let k = bag.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [bag[k], bag[r]] = [bag[r], bag[k]]; }
     if (bag.length > 1 && bag[0] === last) bag.push(bag.shift());     // (never the one that just played)
   }
@@ -387,7 +389,8 @@ function updateMenuMusic(dt) {
   // only on the menus and character select - never in a fight (or on the results screen after one)
   const want = soundOn && MUSIC_SCENES.has(scene) ? 1 : 0;
   menuMusic.level = approach(menuMusic.level, want, dt / MENU_MUSIC.switchTime);
-  const t = el.currentTime || 0, d = el.duration;
+  const t = el.currentTime || 0, d = Math.min(el.duration, MENU_MUSIC.end[el.songIdx] || Infinity);
+  if (MENU_MUSIC.end[el.songIdx] && t >= d) { advanceMenuSong(); return; }
   if (t > 1 && !menuMusic.next) try { menuMusic.next = menuSongEl(nextMenuSong()); } catch (e) {}   // (the next song loads while this one plays)
   let edge = Math.min(1, t / (menuMusic.first ? MENU_MUSIC.fadeIn : MENU_MUSIC.edgeFade));
   if (isFinite(d) && d > 0) edge = Math.min(edge, (d - t) / MENU_MUSIC.edgeFade);

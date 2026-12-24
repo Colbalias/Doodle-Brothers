@@ -1,7 +1,7 @@
 // (moved up from 14-draw-fighters.js: needed while this file loads)
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16);
-  const c = v => Math.round(v * k).toString(16).padStart(2, '0');
+  const c = v => Math.min(255, Math.round(v * k)).toString(16).padStart(2, '0');
   return '#' + c(n >> 16) + c((n >> 8) & 255) + c(n & 255);
 }
 // ---------------- HUNTER, "TRIPLE H" ----------------
@@ -2827,7 +2827,7 @@ const OLDMAN_MOVES = {
   neutralRanged: { name: 'Kamehameha', startup: 0.06, active: 0.4, endlag: 0.18, charge: true, landLag: 0.1, beam: true,
     chargeSfx: 'kame', chargeRate: 5.5, airHover: true, omHold: true,       // (charges fast: full in under a FIFTH of a second - see OM_KAME)
     wind: pose({ ...OM_STANCE, armA: [-0.6, -1.6], armB: [-0.5, -1.6], lean: -0.2 }),
-    strike: pose({ ...OM_STANCE, armA: [1.57, 0], armB: [1.45, 0.05], lean: 0.25 }),
+    strike: pose({ ...OM_STANCE, bob: -7, armA: [1.72, 0], armB: [1.62, 0.05], lean: 0.22 }),      // (rising into it, both palms out level with the beam)
     step(f, a, dt, inp) {
       const aim0 = a.aim || 0;
       if (a.phase === 'charge' || a.phase === 'startup' || a.phase === 'active') {
@@ -3446,7 +3446,7 @@ const CHARACTERS = {
       body: '#4b4549',          // MADARA'S CLOTHES: dark grey (see drawMadara) - under red Uchiha armour
       headColor: '#7a0b0b',     // his head: blood crimson (Colby's red, gone dark)
       madara: true,             // Madara's battle armour, shin wraps and sandals
-      longHair: '#4a4248',      // Colby's long white hair, burnt to ash grey
+      longHair: '#e3e1f0',      // long silver silk, a touch of lilac in it
       demonEyes: true,          // glowing red eyes (SAGE MODE: the toad eyes + orange markings)
       sage: true,               // his transformation is SAGE MODE (see SAGE)
       smoke: true,              // cigarette (like the Boss and Mr. Red)
