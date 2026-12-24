@@ -1,7 +1,7 @@
 {
   "name": "stickman-brawl",
   "productName": "Doodle Brothers",
-  "version": "0.7.147",
+  "version": "0.7.148",
   "description": "Doodle Brothers - a Smash-style stickman platform fighter with online play",
   "author": "Colbalias",
   "repository": { "type": "git", "url": "https://github.com/Colbalias/Doodle-Brothers.git" },

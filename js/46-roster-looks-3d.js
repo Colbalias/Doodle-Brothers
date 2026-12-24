@@ -98,7 +98,12 @@ R3.build = (fig, opts, extra, who) => {
   const wpn = (key, rc, fn, o) => sprite(key, rc, fn, o);
   if (sword) {
     const a2 = pz.armA[0] - pz.armA[1], saw = look.chainsword && fig.colMelee !== 'axe' && !look.powerSword && !look.katana, ang0 = swA !== undefined ? swA : saw ? a2 + 1.3 : a2, ang = colt === 'coltengun' && d.sty > 0.02 ? lerp(ang0, fig.colMelee === 'axe' ? 1.32 : 1, d.sty * d.sty * (3 - 2 * d.sty)) : ang0, two = !look.dualKatana && !pz.freeB && !look.bolter && !fig.rifle, D = nrm(add(dirOf(ang), Z, look.dualKatana ? 0.16 : 0.05)), N = acr(D);
-    if (two) { const h = [A.hand[0], A.hand[1], 4]; arms[1] = A = reach(shA, h, 1); arms[0] = B = reach(shB, add(h, D, look.katana ? -13 : -9), -1); }
+    if (two) { let h = [A.hand[0], A.hand[1], 4]; if (look.astartes && swA !== undefined) { const v = sub(A.hand, A.root), k = smo(0.45, 0.85, -v[1] / (Math.hypot(...v) || 1)), q = smo(18, 13, Math.abs(29 * ct - 4 * st)); h = mix(h, mix([shA[0] + 29, shA[1] - 9, 4], [chest[0] + 5, chest[1] - 35, 4], q), k); }   // (COLTEN: both hands out past his face, or right up over his hair)
+      arms[1] = A = reach(shA, h, 1); arms[0] = B = reach(shB, add(h, D, look.katana ? -13 : -9), -1); }
+    if (look.astartes && swA !== undefined && !two) {                                              // (COLTEN, blade up high: his arms go up in FRONT of his face, or - turned towards us - straight up beside it, never across his head)
+      const lift = (J, x, y) => { const v = sub(J.hand, J.root), k = smo(0.45, 0.85, -v[1] / (Math.hypot(...v) || 1)); if (!k) return J; const sx = x * ct - J.sd * 13 * st, q = smo(19, 14, Math.abs(sx)); return reach(J.root, mix(J.hand, add(J.root, mix([x, y, -J.sd * 5], [-3, -26, J.sd * 13], q)), k), J.sd); };
+      arms[1] = A = lift(A, 27, -11); if (gun && !snipe) arms[0] = B = lift(B, 29, -3);
+    }
     const H = A.hand;
     if (look.katana) after.push(() => put3(KATANA3(), H, D, N, crs(D, N)));
     else if (look.powerSword && colt && d.sty > 0.02) {                                 // PLANTED: stabbed into the floor beside him, his arm slung over the guard
@@ -106,7 +111,7 @@ R3.build = (fig, opts, extra, who) => {
       const on = reach(shA, [H2[0] + 2, H2[1] - 1 + br * 0.5, H2[2] + 3], 1); arms[1] = A = { ...A, el: mix(A.el, on.el, k), hand: mix(A.hand, on.hand, k) }; arms[0] = B = { ...B, el: mix(B.el, hang2.el, k), hand: mix(B.hand, hang2.hand, k) };
       after.push(() => hang(wpn('ps' + st + (cut < PSWORD.len ? 'cut' : ''), [-38, -34, cut, 34], () => drawPowerSword(at0, flatPose, 1, { psStore: st }), { fps: 14, soft: 1 }), H2, D2, acr(D2), 5)); }
     else if (look.powerSword) { const st = fig.psStore || 0, L = PSWORD.len; after.push(() => hang(wpn('ps' + st, [-38, -34, L + 26, 34], () => drawPowerSword(at0, flatPose, 1, { psStore: st }), { fps: 14, soft: 1 }), H, D, N, 5)); }
-    else if (saw) { const busy = swA !== undefined; after.push(() => hang(wpn('saw' + busy, [-22, -14, 74, 14], () => drawChainsword(at0, busy ? flatPose : { armA: [Math.PI / 2, 1.3] }, 1, {}), { fps: 30 }), H, D, N, 6)); }
+    else if (saw) { const busy = swA !== undefined; after.push(() => { const W3 = crs(D, N); put3(CHAINSAW3(), H, D, N, W3); put3(SAWTEETH3((((time * (busy ? 420 : 140)) / SAW.gap * 4 | 0) % 4 + 4) % 4), H, D, N, W3); }); }
     else if (look.chainsword) { const s = pz.axeSlide || 0, t = pz.axeTwist || 0, k = t * 1.2, N2 = nrm(add(mul(N, Math.cos(k)), Z, Math.sin(k))); after.push(() => hang(wpn('axe', [-24, -32, 80, 32], () => drawPowerAxe(at0, flatPose, 1, {})), add(H, D, -s), D, N2, 5)); }
     else after.push(() => hang(wpn('gs', [-36, -22, 162, 22], () => drawGreatsword(at0, flatPose, 1, {})), H, D, N, 7));
     if (look.katana) trail.push([add(H, D, 80), add(H, D, 33), undefined]);
@@ -117,7 +122,8 @@ R3.build = (fig, opts, extra, who) => {
     const a2 = pz.armB[0] - pz.armB[1], D = dirOf(a2), N = acr(D), fl = !!fig.muzzle, ch = fig.plCharge || 0, hot = fig.plHot || 0, kind = snipe ? 'sniper' : fig.colGun === 'flamer' ? 'flamer' : fig.colGun === 'plasma' ? 'plasma' : 'bolter';
     const [fn, rc] = { sniper: [drawSniper50, [-46, -30, 124, 18]], flamer: [drawHandFlamer, [-32, -24, 62, 22]], plasma: [drawPlasmaPistol, [-26, -28, 62, 22]], bolter: [drawBolter, [-26, -24, 68, 20]] }[kind];
     if (snipe) { const h = [B.hand[0], B.hand[1], -3]; arms[0] = B = reach(shB, h, -1); arms[1] = A = reach(shA, add(add(h, D, 16), N, 1), 1); }
-    after.push(() => hang(wpn(kind + fl + (ch * 8 | 0) + (hot * 8 | 0) + main, rc, () => { ctx.strokeStyle = main; fn(at0, [Math.PI / 2, 0], 1, fl, ch, hot); }, { fps: fl || kind === 'flamer' || kind === 'plasma' ? 20 : 0, soft: fl || kind === 'plasma' || kind === 'flamer' }), B.hand, D, N, 7));
+    if (kind === 'bolter') after.push(() => { put3(BOLTER3(), B.hand, D, N, crs(D, N)); if (fl) hang(wpn('bolterflash', [-26, -30, 72, 26], () => drawMuzzleFlash((a, c) => ({ x: a + 2, y: c - 6 }), 28, 16), { fps: 20, soft: 1 }), B.hand, D, N, 5); });
+    else after.push(() => hang(wpn(kind + fl + (ch * 8 | 0) + (hot * 8 | 0) + main, rc, () => { ctx.strokeStyle = main; fn(at0, [Math.PI / 2, 0], 1, fl, ch, hot); }, { fps: fl || kind === 'flamer' || kind === 'plasma' ? 20 : 0, soft: fl || kind === 'plasma' || kind === 'flamer' }), B.hand, D, N, 7));
   }
   if (look.powerFist && !fig.noScythe && !fig.rifle) for (const [J, hot, far] of [[B, fig.fistHotB, true], [A, fig.fistHotA, false]]) { const D = nrm(sub(J.hand, J.el)), e = hot ? Math.ceil(hot) + 8 : 40; after.push(() => hang(wpn('fist' + far + (hot || 0) + look.astartes.green, [-e, -e, e + 16, e], () => drawPowerFist(at0, [Math.PI / 2, 0], 1, {}, look.astartes, null, hot, far), { fps: 16, soft: 1 }), J.hand, D, acr(D), 17)); }
   if ((look.hellcat || look.kunaiHand) && !G) {                                                    // the KUNAI, in a reverse grip: the blade out of the bottom of the fist, back along the forearm
@@ -156,6 +162,31 @@ const KATANA3 = () => mesh('katana', K => {
   grid(K, 24, 18, (i, r) => { const u = r / 18, x = lerp(9, L, u), a = i / 24 * PI2, w = u > 0.93 ? lerp(2.9, 0.1, (u - 0.93) / 0.07) : lerp(3.1, 2.6, u), y = Math.cos(a) * w, z = Math.sin(a) * 0.75 * (1 - 0.6 * Math.max(0, Math.cos(a))); return [x + (u > 0.93 ? -Math.max(0, y) * 0.9 : 0), cv(x) + y, z]; }, i => { const k = Math.cos(i / 24 * PI2); return k > 0.62 ? '#ff5a1a' : k > 0.34 ? '#ffffff' : '#cbd3de'; }, { wrap: true, ol: 0.7, mode: 3, uv: () => [0.5, 0.5, 0] });
 });
 const SAYA3 = () => mesh('saya', K => { const B = KATANA.blade + 6, G = KATANA.grip, t = (a, b, w, c, o) => tube(K, [[-a, 0, 0], [-b, 0, 0]], w, c, { R: 3, flat: 0.75, ref: [0, 1, 0], round: 1, ...o }); t(2, B, 2.9, '#8a1c14', { mode: 3 }); t(B - 8, B + 0.5, 3.2, '#c8a040', { mode: 3 }); t(10, 15, 3.3, '#2a1410'); tube(K, [[G, 0, 0], [3, 0, 0]], 2.7, (u, a) => (Math.floor(u * 12) + Math.floor(a * 4)) % 2 ? '#1a1a22' : '#d8d0c0', { R: 24, flat: 0.8, round: 1, ref: [0, 1, 0] }); plate(K, oval(6.5, 4.8, 16), [1, 0, 0], [0, 1, 0], Z, 1.8, '#ff7a1a', { mode: 3 }); });
+// COLTEN'S CHAINSWORD: a slab of a housing with a motor at the hilt, and the teeth on their own so they can race round it
+const SAW = { x0: 17, x1: 58, r: 5.6, n: 18 }; SAW.len = 2 * (SAW.x1 - SAW.x0) + Math.PI * SAW.r; SAW.gap = SAW.len / SAW.n;
+const boxy = (K, x0, y0, x1, y1, t, col, o) => plate(K, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [0, 0, 0], [1, 0, 0], [0, 1, 0], t, col, o);
+const CHAINSAW3 = () => mesh('chainsaw3', K => {
+  const X = [1, 0, 0], Y = [0, 1, 0], O = [0, 0, 0], nose = (a, b, r) => [[a, -r], [b, -r], ...[-0.3, -0.15, 0, 0.15, 0.3].map(u => [b + Math.cos(u * Math.PI) * r, Math.sin(u * Math.PI) * r]), [b, r], [a, r]];
+  tube(K, [[-14, 0, 0], [4, 0, 0]], 2.5, u => Math.floor(u * 9) % 2 ? '#1a1a1a' : '#34343a', { R: 18, C: 10, round: 1 }); ball(K, [-14.5, 0, 0], [2.6, 3.4, 3.4], '#d8a838', { C: 12, R: 8, mode: 3 });
+  plate(K, [[-8.5, -3], [-6, -5.2], [6, -5.2], [8.5, -3], [8.5, 3], [6, 5.2], [-6, 5.2], [-8.5, 3]], [5.6, 0, 0], Y, Z, 4.4, '#d8a838', { mode: 3 });
+  plate(K, nose(8, SAW.x1, 5.7), O, X, Y, 3.4, '#101114', { ol: 0.6 }); plate(K, nose(9, SAW.x1 - 0.6, 4.5), O, X, Y, 5.4, '#2f333a', { ol: 0.2, mode: 3 }); plate(K, nose(22, SAW.x1 - 3, 2.4), O, X, Y, 6.6, '#4b525c', { ol: 0, mode: 3 });
+  for (let i = 0; i < 4; i++) boxy(K, 26 + i * 7, -1.1, 30 + i * 7, 1.1, 7.2, '#15171a', { ol: 0 });
+  plate(K, [[8, -6.4], [10, -7.8], [18, -7.8], [21, -5], [21, 5], [18, 7.8], [10, 7.8], [8, 6.4]], O, X, Y, 9, '#3d434c', { ol: 0.7, mode: 3 }); plate(K, oval(3.6, 3.6, 14).map(p => [p[0] + 14, p[1]]), O, X, Y, 10.4, '#22252a', { ol: 0 }); plate(K, oval(1.7, 1.7, 10).map(p => [p[0] + 14, p[1]]), O, X, Y, 11.6, '#d8a838', { ol: 0, mode: 3 });
+});
+const SAWTEETH3 = ph => mesh('sawteeth' + ph, K => {
+  const S = SAW.x1 - SAW.x0, Q = Math.PI * SAW.r, at = s => { if (s < S) return [[SAW.x0 + s, -SAW.r], [1, 0], [0, -1]]; if (s < S + Q) { const a = -Math.PI / 2 + (s - S) / SAW.r, c = Math.cos(a), n = Math.sin(a); return [[SAW.x1 + c * SAW.r, n * SAW.r], [-n, c], [c, n]]; } return [[SAW.x1 - (s - S - Q), SAW.r], [-1, 0], [0, 1]]; };
+  for (let k = 0; k < SAW.n; k++) { const [p, t, n] = at((k + ph / 4) * SAW.gap), T = [t[0], t[1], 0], U = [n[0], n[1], 0]; plate(K, [[-2.3, -1.2], [2.3, -1.2], [2.3, 0.6], [1.5, 3.7], [-2.3, 0.6]], [p[0], p[1], 0], T, U, 3, '#c3cbd4', { ol: 0.45, mode: 3 }); }
+});
+// COLTEN'S BOLTER: the same gun as the drawing, built part by part, his fist round the grip
+const BOLTER3 = () => mesh('bolter3', K => {
+  const k = '#0b0d11', D = '#232a33', M = '#323c48', L = '#4a5664', X = [1, 0, 0], Y = [0, 1, 0], O = [2, -6, 0], b = (x0, y0, x1, y1, t, c, ol = 0.4) => plate(K, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], O, X, Y, t, c, { ol, mode: 3 }), p = (pts, t, c, ol = 0.6) => plate(K, pts, O, X, Y, t, c, { ol, mode: 3 });
+  p([[-3, 2], [3, 2], [0, 12], [-3, 14], [-8, 12]], 5, D); p([[5, 2], [11, 2], [11, 14], [8, 16], [5, 15]], 5.4, D); for (const y of [6, 9.2, 12.4]) b(4.7, y, 11.3, y + 1.1, 6.2, L, 0);
+  p([[-21, -5], [-20, -6], [-15, -6], [-15, 2], [-20, 2], [-21, 1]], 7, D); p(oval(2, 2, 12).map(q => [q[0] - 18.3, q[1] - 2]), 8.2, L, 0);
+  p([[-16, -6], [-15, -7], [13, -7], [13, 3], [-15, 3], [-16, 2]], 9, M); b(-15.4, -6.6, 12.6, -4.6, 9.8, L, 0); b(-12, -3.2, 5, -1.7, 9.7, k, 0); for (const x of [-13, 10]) p(oval(0.9, 0.9, 8).map(q => [q[0] + x, q[1] + 0.8]), 10, L, 0);
+  b(12, -6.6, 24.5, 2.6, 7, D); for (let i = 0; i < 4; i++) b(14 + i * 2.6, -7, 15.4 + i * 2.6, 3, 8.6, M, 0.2);
+  p([[24, -6], [25, -7], [28, -7], [28, 3], [25, 3], [24, 2]], 9.6, M); tube(K, [[28, -8, 0], [31.4, -8, 0]], 3.1, L, { R: 3, C: 14, mode: 3, ol: 0.5 }); ball(K, [31.4, -8, 0], [0.5, 2.6, 2.6], '#050607', { C: 14, R: 8, ol: 0 });
+  b(-14, -9.4, 14, -6.8, 4.2, D); for (let i = 0; i < 6; i++) b(-12 + i * 4.2, -10.1, -10 + i * 4.2, -9, 4.8, M, 0); p([[8.6, -9.4], [9.6, -13], [12, -13], [12, -9.4]], 2.8, D); p([[24.5, -7], [25.3, -11], [27.3, -11], [27.3, -7]], 2.4, D);
+});
 const KUNAI3 = () => mesh('kunai', K => {
   const P = [[3, 0, 0], [9, -5, 0], [9, 0, 1.9], [9, 5, 0], [9, 0, -1.9], [28, 0, 0]], q = (a, b, c, col) => { const n = nrm(crs(sub(b, a), sub(c, a))), m = mul(add(add(a, b), c), 1 / 3), s = dot(n, sub(m, [12, 0, 0])) < 0 ? -1 : 1; const k = K.nv; grid(K, 1, 1, (i, r) => i ? c : r ? b : a, col, { ctr: [12, 0, 0], solid: 1, ol: 0.8 }); };
   for (let k = 0; k < 4; k++) { const a = P[1 + k], b = P[1 + (k + 1) % 4]; q(P[5], a, b, k === 0 || k === 3 ? '#8a97aa' : '#4a5566'); q(P[0], a, b, k === 0 || k === 3 ? '#6f7b8e' : '#3a4352'); }
