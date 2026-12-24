@@ -1546,7 +1546,7 @@ function stepDashChoke(f, a, dt, inp) {
 // but every hit does less damage and knockback than Colby's.
 const LANCE_SPEED = 0.85, LANCE_POWER = 0.75;   // (base form hits softer: Super Saiyan's +10% brings him back to ~0.82)
 // His physical (J) moves reach farther than they're written above (pushed out a bit more again: +16px / +6 radius)
-const LANCE_PHYSICAL = ['jab', 'jab2', 'kick1', 'kick2', 'jab3', 'jab4', 'sideGround', 'upGround', 'downGround', 'dashAttack', 'nair', 'fair', 'bair', 'uair', 'dair'];
+const LANCE_PHYSICAL = ['str1', 'str2', 'str3', 'str4', 'str5', 'str6', 'str7', 'str8', 'str9', 'jab', 'jab2', 'kick1', 'kick2', 'jab3', 'jab4', 'sideGround', 'upGround', 'downGround', 'dashAttack', 'nair', 'fair', 'bair', 'uair', 'dair'];
 const _lanceReach = new Set();
 for (const k of LANCE_PHYSICAL) {
   for (const h of LANCE_MOVES[k].hitboxes || []) {

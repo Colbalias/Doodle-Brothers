@@ -1461,6 +1461,92 @@ function makeLanceFlipKick(ground) {
     wind: pose({ bob: ground ? 8 : 0, lean: 0.25, legA: [0.9, 1.6], legB: [0.5, 1.3], armA: [0.6, -1.4], armB: [0.3, -1.4] }),
     strike: pose({ lean: -0.35, legA: [2.95, 0], legB: [0.6, 1.5], armA: [-1.3, 0], armB: [-1.7, 0] }) };
 }
+// ---------------- LANCE'S KICK STRING (neutral J x9) ----------------
+// Hwoarang's juggle: every hit carries BOTH of them higher (LSTR.climb: how far off the floor he is after each one), him floating
+// right along with whoever he's kicking - whatever their weight or damage, so the whole string connects - until the axe kick
+// brings the two of them crashing down together. f.lstr = the climb he's on: { y: the floor it started from, top, at, t: who }
+const LSTR = { chase: 1050, reach: 360, creep: 380, gap: 62, aura: '#8f8bff', fire: ['#ff8a2c', '#ffd23f', '#ffffff'],
+  climb: [0, 24, 52, 84, 120, 158, 200, 250, 290], over: 30, hold: 0.5, dive: 1700,
+  crash: { dmg: 2.6, base: 580, growth: 1.3, angle: 58 } };
+function lstrFx(f, t, big) {
+  const x = f.x + f.face * 58, y = t.y - 58;
+  burst(x, y, LSTR.fire, big ? 26 : 12, f.face > 0 ? 0 : Math.PI, 0.9, big ? 760 : 460, { grav: -120 });
+  if (big) { ring(x, y); shake = Math.max(shake, 10); hitstop = Math.max(hitstop, big); particles.push({ x, y, vx: 0, vy: 0, life: 0.12, max: 0.12, r: 30, type: 'impact' }); }
+}
+function lstrHit(n, vx, stun, big) {
+  return (f, t, a, h, clean) => {
+    lstrFx(f, t, a.powered ? 0.12 : big);
+    if (a.powered || !clean || t.action.crit) return;                // (the CHARGED kick keeps its own big launch; or blocked, armored, already sent flying)
+    const L = f.lstr, y0 = L ? L.y : f.y, up = t.y - (y0 - LSTR.climb[n] - LSTR.over), gap = (t.x - f.x) * f.face;
+    const room = ((f.face > 0 ? STAGE.x + STAGE.w : STAGE.x) - t.x) * f.face;   // (near the end of the stage they're not carried on out past it)
+    t.vx = f.face * Math.min(vx + clamp(LSTR.gap - gap, 0, 50) * 7, Math.max(0, room - 20) * 3);
+    t.vy = -Math.max(90, Math.sqrt(2 * GRAVITY * Math.max(0, up))); t.ground = false;
+    t.action.dur = Math.max(t.action.dur, stun);
+    f.lstr = { y: y0, top: LSTR.climb[n], at: time, t };
+  };
+}
+// every step of the string: floating up to his height and staying in kicking range. Gives back true while he's up there
+function lstrFloat(f, a) {
+  if (a.key === 'str1' && !a.hit.size) f.lstr = null;                // (a new string)
+  const L = f.lstr; if (!L || a.powered) return false;
+  if (time - L.at > LSTR.hold) { f.lstr = null; return false; }      // (stopped kicking: he drops)
+  f.dropTimer = Math.max(f.dropTimer || 0, 0.05);
+  f.vy = clamp((L.y - L.top - f.y) * 12, -900, 260);
+  if (f.vy < 0 && f.ground) { f.ground = false; f.onPlatform = null; f.y -= 2; }
+  const t = L.t, live = t && t.action && t.action.type === 'hitstun' && !(t.respawnTimer > 0);
+  f.vx = live ? f.face * clamp(((t.x - f.x) * f.face - LSTR.gap) * 20, -160, LSTR.chase) : f.vx * 0.9;
+  lstrStay(f);
+  return true;
+}
+function lstrStay(f) {                                               // (never out past the end of the stage)
+  const edge = f.face > 0 ? STAGE.x + STAGE.w - 16 : STAGE.x + 16;
+  if ((edge - f.x) * f.face < 24 && f.vx * f.face > 0) f.vx = 0;
+}
+const lstrStep = (f, a) => { lstrFloat(f, a); return false; };
+// the dash in, when he's still on the floor (they blocked it, or he missed): straight at whoever's in front of him
+function lstrChase(f, a) {
+  if (lstrFloat(f, a) || a.phase === 'end' || a.hit.size || !f.ground) return false;
+  let gap = null;
+  for (const t of fighters) {
+    if (t === f || allies(f, t) || t.dead || t.respawnTimer > 0 || Math.abs(t.y - f.y) > 190) continue;
+    const d = (t.x - f.x) * f.face; if (d > -20 && d < LSTR.reach && (gap === null || d < gap)) gap = d;
+  }
+  f.vx = f.face * (gap === null ? LSTR.creep : gap > LSTR.gap ? LSTR.chase : 0);
+  if (!f.onPlatform) lstrStay(f);
+  return false;
+}
+function lstrAura(f, a, dt) {                                        // the 6th + 7th hits: his aura flares up round him
+  a.ghostT = (a.ghostT || 0) - dt;
+  if (a.phase !== 'end' && a.ghostT <= 0) { a.ghostT = 0.03; ghosts.push({ fig: figureOf(f), life: 0.16, max: 0.16, color: LSTR.aura }); }
+  return lstrStep(f, a);
+}
+// THE AXE KICK: once it lands they're stuck on the end of his heel, and the two of them come down like a rock
+function lstrDive(f, a, dt) {
+  const D = a.dive;
+  if (!D) { lstrFloat(f, a); return false; }
+  if (a.phase !== 'active') return false;
+  D.time += dt; a.t = Math.min(a.t, 0.07);                           // (the kick stays out till they hit the floor)
+  a.poseOverride = { ...a.move.strike };
+  const t = D.t, live = t.action && t.action.type === 'hitstun' && !(t.respawnTimer > 0), land = D.time > dt * 1.5 && f.ground;
+  if (land || D.time > 0.9) {
+    a.phase = 'end'; a.t = 0; a.dive = null; a.poseOverride = null; f.lstr = null; f.vx = 0;
+    if (!land) return false;
+    const x = f.x + f.face * 44;
+    if (live) { t.x = x; t.y = f.y; t.vx = t.vy = 0; }
+    fxHit(f, a, x, f.y - 26, 62, LSTR.crash, f.face, 'crash');
+    dust(x - 26, f.y, 14, 2.4); dust(x + 26, f.y, 14, 2.4); ring(x, f.y - 6); burst(x, f.y - 12, LSTR.fire, 34, -Math.PI / 2, 1.2, 760, { grav: -200 });
+    cracks.push({ x, y: f.y, life: 3, max: 3, seed: Math.random() * 1000, size: 1.1 });
+    shake = Math.max(shake, 18); hitstop = Math.max(hitstop, 0.13); sfx.slam();
+    return false;
+  }
+  f.vx = 0; f.vy = LSTR.dive;
+  if (f.y < D.y - 30) { f.dropTimer = Math.max(f.dropTimer || 0, 0.03); if (live) t.dropTimer = Math.max(t.dropTimer || 0, 0.03); }   // (straight down through any platform between them and where it started)
+  if (live) { t.x = f.x + f.face * 44; t.y = f.y - 4; t.vx = 0; t.vy = LSTR.dive; t.ground = false; t.action.t = 0; t.action.dur = Math.max(t.action.dur, 0.3); }
+  a.ghostT = (a.ghostT || 0) - dt;
+  if (a.ghostT <= 0) { a.ghostT = 0.018; ghosts.push({ fig: figureOf(f), life: 0.18, max: 0.18, color: '#ff8a2c' }); }
+  return false;
+}
+
 const LANCE_MOVES = {
   // PERFECT BLOCK COUNTER: TENMA KIAI (DBZ) - he yells and his aura EXPLODES outward from his body,
   // blasting away anyone around him (both sides). See kiaiBlast().
@@ -1471,7 +1557,62 @@ const LANCE_MOVES = {
     strike: pose({ bob: -6, lean: -0.3, legA: [1.0, 0.6], legB: [-1.0, 0.1], armA: [-1.9, 0.15] }),      // ...and ROARS, arm flung back
     fire(f) { kiaiBlast(f); } },
 
-  // ---------- J on the ground: everything is thrown with his ONE arm ----------
+  // ---------- J on the ground: HIS KICK STRING ----------
+  // Tap J nine times, both of them higher off the floor with every hit: rising kick -> spinning backfist -> spin back kick (sends
+  // them off) -> flies in, hop kick -> high side kick -> aura spin kick -> aura launcher (the big one) -> flies in, gut side kick ->
+  // axe kick: the two of them crash down into the floor
+  str1: { name: 'Rising Blade Kick', startup: 0.045, active: 0.105, endlag: 0.17, combo: 'str2', comboAfter: 0.075, lunge: 170, lungeFriction: 0.4,
+    hitboxes: [{ x: 34, y: -66, r: 25, dmg: 3, base: 120, growth: 0, angle: 80, from: 0.016, to: 0.105 }, { x: 24, y: -98, r: 18, dmg: 3, base: 120, growth: 0, angle: 80, from: 0.016, to: 0.105 }],
+    wind: pose({ lean: 0.2, bob: -6, legB: [-0.75, 1.1], legA: [0.35, 0.4], armA: [0.9, -1.7] }),           // back leg loaded
+    strike: pose({ raw: true, lean: -0.5, bob: 0, legB: [2.75, 0.02], legA: [-0.08, 0.1], armA: [-0.9, -0.9] }),       // ...swung straight up through the chin
+    step: lstrStep, onHit: lstrHit(1, 50, 0.5) },
+  str2: { name: 'Whirling Backfist', spinBy: 0.3, startup: 0.064, active: 0.115, endlag: 0.16, combo: 'str3', comboAfter: 0.085, lunge: 200, lungeFriction: 0.4,
+    hitboxes: [{ x: 40, y: -84, r: 32, dmg: 2.5, base: 120, growth: 0, angle: 70, from: 0.035, to: 0.115 }],
+    wind: pose({ lean: 0.1, bob: -8, legA: [0.5, 0.6], legB: [-0.5, 0.4], armA: [-0.6, -1.5] }),            // turning his back to them
+    strike: pose({ lean: 0.12, bob: -9, legA: [0.8, 0.75], legB: [-0.6, 0.7], armA: [1.68, 0.04] }),       // ...the fist whipped round
+    step: lstrStep, onHit: lstrHit(2, 60, 0.45) },
+  str3: { name: 'Whirling Back Kick', spinBy: 0.3, startup: 0.073, active: 0.135, endlag: 0.18, combo: 'str4', comboAfter: 0.105, lunge: 200, lungeFriction: 0.4,
+    hitboxes: [{ x: 50, y: -76, r: 32, dmg: 3, base: 120, growth: 0, angle: 40, from: 0.045, to: 0.135 }],
+    wind: pose({ lean: 0.05, bob: 0, legA: [1.35, 2.2], legB: [0, 0.15], armA: [0.5, -1.6] }),              // spinning, knee tucked
+    strike: pose({ lean: -0.6, bob: 0, legA: [1.85, 0.02], legB: [-0.2, 0.7], armA: [-1.0, -0.5] }),      // ...heel driven through them
+    step: lstrStep, onHit: lstrHit(3, 640, 0.62, 0.1) },
+  str4: { name: 'Hop Kick', startup: 0.106, active: 0.15, endlag: 0.17, combo: 'str5', comboAfter: 0.11,
+    hitboxes: [{ x: 38, y: -62, r: 34, dmg: 2.5, base: 120, growth: 0, angle: 70, from: 0.04, to: 0.15 }], step: lstrChase,
+    wind: pose({ lean: 0.3, bob: 16, legA: [1.55, 2.2], legB: [0.3, 1.5], armA: [1.2, -1.5] }),             // off the floor, knees up
+    strike: pose({ lean: -0.35, bob: 15, legB: [1.65, 0.02], legA: [0.35, 1.7], armA: [-0.8, -1.0] }),      // ...switching legs in the air
+    onHit: lstrHit(4, 70, 0.45) },
+  str5: { name: 'High Side Kick', startup: 0.049, active: 0.115, endlag: 0.16, combo: 'str6', comboAfter: 0.085, lunge: 180, lungeFriction: 0.4,
+    hitboxes: [{ x: 48, y: -84, r: 32, dmg: 2.5, base: 120, growth: 0, angle: 70, from: 0.035, to: 0.115 }],
+    wind: pose({ lean: -0.15, bob: 0, legA: [1.65, 2.3], legB: [0, 0.15], armA: [-0.4, -1.5] }),
+    strike: pose({ lean: -0.72, bob: 0, legA: [2.05, 0], legB: [-0.2, 0.9], armA: [-1.2, -0.5] }),
+    step: lstrStep, onHit: lstrHit(5, 60, 0.45) },
+  str6: { name: 'Aura Whirl Kick', spinBy: 0.3, startup: 0.079, active: 0.115, endlag: 0.16, combo: 'str7', comboAfter: 0.085, lunge: 190, lungeFriction: 0.4,
+    hitboxes: [{ x: 44, y: -78, r: 34, dmg: 2.5, base: 120, growth: 0, angle: 70, from: 0.035, to: 0.115 }],
+    wind: pose({ lean: 0.05, bob: 8, legB: [1.2, 2.0], legA: [-0.1, 0.5], armA: [2.0, -0.5] }),             // the aura lights up as he turns
+    strike: pose({ lean: -0.3, bob: 6, legB: [1.75, 0.02], legA: [-0.3, 0.45], armA: [1.9, -1.4] }),
+    step(f, a, dt) { if (!a.lit) { a.lit = true; ring(f.x, f.y - 55); burst(f.x, f.y - 50, [LSTR.aura, '#ffffff'], 16, 0, Math.PI, 420, { grav: -200 }); } return lstrAura(f, a, dt); },
+    onHit: lstrHit(6, 50, 0.48) },
+  str7: { name: 'Aura Whirl Launcher', spinBy: 0.3, startup: 0.09, active: 0.16, endlag: 0.2, combo: 'str8', comboAfter: 0.13, lunge: 210, lungeFriction: 0.4,
+    hitboxes: [{ x: 50, y: -88, r: 36, dmg: 4, base: 160, growth: 0, angle: 60, from: 0.05, to: 0.16 }],
+    wind: pose({ lean: 0.25, bob: -4, legA: [1.3, 2.3], legB: [-0.1, 0.3], armA: [0.6, -1.6] }),
+    strike: pose({ lean: -0.85, bob: 0, legA: [2.15, 0], legB: [-0.25, 0.8], armA: [-1.3, -0.3] }),        // laid right back, leg locked out
+    step: lstrAura, onHit: lstrHit(7, 420, 0.75, 0.2) },
+  str8: { name: 'Gut Side Kick', startup: 0.123, active: 0.165, endlag: 0.19, combo: 'str9', comboAfter: 0.125,
+    hitboxes: [{ x: 48, y: -56, r: 36, dmg: 3, base: 140, growth: 0, angle: 40, from: 0.045, to: 0.165 }], step: lstrChase,
+    wind: pose({ lean: 0.35, bob: -6, legA: [1.5, 2.2], legB: [-0.6, 0.4], armA: [0.8, -1.6] }),            // running in, knee coming up
+    strike: pose({ lean: -0.5, bob: -4, legA: [1.55, 0], legB: [-0.4, 1.0], armA: [-0.7, -0.4] }),
+    onHit: lstrHit(8, 110, 0.6, 0.16) },
+  str9: { name: 'Axe Kick Finish', startup: 0.13, active: 0.12, endlag: 0.26, sweep: true, fastFall: true, lunge: 220, lungeFriction: 0.4, hitstunBonus: 0.12,
+    hitboxes: [{ x: 40, y: -40, r: 38, dmg: 1.5, base: 200, growth: 0, angle: 80, from: 0.04, to: 0.12 }],
+    wind: pose({ lean: -0.35, bob: 2, legA: [2.95, 0.05], legB: [-0.05, 0.1], armA: [-0.9, -0.6] }),        // leg straight up over his head...
+    strike: pose({ lean: 0.35, bob: -8, legA: [0.8, 0.05], legB: [-0.5, 0.3], armA: [-1.4, 0.2] }),         // ...and brought down through them
+    step: lstrDive,
+    onHit(f, t, a, h, clean) {
+      lstrFx(f, t, 0.1);
+      if (clean && !t.action.crit && !a.dive) a.dive = { t, time: 0, y: f.lstr ? f.lstr.y : f.y };
+    } },
+
+  // ---------- his OLD J string (one arm + switch kicks) - not on a button any more, but the intros and ultimates use its poses ----------
   // Tap J six times: straight punch -> backfist -> left kick -> (switch) right kick -> body hook -> ki palm blast
   jab: { name: 'Straight Punch', startup: 0.04, active: 0.05, endlag: 0.14, combo: 'jab2',
     hitboxes: [{ x: 40, y: -66, r: 17, dmg: 3, base: 110, growth: 0.4, angle: 50 }],

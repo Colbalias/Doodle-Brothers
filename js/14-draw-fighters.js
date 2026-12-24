@@ -2360,7 +2360,7 @@ function drawFighter(p) {
     if (full && Math.floor(time * 8) % 2) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, r + 4, 0, Math.PI * 2); ctx.stroke(); }
     ctx.restore();
   }
-  if (a && a.type === 'attack' && a.btn === 'spc' && (a.phase === 'charge' || a.phase === 'startup') && !(p.look && p.look.scythe3d) && !a.move.chargeShot && !a.move.masenko) {   // (the MASENKO's ball is over his forehead - drawMasenkoOrbs)
+  if (a && a.type === 'attack' && a.btn === 'spc' && (a.phase === 'charge' || a.phase === 'startup') && !(p.look && p.look.scythe3d) && !a.move.chargeShot && !a.move.masenko && !a.move.hBall && !kameInHand(p)) {   // (the MASENKO's ball is over his forehead - drawMasenkoOrbs; a KAMEHAMEHA's is in his hand - js/47; HUNTER's is in his palm - drawHunterBalls)
     const r = snap((6 + 15 * clamp(a.charge / MAX_CHARGE, 0, 1)) *
                    (1 + (a.move.overcharge ? clamp((a.charge - MAX_CHARGE) / OVERCHARGE_TIME, 0, 1) : 0)));   // overcharge: ball keeps growing
     ctx.fillStyle = sketch ? '#f2d24b' : kiColor(p);
@@ -2804,6 +2804,7 @@ function drawFkBeam(s) {                                           // PROMINENCE
   for (const [r, col, al] of [[0.75, '#ff7a1a', 0.5], [0.5, '#ffd23f', 0.7], [0.28, '#ffffff', 0.9]]) { ctx.globalAlpha = al; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0, s.y, W * r * (0.9 + 0.15 * Math.sin(T * 40)), 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
+let kameInHand = () => false;   // (js/47: is his Kamehameha's ball being drawn in his 3D hand? Then the flat one in front of him isn't)
 const KAME_PUSH = 0.09;   // (how long the push takes: the ball's still in his hand, then the beam shoots out of it)
 function drawBeam(s) {
   if (stageDef.chamber && !s.vdir && !s.lapped && (s.x + s.dir * s.len < CHAMBER.l || s.x + s.dir * s.len > CHAMBER.r)) {   // TIME CHAMBER: out one side, in the other

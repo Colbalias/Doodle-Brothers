@@ -14,10 +14,10 @@
 // =====================================================================
 const INTRO = { src: 'sounds/battle/intro-dragon-soul.mp3', len: 85.0, idle: 180, vol: 1.0, skipHint: 2.5 };
 let intro = null;                 // { t, el, ok, from, def }
-// ALL THE INTROS - one is picked at random every time (never the same one twice in a row). Each: { id, src, len, scenes, shake }.
+// ALL THE INTROS - one is picked at random every time - and they ALL get a turn before any of them comes back (see pickIntro). Each: { id, src, len, scenes, shake }.
 // (this one - the Dragon Soul opening - is filled in below; 23-intro2.js adds the second)
 const INTROS = [];
-const INTRO_LAST_KEY = 'db-intro-last';
+const INTRO_LAST_KEY = 'db-intro-last', INTRO_BAG_KEY = 'db-intro-bag', INTRO_GAP = 4;   // (INTRO_GAP: a new round never opens with any of the last 4 you saw)
 // the names shown in OPTIONS > INTRO
 const INTRO_NAMES = { soul: 'DRAGON SOUL', chala: 'CHA-LA HEAD-CHA-LA', bluebird: 'BLUE BIRD', theworld: 'THE WORLD', tank: 'TANK!', thehero: 'THE HERO', resonance: 'RESONANCE', rockdragon: 'ROCK THE DRAGON', gurenge: 'GURENGE', departure: 'DEPARTURE!', grandtour: 'GRAND TOUR' };
 const introName = id => !id || id === 'RANDOM' ? 'RANDOM' : INTRO_NAMES[id] || id.toUpperCase();
@@ -26,10 +26,16 @@ function pickIntro() {
   if (forced) { const f = INTROS.find(d => d.id === forced[1]); if (f) return f; }
   const pref = settings.intro && settings.intro !== 'RANDOM' && INTROS.find(d => d.id === settings.intro);   // (OPTIONS > INTRO: always that one)
   if (pref) return pref;
-  let last = null; try { last = localStorage.getItem(INTRO_LAST_KEY); } catch (e) {}
-  const pool = INTROS.length > 1 ? INTROS.filter(d => d.id !== last) : INTROS;
-  const d = pool[Math.floor(Math.random() * pool.length)] || INTROS[0];
-  try { localStorage.setItem(INTRO_LAST_KEY, d.id); } catch (e) {}
+  // RANDOM: { round: the ones played this time round, recent: the last few, newest at the end } - remembered between sessions
+  let st = null; try { st = JSON.parse(localStorage.getItem(INTRO_BAG_KEY)); } catch (e) {}
+  let round = st && Array.isArray(st.round) ? st.round : [], recent = st && Array.isArray(st.recent) ? st.recent : [];
+  if (!recent.length) try { const last = localStorage.getItem(INTRO_LAST_KEY); if (last) recent = [last]; } catch (e) {}
+  let pool = INTROS.filter(d => !round.includes(d.id));
+  if (!pool.length) { round = []; pool = INTROS.slice(); }          // (everyone's had a turn: a new round)
+  const gap = recent.slice(-Math.min(INTRO_GAP, INTROS.length - 1)), fresh = pool.filter(d => !gap.includes(d.id));
+  if (fresh.length) pool = fresh;
+  const d = pool[Math.floor(realRandom() * pool.length)] || INTROS[0];
+  try { localStorage.setItem(INTRO_BAG_KEY, JSON.stringify({ round: [...round, d.id], recent: [...recent, d.id].slice(-INTRO_GAP) })); localStorage.setItem(INTRO_LAST_KEY, d.id); } catch (e) {}
   return d;
 }
 let introIdleT = 0;               // how long the title screen has sat untouched

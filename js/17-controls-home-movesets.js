@@ -436,7 +436,7 @@ const MOVESETS = {
       'DISARMED: Colten\'s grab can rip the scythe out of his hands - he fights bare-handed until he picks it back up after Colten throws it.' ] } ] },
   LANCE: { blurb: 'A one-armed ki fighter: fast combos, beams and discs, and a ki mark that lets him teleport right behind you.', sections: [
     { title: 'GROUND J', rows: [
-      ['J x6', 'Straight Punch > Backfist > Switch Kicks > Body Hook > Ki Burst', 'A six-hit string thrown with one arm and both legs - the Ki Burst finisher shoves everyone around him away, close enough to keep the combo going.'],
+      ['J x9', 'Kick String', 'A nine-hit juggle that carries them BOTH higher into the air with every kick - rising kick, spinning backfist, back kick, hop kick, high side kick, two aura kicks, gut side kick - until the AXE KICK brings the two of them crashing down. Stop any time to go into something else. Hold the first J for a power kick that sends them flying.'],
       ['SIDE J', 'Shuriken Kick', 'A spinning kick.'],
       ['UP J', 'Crescent Flip Kick', 'He springs up into a BACKFLIP, his foot slashing up from in front of him, straight over his head and round behind. A JUGGLER: it sends them straight up, not too far - follow them up.'],
       ['DOWN J', 'Solar Flare', 'A blinding flash - a small white sphere of light bursts out all round him. Anyone caught in it is blinded: stuck in hitstun right where they stand, wide open.'],
@@ -472,7 +472,7 @@ const MOVESETS = {
       'AURA SHIELD: instead of a bubble, his aura flares up around him when he blocks.' ] } ] },
   HAILIE: { blurb: 'Kunimitsu meets Wraith: a knife, kunai she teleports to, a Rasengan and PORTALS. Extremely light - she flies far - but she hits HARD. One more jump than anyone.', sections: [
     { title: 'GROUND J', rows: [
-      ['J, J, J', 'Knife Drop > Side Slash > Rising Slash', 'A down strike, a side slash and an up slash - every hit carries her forward, and the last pops them up the SAME little bit at any percent, so she can always follow it.'],
+      ['J x8', 'Mishima String', 'An eight-hit combo: a crouch dash into an ELECTRIC UPPERCUT, high kick, body blow and a handstand kick that sends them flying - then she DASHES IN after them with a floor sweep and a demon palm, FLIPS OVER with them to slam them through the floor, and finishes with a dash punch that launches. Stop any time to go into something else. Hold the first J for a charged uppercut.'],
       ['SIDE J', 'Phase Dash', 'She streaks across the stage in wide slashing arcs (Mythra style).'],
       ['UP J', 'Spin Slash', 'A spinning cyclone of flat side slashes - three cuts on both sides that keep them in it, then a big one that launches them up.'],
       ['DOWN J', 'Back-and-Forth', 'Still facing forward: a reverse-grip slash BEHIND her, then a quick slash in front.'],
@@ -752,7 +752,7 @@ MOVESETS.LANCEJR = { blurb: 'Lance\'s son from an alternate timeline: his father
     r[0] === 'AIR UP J' ? ['AIR UP J', 'Up Swipe', 'His sword carved in an arc over his head, from in front of him round to behind.'] :
     r[0] === 'AIR DOWN J' ? ['AIR DOWN J', 'Down Thrust', 'The sword pointed straight down and he drops on them - every hit BOUNCES him back up like a pogo stick (up to 4 times), and it can hit again on the way down. Ends when he lands.'] :
     r[0] === 'UP K' ? ['UP K', 'Spin Attack', 'On the GROUND he spins where he stands - HOLD K to charge it first (up to 80% stronger). In the AIR it\'s his recovery: he spins with his sword held out, rising and hitting everyone round him again and again - and as the spin ends it carries straight into one last slash at the nearest enemy, in whatever direction they are, launching them that way.'] :
-    r[0] === 'J x6' ? ['J x2', 'Down Slash > Spinning Slash', 'He draws his sword: a fast slash straight down, then a full spinning slash (hits both sides).'] :
+    r[0] === 'J x9' ? ['J x2', 'Down Slash > Spinning Slash', 'He draws his sword: a fast slash straight down, then a full spinning slash (hits both sides).'] :
     r[1] === 'SUPER SAIYAN 2' ? [r[0], r[1], r[2] + ' This is as far as he goes: every full meter after that powers him up at Super Saiyan 2 again, ready for an ultimate.'] : r);
   return { ...S, rows };
 }) };

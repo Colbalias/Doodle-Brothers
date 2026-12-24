@@ -256,7 +256,7 @@ function lhUpload(gl, M) {
 }
 
 // ---- how he's turned (worked out as his pose ticks; only ever used for drawing) ----
-const D3_SPINS = { 'Spinning Hook Kick': 1 };           // moves CALLED spins that never really turned: whole turns from wind-up to hit
+const D3_SPINS = { 'Spinning Hook Kick': 1, 'Whirling Backfist': 1, 'Whirling Back Kick': 1, 'Aura Whirl Kick': 1, 'Aura Whirl Launcher': 1 };           // moves CALLED spins that never really turned: whole turns from wind-up to hit
 const d3Wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 function d3Tick(f, dt) {
   const pz = f.disp; if (!pz) return;
@@ -271,7 +271,7 @@ function d3Tick(f, dt) {
     s.k = 0;
     if (m && m.mirrorSpin && a.phase === 'active') { const T = Math.max(1, Math.round(m.active / 0.2)); off = clamp(a.t / m.active, 0, 1) * T * Math.PI * 2; }
     else if (m && D3_SPINS[m.name] && (a.phase === 'startup' || a.phase === 'active')) {
-      const k = clamp((a.phase === 'startup' ? a.t : m.startup + a.t) / (m.startup + m.active * 0.6), 0, 1); off = D3_SPINS[m.name] * Math.PI * 2 * k;
+      const k = clamp((a.phase === 'startup' ? a.t : m.startup + a.t) / (m.startup + m.active * (m.spinBy || 0.6)), 0, 1); off = D3_SPINS[m.name] * Math.PI * 2 * k;
     } else if (pz.turnX !== undefined && (pz.turnX !== 1 || s.spin)) {   // (turnX = the cosine of his turn: which half he's in comes from whether it's falling or rising)
       const c = Math.acos(clamp(pz.turnX, -1, 1)); if (pz.turnX !== s.tx) s.up = pz.turnX > s.tx; off = s.up ? Math.PI * 2 - c : c;
     }

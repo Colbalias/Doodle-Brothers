@@ -686,10 +686,11 @@ function chooseMove(f, inp, btn) {
       if (f.noScythe && CHARACTERS[f.char].bareMoves) return nextChainKey(f, 'k');   // bare-handed 7-hit string
       // Keep pressing J: if the last combo kick just finished, continue the chain instead of restarting
       if (f.comboTimer > 0 && f.comboKey && f.comboBtn === 'atk') return f.comboKey;
-      return 'jab';
+      return f.moveset.str1 ? 'str1' : 'jab';          // (LANCE: his kick string)
     }
     // (bare-handed: in the middle of his 7-hit string, J in the AIR carries on with it - the string juggles them up there)
     if (f.noScythe && CHARACTERS[f.char].bareMoves && f.comboTimer > 0 && f.chainStep >= 1 && f.chainStep < CHAIN_LEN && !inp.up && !inp.down && !inp.dir) return nextChainKey(f, 'k');
+    if (f.lstr && f.comboTimer > 0 && f.comboBtn === 'atk' && /^str/.test(f.comboKey || '') && !inp.up && !inp.down && !inp.dir) return f.comboKey;   // (LANCE, up in the air mid kick string: J carries it on)
     if (inp.up) return 'uair';
     if (inp.down) return 'dair';
     if (inp.dir && f.moveset.fair && f.moveset.fair.turnAir) { f.face = inp.dir; return 'fair'; }   // (Lance's Scissor Kick: either way)

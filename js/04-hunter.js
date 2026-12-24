@@ -293,15 +293,15 @@ const hShellMove = (first) => ({ ...HUNTER_MOVES.neutralRanged, name: first ? 'B
     return true;                                                     // (holds the move open till the second one's out)
   } });
 HUNTER_MOVES.neutralRanged = hShellMove(true);   // (just the one pair - no follow-up)
-HUNTER_MOVES.blasterShell = HUNTER_MOVES.neutralRanged;          // (kept, not on a button any more - his K is the CATCH SPHERE below)
-// K - CATCH SPHERE: he gathers his ki (hold K to charge it)... and it BURSTS out of him as a sphere that swells out round
+HUNTER_MOVES.blasterShell = HUNTER_MOVES.neutralRanged;          // (the intros call it by this name)
+// CATCH SPHERE (kept, not on a button any more - his K is the BLASTER SHELL above): he gathers his ki (hold K to charge it)... and it BURSTS out of him as a sphere that swells out round
 // him. Anyone its edge reaches is CAUGHT: dragged into the middle of it and held there, crackling - then it POPS and blows
 // them all away. Bigger with the charge and with his rage form. (The GIGANTIC BARRIER on down K is the one he hides in.)
 const H_SPHERE = { r: 160, rCharge: 110, grow: 0.26, hold: 0.42, pull: 9,
                    grab: { dmg: 3, base: 120, growth: 0.3, angle: 10, noStop: true }, burn: { dmg: 0.8, base: 0, growth: 0, angle: 90, noStop: true }, tick: 0.12,
                    pop: { dmg: 7, base: 330, growth: 3.9, angle: 48 } };
 const hSphereR = (f, c) => (H_SPHERE.r + H_SPHERE.rCharge * c) * (hScale(f) / HS) * (1 + 0.2 * (f.hForm || 0));
-HUNTER_MOVES.neutralRanged = { name: 'Catch Sphere', startup: 0.16, active: H_SPHERE.grow + H_SPHERE.hold, endlag: 0.26, landLag: 0.12, charge: true, armor: true, noClash: true, hitboxes: [], hSphere: true,
+HUNTER_MOVES.catchSphere = { name: 'Catch Sphere', startup: 0.16, active: H_SPHERE.grow + H_SPHERE.hold, endlag: 0.26, landLag: 0.12, charge: true, armor: true, noClash: true, hitboxes: [], hSphere: true,
   floatWhile(f, a) { return a.phase === 'active'; },
   wind: pose({ bob: -12, lean: 0.22, armA: [0.6, -1.7], armB: [-0.5, -1.7], legA: [0.9, 1.0], legB: [-0.8, 0.6] }),     // hunched, gathering it in
   strike: pose({ bob: -4, lean: -0.2, armA: [2.3, 0.4], armB: [-2.3, -0.4], legA: [0.95, 0.7], legB: [-0.95, 0.7] }),   // arms flung wide: it bursts out
@@ -442,7 +442,7 @@ HUNTER_MOVES.downRanged = { name: 'Gigantic Barrier', startup: 0.14, active: H_O
   } };
 // (drawn IN FRONT of him) the BARRIER: a green sphere - see-through, a bright rim, a sheen, crackling
 function drawHunterOrbs() {
-  for (const f of fighters) {                                       // the CATCH SPHERE (his K), swelling out
+  for (const f of fighters) {                                       // the CATCH SPHERE, swelling out
     const a = f.action;
     if (!a || a.type !== 'attack' || !a.move || !a.move.hSphere || a.phase !== 'active' || !a.sph || !(a.sph.R > 2) || f.respawnTimer > 0) continue;
     const cy = f.y - 50 * hScale(f), r = a.sph.R * (1 + 0.025 * Math.sin(time * 34)), al = a.sph.popped ? 0.4 : 1;
@@ -1578,6 +1578,184 @@ const HAILIE_MOVES = {
     strike: pose({ lean: 0.2, bob: -14, legA: [0.9, 0.9], legB: [-0.7, 0.4], armA: [1.6, 0.05], armB: [1.4, 0.1] }),
     fire(f) { hailiePortal(f); } },
 };
+
+// ---------------- HAILIE'S MISHIMA STRING (neutral J x8) ----------------
+// Reina's combo off the user's clip (reina-kazuya.mp4), hit for hit: ELECTRIC UPPERCUT > HIGH KICK > BODY BLOW > HANDSTAND KICK
+// (sends them off) > dash in, FLOOR SWEEP > DEMON PALM > FLIP SLAM (she flips over with them and drives them through the floor)
+// > DASH PUNCH (the only one that really launches). Every hit but the last holds them at a SET height and distance whatever
+// their weight or damage, so the whole string connects - and she steers herself to the right range for each one.
+// (her old knife string - jab, jab2, jab3 - is still in the table: COLTEN uses it when he rips her kunai away)
+const HSTR = { reach: 380, near: 130, chase: 1500, open: 760, fire: ['#ff5a2c', '#ffd23f', '#ffffff'], dark: ['#b47cff', '#ff7ad9', '#ffffff'], wood: ['#5a4a3a', '#806b5a', '#b4a08a'] };
+// what a hit does to them: vx = how fast they're carried forward, top = how high they're popped, stun = how long they're held
+function hstrHit(vx, top, stun, fx) {
+  return (f, t, a, h, clean) => {
+    if (fx) fx(f, t, a);
+    if (!clean || a.powered || t.action.crit) return;              // (blocked, armored, KO'd - or the charged uppercut, which launches for real)
+    const up = f.y - t.y;
+    t.vx = f.face * vx; t.vy = -Math.max(110, Math.sqrt(2 * GRAVITY * HITSTUN_GRAVITY * Math.max(0, top - up) * 1.35)); t.ground = false;
+    t.action.dur = Math.max(t.action.dur, stun);
+    (f.hstrHeld = f.hstrHeld || new Map()).set(t, t.action);
+  };
+}
+// they DROP to meet the next hit: brought down (or up) to `hy` off the floor by the time her foot / fist gets there
+function hstrMeet(f, a, dt, hy) {
+  if (!f.hstrHeld) return;
+  if (a.key === 'str1' && a.phase === 'startup') { f.hstrHeld = null; return; }   // (a new string)
+  if (a.phase === 'end' || a.hit.size) return;
+  for (const [t, act] of f.hstrHeld) {
+    if (t.action !== act || t.dead || t.respawnTimer > 0 || !fighters.includes(t) || Math.abs(t.x - f.x) > HSTR.reach) { f.hstrHeld.delete(t); continue; }   // (got away, or someone else hit them)
+    if (f.y - t.y < 1 && hy < 1) continue;                         // (already down on the floor)
+    t.y = lerp(t.y, f.y - hy, 1 - Math.exp(-dt * 20)); t.vy = 0;
+    act.dur = Math.max(act.dur, act.t + 0.12);
+  }
+}
+// steer to `want` in front of whoever's nearest ahead of her (nobody there: drive on at `idle`). Never off the edge.
+function hstrDrive(f, a, dt, want, idle, hy) {
+  hstrMeet(f, a, dt, hy);
+  if (!f.ground || a.phase === 'end' || a.phase === 'charge') return;
+  if (a.hit.size) { if (!a.braked) { a.braked = true; f.vx = f.face * 60; } return; }   // (connected: she plants)
+  let gap = null, held = false;                                    // (she only chases across a gap after someone the string already HAS: it's no way in on anyone else)
+  for (const t of fighters) {
+    if (t === f || allies(f, t) || t.dead || t.respawnTimer > 0 || Math.abs(t.y - f.y) > 200) continue;
+    const mine = !!(t.action && f.hstrHeld && f.hstrHeld.get(t) === t.action), d = (t.x - f.x) * f.face;
+    if ((held && !mine) || d <= -24 || d >= (mine ? HSTR.reach : HSTR.near)) continue;
+    if (mine && !held) { held = true; gap = null; }
+    if (gap === null || d < gap) gap = d;
+  }
+  f.vx = f.face * (gap === null ? idle : clamp((gap - want) * 22, 0, held ? HSTR.chase : Math.max(idle, HSTR.open)));
+  omScissorEdge(f);
+}
+function hstrTrail(f, a, dt, col) {
+  a.ghostT = (a.ghostT || 0) - dt;
+  if (a.phase !== 'end' && a.ghostT <= 0) { a.ghostT = 0.025; ghosts.push({ fig: figureOf(f), life: 0.16, max: 0.16, color: col }); }
+}
+const hstrPow = (x, y, dir, cols, n, r) => {                         // the flash of a hit: sparks out the far side of them
+  burst(x, y, cols, n, dir > 0 ? 0 : Math.PI, 1.0, 620, { grav: 0 });
+  if (r) particles.push({ x, y, vx: 0, vy: 0, life: 0.12, max: 0.12, r, type: 'impact' });
+};
+function hstrWreck(x, y, n) {                                        // floorboards and smoke
+  burst(x, y - 6, HSTR.wood, n, Math.PI / 2, 1.2, 620, { grav: 1100 }); dust(x, y, Math.round(n * 0.7), 2);
+}
+const HSLAM = { up: 0.3, lift: 118, out: 46 };                       // (the flip: seconds, how high they go over, where they land in front of her)
+Object.assign(HAILIE_MOVES, {
+  // the crouch dash, then the fist up through their chin - lightning all the way (HOLD J: charge it - see addPowerJab)
+  str1: { name: 'Electric Uppercut', startup: 0.06, active: 0.12, endlag: 0.17, combo: 'str2', comboAfter: 0.1,
+    hitboxes: [{ x: 32, y: -62, r: 27, dmg: 3, base: 120, growth: 0, angle: 80, from: 0.025, to: 0.12 }, { x: 30, y: -98, r: 20, dmg: 3, base: 120, growth: 0, angle: 80, from: 0.035, to: 0.12 }],
+    wind: pose({ lean: 0.6, bob: -26, legA: [1.2, 1.4], legB: [-0.9, 0.4], armA: [0.1, -1.0], armB: [0.7, -1.8] }),
+    strike: pose({ raw: true, lean: -0.22, bob: 8, legA: [0.3, 0.1], legB: [-0.6, 0.1], armA: [2.85, -0.15], armB: [-0.7, -1.3] }),
+    fire(f) { dust(f.x - f.face * 12, f.y, 6, 1.3); },
+    step(f, a, dt) {
+      hstrDrive(f, a, dt, 34, 680, 0);
+      if (a.phase === 'startup') hstrTrail(f, a, dt, OM.elec);
+      if (a.phase === 'active' && Math.random() < dt * 60) bolt(f.x + f.face * 24, f.y - 90, Math.random() * Math.PI * 2, 30, 0.07, Math.random() < 0.5 ? '#ffd23f' : OM.elec);
+      return false;
+    },
+    onHit: hstrHit(110, 92, 0.6, (f, t) => {
+      const x = t.x + f.face * 14;
+      for (let k = 0; k < 5; k++) bolt(x + (k - 2) * 7, t.y - 40, Math.PI / 2 - f.face * (k - 1) * 0.16, 90 + k * 14, 0.16, ['#ffffff', OM.elec, '#ffd23f', '#ff4d5e', OM.elec][k]);   // (straight up through them)
+      burst(x, t.y - 80, [OM.elec, '#ffffff', '#ffd23f'], 20, Math.PI / 2, 0.9, 560, { grav: 0 }); ring(t.x, t.y - 60); sfx.clash(false);
+      hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 9);
+    }) },
+  str2: { name: 'High Kick', startup: 0.06, active: 0.12, endlag: 0.15, combo: 'str3', comboAfter: 0.09,
+    hitboxes: [{ x: 44, y: -88, r: 34, dmg: 2, base: 120, growth: 0, angle: 70, from: 0.045, to: 0.12 }],
+    wind: pose({ lean: 0.1, bob: -4, legB: [0.9, 1.9], legA: [-0.1, 0.2], armA: [0.9, -1.6], armB: [0.6, -1.8] }),
+    strike: pose({ raw: true, lean: -0.55, bob: 0, legB: [2.25, 0.02], legA: [-0.1, 0.12], armA: [-0.7, -0.8], armB: [0.9, -1.4] }),
+    step(f, a, dt) { hstrDrive(f, a, dt, 50, 260, 40); return false; },
+    onHit: hstrHit(70, 62, 0.5, (f, t) => hstrPow(t.x, t.y - 60, f.face, HSTR.fire, 12, 10)) },
+  str3: { name: 'Body Blow', startup: 0.05, active: 0.11, endlag: 0.15, combo: 'str4', comboAfter: 0.085,
+    hitboxes: [{ x: 40, y: -62, r: 36, dmg: 1.5, base: 120, growth: 0, angle: 70, from: 0.04, to: 0.11 }],
+    wind: pose({ lean: 0.3, bob: -14, legA: [0.8, 0.9], legB: [-0.7, 0.3], armA: [0.8, -1.7], armB: [-0.9, -1.7] }),
+    strike: pose({ lean: 0.5, bob: -16, legA: [1.05, 0.9], legB: [-0.95, 0.2], armA: [0.4, -1.9], armB: [1.75, 0.05] }),
+    step(f, a, dt) { hstrDrive(f, a, dt, 40, 260, 14); return false; },
+    onHit: hstrHit(60, 66, 0.5, (f, t) => hstrPow(t.x, t.y - 45, f.face, HSTR.fire, 12, 10)) },
+  // hands down on the floor, heel driven up through them: sent flying ahead of her
+  str4: { name: 'Handstand Kick', startup: 0.08, active: 0.15, endlag: 0.18, combo: 'str5', comboAfter: 0.12,
+    hitboxes: [{ x: 48, y: -74, r: 38, dmg: 2.5, base: 120, growth: 0, angle: 45, from: 0.05, to: 0.15 }],
+    wind: pose({ lean: -1.1, bob: -8, legA: [1.2, 1.9], legB: [0.15, 0.6], armA: [-0.8, 0.1], armB: [-1.2, 0.1] }),
+    strike: pose({ raw: true, lean: -2.0, bob: 2, legA: [2.15, 0], legB: [0.1, 0.25], armA: [-0.35, 0.05], armB: [0.15, 0.05] }),
+    step(f, a, dt) { hstrDrive(f, a, dt, 54, 200, 26); return false; },
+    onHit: hstrHit(620, 58, 0.8, (f, t) => {
+      hstrPow(t.x, t.y - 55, f.face, HSTR.fire, 26, 20); ring(t.x, t.y - 55); dust(t.x, t.y, 6, 1.6);
+      hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 10);
+    }) },
+  // the aura lights up, she's across the gap and spins down into a sweep: they're bounced up off the floor
+  str5: { name: 'Shadow Sweep', startup: 0.12, active: 0.14, endlag: 0.17, combo: 'str6', comboAfter: 0.1,
+    hitboxes: [{ x: 48, y: -20, r: 32, dmg: 2.5, base: 130, growth: 0, angle: 75, from: 0.05, to: 0.14 }, { x: 44, y: -62, r: 34, dmg: 2.5, base: 130, growth: 0, angle: 75, from: 0.05, to: 0.14 }],
+    wind: pose({ lean: 0.45, bob: -26, legA: [1.1, 1.3], legB: [-0.8, 0.8], armA: [0.9, -0.8], armB: [-0.9, -0.5] }),
+    strike: pose({ lean: -0.5, bob: -30, legA: [1.6, 0.02], legB: [-0.3, 1.8], armA: [-0.9, 0.1], armB: [0.8, -0.9] }),
+    step(f, a, dt) {
+      hstrDrive(f, a, dt, 50, 260, 2); hstrTrail(f, a, dt, OM.elec);
+      if (!a.lit) { a.lit = true; ring(f.x, f.y - 50); burst(f.x, f.y - 50, HSTR.dark, 18, 0, Math.PI, 420, { grav: -200 }); sfx.whoosh(true); }
+      if (a.phase === 'end') { a.poseOverride = null; return false; }
+      const m = a.move, k = clamp(((a.phase === 'active' ? m.startup : 0) + a.t) / (m.startup + m.active * 0.35), 0, 1);
+      a.poseOverride = { ...(k < 0.7 ? m.wind : m.strike), turnX: Math.cos(k * Math.PI * 2) };   // one whole turn into it
+      return false;
+    },
+    onHit: hstrHit(80, 44, 0.55, (f, t) => { hstrPow(t.x, f.y - 24, f.face, HSTR.fire, 18, 14); hstrWreck(t.x, f.y, 10); shake = Math.max(shake, 8); }) },
+  str6: { name: 'Demon Palm', startup: 0.1, active: 0.12, endlag: 0.17, combo: 'str7', comboAfter: 0.09,
+    hitboxes: [{ x: 46, y: -54, r: 38, dmg: 3, base: 130, growth: 0, angle: 50, from: 0.035, to: 0.12 }],
+    wind: pose({ lean: 0.1, bob: -14, legA: [0.8, 0.9], legB: [-0.7, 0.3], armA: [-0.8, -1.6], armB: [1.2, -0.8] }),
+    strike: pose({ lean: 0.6, bob: -18, legA: [1.25, 0.9], legB: [-1.1, 0.05], armA: [1.6, 0], armB: [-1.0, -0.5] }),
+    step(f, a, dt) {
+      hstrDrive(f, a, dt, 46, 260, 4); hstrTrail(f, a, dt, '#ff7ad9');
+      if (Math.random() < dt * 60) burst(f.x + f.face * 30, f.y - 60, HSTR.dark, 1, 0, Math.PI, 160, { grav: 0 });
+      return false;
+    },
+    onHit: hstrHit(40, 12, 0.6, (f, t) => {
+      hstrPow(t.x, t.y - 55, f.face, HSTR.fire, 26, 24); burst(t.x, t.y - 55, HSTR.dark, 26, 0, Math.PI, 480, { grav: 0 }); ring(t.x, t.y - 55);
+      hitstop = Math.max(hitstop, 0.13); shake = Math.max(shake, 12);
+    }) },
+  // THE FLIP SLAM: she takes hold of them, somersaults over the top with them, and puts their back through the floor
+  str7: { name: 'Flip Slam', startup: 0.05, active: 0.42, endlag: 0.16, combo: 'str8', comboAfter: 0.36, noClash: true,
+    hitboxes: [{ x: 36, y: -52, r: 36, dmg: 1, base: 60, growth: 0, angle: 60, from: 0.02, to: 0.08 }],
+    wind: pose({ lean: 0.3, bob: -8, legA: [0.8, 0.6], legB: [-0.7, 0.3], armA: [1.3, -0.5], armB: [1.1, -0.6] }),
+    strike: pose({ lean: 0.45, bob: -10, legA: [0.9, 0.7], legB: [-0.8, 0.2], armA: [1.6, -0.1], armB: [1.4, -0.1] }),
+    onHit(f, t, a, h, clean) {
+      if (!clean || t.action.crit || a.hold || a.powered) return;    // (only ever one of them - and never out of a shield)
+      a.hold = t; a.holdAct = t.action; a.holdT = a.t; a.hx = (t.x - f.x) * f.face; a.hy = t.y - f.y;
+      t.action.dur = 1; t.action.locked = true; sfx.whoosh(true);
+    },
+    step(f, a, dt) {
+      const t = a.hold;
+      if (!t) {
+        hstrDrive(f, a, dt, 38, 260, 2);
+        if (a.phase === 'active' && a.t > 0.09) { a.phase = 'end'; a.t = 0; }   // (caught nobody)
+        return false;
+      }
+      if (a.phase !== 'active' || a.slammed) { if (a.phase === 'end') a.poseOverride = null; return false; }
+      if (t.action !== a.holdAct || t.dead || t.respawnTimer > 0 || !fighters.includes(t)) { a.hold = null; a.poseOverride = null; a.phase = 'end'; a.t = 0; return false; }   // (someone else hit them out of it)
+      const k = clamp((a.t - a.holdT) / HSLAM.up, 0, 1), arc = Math.sin(Math.PI * k);
+      f.vx = 0;
+      const S = f.onPlatform || STAGE, wide = wideFloor() && !f.onPlatform;
+      let x = f.x + f.face * (lerp(a.hx, HSLAM.out, k) - 26 * arc);
+      if (!wide) x = clamp(x, S.x + 12, S.x + S.w - 12);             // (at the edge: they still land on the floor)
+      t.x = x; t.y = f.y + lerp(a.hy, 0, k) - HSLAM.lift * arc; t.vx = t.vy = 0; t.ground = false; t.onPlatform = null; t.face = -f.face;
+      t.action.downed = -f.face * (0.02 + 2 * k);                    // (turned right over: upside down by the time they hit)
+      a.poseOverride = { ...pose({ lean: 0.5, legA: [0.9, 1.5], legB: [0.4, 1.4], armA: [1.7, -0.2], armB: [1.5, -0.2], bob: 62 * arc - 12 * k, spin: f.face * Math.PI * 2 * k }), raw: true };
+      hstrTrail(f, a, dt, HL.red);
+      if (k < 1) return false;
+      a.slammed = true; t.action.locked = false; t.action.downed = 0; t.y = f.y - 2;
+      hHit(f, t, { dmg: 3.5, base: 120, growth: 0, angle: 80 }, t.x, f.y - 20);
+      a.poseOverride = pose({ lean: 0.75, bob: -30, legA: [1.3, 1.7], legB: [-0.6, 1.3], armA: [0.7, 0.1], armB: [0.5, 0.1] });   // (landed on top of them)
+      if (t.action && t.action.type === 'hitstun' && !t.action.crit) { t.vx = f.face * 190; t.vy = -470; t.ground = false; t.action.dur = Math.max(t.action.dur, 0.75); f.hstrHeld = new Map([[t, t.action]]); }   // (bounced back up)
+      hstrWreck(t.x, f.y, 26); ring(t.x, f.y - 8);
+      cracks.push({ x: t.x, y: f.y, life: 3, max: 3, seed: (t.x * 1.7) % 1000, size: 1.1 });
+      hitstop = Math.max(hitstop, 0.13); shake = Math.max(shake, 16); sfx.slam();
+      return false;
+    } },
+  // ...and the last one: a dash in and a straight punch right through them
+  str8: { name: 'Demon Breaker', startup: 0.1, active: 0.13, endlag: 0.28,
+    hitboxes: [{ x: 46, y: -58, r: 38, dmg: 6, base: 420, growth: 5, angle: 34, from: 0.035, to: 0.13 }],
+    wind: pose({ lean: 0.15, bob: -16, legA: [0.9, 1.0], legB: [-0.8, 0.3], armA: [-0.9, -1.8], armB: [1.4, -0.4] }),
+    strike: pose({ raw: true, lean: 0.55, bob: -20, legA: [1.3, 1.0], legB: [-1.15, 0.02], armA: [1.58, 0], armB: [-0.8, -1.6] }),
+    step(f, a, dt) { hstrDrive(f, a, dt, 50, 300, 8); if (a.phase !== 'end') hstrTrail(f, a, dt, '#ffffff'); return false; },
+    onHit(f, t) {
+      const y = t.y - 55;
+      hstrPow(t.x, y, f.face, ['#ffffff', '#cfd8e6', OM.elec], 34, 28); burst(t.x, y, HSTR.fire, 14, 0, Math.PI, 380, { grav: 0 });
+      for (let k = 0; k < 3; k++) auraWaves.push({ x: t.x, y, t: -k * 0.05, dur: 0.24, max: 44 + k * 16, color: k === 1 ? OM.elec : '#ffffff' });
+      hstrWreck(t.x, f.y, 14); hitstop = Math.max(hitstop, 0.16); shake = Math.max(shake, 16);
+    } },
+});
 
 // =====================================================================
 //  FLAME KING - a wandering swordsman wreathed in living fire
@@ -3673,6 +3851,8 @@ function addPowerJab(m, dmg) {
     hitboxes: m.hitboxes.map(h => ({ ...h, x: h.x + 8, r: h.r + 8, dmg, base: 470, growth: 7, angle: 38, xray: undefined })) };
 }
 for (const name of CHAR_NAMES) if (name !== 'LANCEJR' && !CHARACTERS[name].moves.jab.cloneStrike) addPowerJab(CHARACTERS[name].moves.jab, name === 'LANCE' ? 9 : 11);   // Lance hits softer (Colbalias's clone string has no power jab)
+addPowerJab(LANCE_MOVES.str1, 9);        // (LANCE: his kick string's first hit)
+addPowerJab(HAILIE_MOVES.str1, 11);      // (HAILIE: her Mishima string's electric uppercut)
 addPowerJab(COLBY_PUNCHES.p1, 11);       // bare-handed: the first hit of the string (kick or punch) can be charged too
 for (const h of AIDEN_MOVES.jab.chargedHit.hitboxes) { h._truck = false; truckHit(h); }   // Aiden's charged chop hits like a truck too
 addPowerJab(COLBY_PUNCHES.k1, 11);

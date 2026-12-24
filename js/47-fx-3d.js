@@ -144,7 +144,9 @@ const beam1 = drawBeam; drawBeam = function (s) {
   const push = f.char === 'LANCE' ? KAME_PUSH : a.move && a.move.beam ? 0.04 : 0; if (push && a.type === 'attack' && age < push + 0.05) { const q = clamp((age - push) / 0.05, 0, 1); len *= q * q; }         // still pushing it out... then it all goes at once (the Old Man's quicker)
   if (len > r) beam1({ ...s, x: p.x, y: p.y, len, palmed: true, near: Math.min(1, r / R / 1.25) });
   if (len <= r) { light(p.x, p.y, r, kameCol(f)); orb(p.x, p.y, r * (1 + 0.05 * Math.sin(time * 44)), { col: kameCol(f), rings: 2 }); } };
-const kameHold = () => { for (const f of fighters) { const a = f.action; if (!kamer(f) || !a || a.type !== 'attack' || !a.move || !a.move.beam || a.move.chargeSfx !== 'kame' || (a.phase !== 'startup' && a.phase !== 'charge')) continue;   // KA-ME-HA-ME...: the ball gathering in his hand while he holds it
+const kameHeld = f => { const a = f.action; return kamer(f) && a && a.type === 'attack' && a.move && a.move.beam && a.move.chargeSfx === 'kame' && (a.phase === 'startup' || a.phase === 'charge'); };
+kameInHand = p => !!(can() && kameHeld(p) && p.disp && d3Can(p));
+const kameHold = () => { for (const f of fighters) { const a = f.action; if (!kameHeld(f)) continue;   // KA-ME-HA-ME...: the ball gathering in his hand while he holds it
   const c = a.phase === 'charge' ? clamp((a.charge || 0) / MAX_CHARGE, 0, 1) : 0, o = a.phase === 'charge' ? clamp(((a.charge || 0) - MAX_CHARGE) / OVERCHARGE_TIME, 0, 1) : 0, k = a.phase === 'startup' ? clamp(a.t / a.move.startup, 0, 1) : 1, r = (3 + 4 * k + 7 * c + 7 * (a.move.overcharge ? o : 0)) * (1 + 0.06 * Math.sin(time * 40)), p = inHand(f, r, 0); if (!p) continue;
   const col = kameCol(f); light(p.x, p.y, r * 1.4, col); orb(p.x, p.y, r, { col, rings: 1 + (c > 0.6) + (o > 0.5) }); } };
 

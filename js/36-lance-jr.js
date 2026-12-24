@@ -249,6 +249,7 @@ JR.moves = { ...LANCE_MOVES, ...JR_STRING,
       return false;
     } } };
 
+for (let i = 1; i <= 9; i++) delete JR.moves['str' + i];             // (he has his sword string, not his father's kicks)
 const BURN_MOVE = JR.moves.sideRanged;   // (the Burning Attack as first built - for side K)
 // K: BURNING ATTACK takes the Kamehameha's place - and HOLD K to charge it like one: the ball grows, and so does what it does
 // (up to CHARGE_BONUS more, same as every charged move). Side K is his father's Destructo Disc again for now.

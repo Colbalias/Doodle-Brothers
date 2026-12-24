@@ -350,6 +350,47 @@ const MENU_MUSIC = { vol: 0.42, fadeIn: 1.2, edgeFade: 1.6, switchTime: 0.8, cou
   cut: [27],              // songs taken OUT (counted from 0): menu-28 is 'Blue (Da Ba Dee)'
   end: { 26: 166.9 } };    // songs that stop early (seconds): menu-27's last half minute is already 'Blue' coming in
 const MENU_BAG_KEY = 'doodle-menu-bag';
+// ---- PAUSING FREEZES THE FIGHT'S AUDIO ----
+// Every song, voice line and sound of the fight stops dead on the pause screen (and on the CONTROLS screen opened from it) and
+// carries on from the same spot after - so an ultimate's or a comeback's song never runs on ahead of its scene. The MENU MUSIC
+// plays meanwhile, from wherever it was at character select.
+//   songs + clips (<audio>): every one that starts is remembered, whoever starts it; the ones playing are paused, then played again
+//   sound effects (actx):    the fight's audio clock is suspended, and the menu's own clicks get a clock of their own till it's back
+const liveEls = new Set();                    // every <audio> playing right now
+let fightFrozen = null;                       // paused: { els, at, actx, bus }
+const elPlay = HTMLMediaElement.prototype.play, elPause = HTMLMediaElement.prototype.pause;
+HTMLMediaElement.prototype.play = function () {
+  if (!liveEls.has(this)) { liveEls.add(this); this.addEventListener('ended', () => liveEls.delete(this), { once: true }); }
+  return elPlay.call(this);
+};
+HTMLMediaElement.prototype.pause = function () { liveEls.delete(this); if (fightFrozen) fightFrozen.els.delete(this); return elPause.call(this); };   // (stopped for good while paused, e.g. the end of a fade: it stays stopped)
+let menuActx = null;
+const fightPaused = () => !netActive() && ((scene === 'fight' && paused) || (scene === 'controls' && controlsFrom === 'pause'));
+function syncPauseAudio() {                   // (every screen frame, before anything else touches the sound)
+  const want = fightPaused();
+  if (want && !fightFrozen) {
+    const Z = fightFrozen = { els: new Set(), at: performance.now(), actx, bus: sfxBus };
+    for (const el of [...liveEls]) {
+      if (el === menuMusic.el || el === menuMusic.next) continue;
+      if (!el.paused && !el.ended) { Z.els.add(el); elPause.call(el); }
+      liveEls.delete(el);
+    }
+    if (actx) {
+      try { if (!menuActx) menuActx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+      if (menuActx) { actx.suspend(); actx = menuActx; sfxBus = null; if (actx.state === 'suspended') actx.resume(); }
+    }
+  } else if (!want && fightFrozen) {
+    const Z = fightFrozen, back = scene === 'fight', gone = performance.now() - Z.at; fightFrozen = null;
+    if (Z.actx && actx !== Z.actx) {
+      actx = Z.actx; sfxBus = Z.bus;
+      if (!back && sfxBus) { sfxBus.disconnect(); sfxBus = null; }   // (QUIT from the pause screen: whatever was still ringing never comes back)
+      actx.resume();
+    }
+    if (!back) return;
+    for (const f of fighterPool) for (const k of ULT_AUDIO_SLOTS) { const h = f[k]; if (h && h.el && typeof h.at === 'number') h.at += gone; }   // (the ones timed on the real clock)
+    for (const el of Z.els) el.play().catch(() => {});
+  }
+}
 const menuMusic = { el: null, next: null, song: -1, level: 0, unlocked: false, first: true };
 const MUSIC_SCENES = new Set(['home', 'options', 'controls', 'select', 'rules', 'stagevote', 'movesets', 'arcade', 'minigames', 'hunterball', 'chess', 'poker', 'blackjack', 'shop']);   // where the menu music plays (select = the online lobby too; rules = the presets; arcade + hunterball = their pick / bracket / result screens - their fights are scene 'fight')
 const menuSongFile = i => 'sounds/menu/menu-' + String(i + 1).padStart(2, '0') + '.mp3';
@@ -386,8 +427,8 @@ function startMenuMusicElement() {            // (needs a key press / click firs
 function updateMenuMusic(dt) {
   const el = menuMusic.el;
   if (!el) return;
-  // only on the menus and character select - never in a fight (or on the results screen after one)
-  const want = soundOn && MUSIC_SCENES.has(scene) ? 1 : 0;
+  // only on the menus, character select and the PAUSE screen - never in a fight (or on the results screen after one)
+  const want = soundOn && (MUSIC_SCENES.has(scene) || fightFrozen) ? 1 : 0;
   menuMusic.level = approach(menuMusic.level, want, dt / MENU_MUSIC.switchTime);
   const t = el.currentTime || 0, d = Math.min(el.duration, MENU_MUSIC.end[el.songIdx] || Infinity);
   if (MENU_MUSIC.end[el.songIdx] && t >= d) { advanceMenuSong(); return; }
@@ -402,7 +443,7 @@ function updateMenuMusic(dt) {
 // Every fight starts a random song. They come out of a SHUFFLED BAG: none repeats until every one has played (the bag
 // is remembered between sessions, and a fresh bag never starts with the song that just played). If a song ends
 // mid-fight the next one from the bag starts. `from` = where that song starts (seconds). Fades out when the fight's
-// over; turned down while an ultimate's own music plays, and while paused. Follows the music volume / sound on-off.
+// over; turned down while an ultimate's own music plays, frozen while paused. Follows the music volume / sound on-off.
 const BATTLE_MUSIC = { vol: 0.42, fadeIn: 0.8, fadeOut: 1.4, songs: [
   { file: 'mystery-0-16.mp3', from: 16 },
   { file: 'mystery-0-20.mp3', from: 20 },
@@ -567,6 +608,7 @@ function ultAudioFocus() {
   }
 }
 function updateBattleMusic(dt) {
+  if (fightFrozen) return;                       // (paused: every fight song is frozen where it is - see syncPauseAudio)
   for (const f of fighters) if (f.jjSnd && !f.jjSnd.final && !(f.action && f.action.key === 'jajanken' && f.action.phase !== 'end')) stopJJ(f);   // (Gon's chant: only while he's in the stance)
   for (const f of fighters) if (f.jjSnd && f.jjSnd.final) { const ct = f.jjSnd.el.currentTime; if (ct > 2.1) f.jjSnd.el.volume = clamp(settings.master * settings.sfx * (1 - (ct - 2.1) / 0.45), 0, 1); if (f.jjSnd.el.ended) f.jjSnd = null; }   // (the shout: fades out at the end)
   const fighting = scene === 'fight' && !matchOver;
@@ -820,7 +862,7 @@ function syncChidoriSound(f) {
 // EVERY OTHER HELD SOUND - the loops (ki charge, Kamehameha charge, Hellfire Shot charge) and the long ones (Captain
 // Heel's ship songs, Sevon's Ninth Form, Lance's Super Saiyan 2 song and Ultra Instinct theme) - is kept on its fighter.
 // If that fighter stops holding it (online rollback put back an older copy of him), he's KO'd or gone, the match is over,
-// or (for a loop) what it belongs to has stopped - it's stopped here. Loops also go quiet while the game is paused.
+// or (for a loop) what it belongs to has stopped - it's stopped here. While the game's paused they're all frozen (see syncPauseAudio).
 const HELD_SOUNDS = {
   kiSnd: f => !!(f.action && f.action.type === 'kiCharge'),
   kameSnd: f => isKameCharging(f),
@@ -833,6 +875,7 @@ function noteHeldSounds() {                              // (remember what every
   for (const f of new Set([...fighterPool, ...fighters])) for (const k in HELD_SOUNDS) { const h = f[k]; if (h && h.s && !heldSounds.has(h.s)) heldSounds.set(h.s, { h, k }); }
 }
 function sweepHeldSounds() {
+  if (fightFrozen) return;                       // (paused: frozen, not stopped)
   const refs = new Map();
   for (const f of new Set([...fighterPool, ...fighters])) for (const k in HELD_SOUNDS) {   // (clones / minions too)
     const h = f[k];
@@ -849,6 +892,7 @@ function sweepHeldSounds() {
   }
 }
 function sweepChidoriSounds() {
+  if (fightFrozen) return;
   for (const [h, f] of chidoriSounds) {
     const keep = scene === 'fight' && !paused && soundOn && f.chidoriSnd === h && fighters.includes(f) && f.respawnTimer <= 0 && chidoriLive(f);
     if (keep) continue;

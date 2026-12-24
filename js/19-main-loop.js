@@ -41,12 +41,23 @@ function frameError(e, where) {
   for (const c of new Set([ctx, sctx, typeof loCtx !== 'undefined' ? loCtx : null])) { if (!c) continue;   // (unwind whatever save()s the crash left open - clips, alpha, blur - then a clean slate)
     try { for (let k = 0; k < 64; k++) c.restore(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.filter = 'none'; } catch (_) {} }
 }
+// STILL LOADING: this loop starts before the files after this one are in (the intros are all in those) - so till everything's
+// loaded the screen just stays black. (The home screen and its music used to flash up here, before the intro.)
+let booting = document.readyState === 'loading';
+document.addEventListener('DOMContentLoaded', () => { booting = false; });   // (the intro starts on this same event - see 23-intro2.js - so nothing's ever drawn in between)
 function frame(now) {
+  if (booting) {
+    last = now; for (const k in pressed) delete pressed[k];
+    mouse.click = mouse.moved = mouse.right = false;
+    sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.fillStyle = '#000'; sctx.fillRect(0, 0, canvas.width, canvas.height);
+    requestAnimationFrame(frame); return;
+  }
   const elapsed = Math.min(0.1, (now - last) / 1000);
   last = now;
   padsFresh();                                       // (read the controllers once, right now, for this whole frame)
   if (typeof spackSceneTick === 'function') spackSceneTick();   // ("CHOOSE YOUR CHARACTER!" when the select screen opens)
   { const party = scene === 'fight' && partyMatch(); if (party !== !!window.__partyFight) { window.__partyFight = party; fit(); } }
+  syncPauseAudio();                                  // paused: the fight's audio freezes, the menu music comes in
   sweepChidoriSounds(); sweepHeldSounds();           // (no loop / song is ever left playing on its own)
   if (scene === 'fight' && hitstop > 0) latchPadTaps();   // (taps during a hit-freeze aren't lost)
   updateMenuMusic(elapsed);                          // menu music: on in menus, fades out for fights
@@ -110,7 +121,6 @@ function frame(now) {
   } else if (md.some(d => d.tap.pause || (watchMode && !paused && d.tap.back))) {   // (watching CPUs: BACK pauses too)
     paused = !paused; pauseSel = 0;
     for (const d of md) if (d.backHeld) pauseBackHold[d.dev] = -1;   // (the press that opened it: ignored till it's let go)
-    for (const f of fighters) { stopKameCharge(f); stopShotCharge(f); }
     for (const k in pressed) delete pressed[k];
     mouse.click = mouse.moved = mouse.right = false;
   } else if (paused) {
