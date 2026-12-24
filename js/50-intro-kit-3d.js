@@ -69,7 +69,7 @@ const up = (gl, M) => {
 };
 // a picture to put on something. again: redraw it now
 IK3.tex = (key, w, h, draw, again) => { let t = IK3.texs.get(key); if (!t) { IK3.texs.set(key, t = { cv: document.createElement('canvas'), gl: null, dirty: true }); t.cv.width = w; t.cv.height = h; again = true; }
-  if (again) { const c = t.cv.getContext('2d'), c0 = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.save(); ctx = c; try { draw(c, w, h); } finally { ctx = c0; c.restore(); } t.dirty = true; } return t; };
+  if (again) { const c = t.cv.getContext('2d'), c0 = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.save(); ctx = c; const fl = IK3.flat; if (IK3.flat0) IK3.flat = IK3.flat0; /* (painted for keeps: a rehearsal, which leaves people out, mustn't leave them out of this) */ try { draw(c, w, h); } finally { ctx = c0; IK3.flat = fl; c.restore(); } t.dirty = true; } return t; };
 const texUp = (gl, t) => { if (t.gl !== gl) { t.gl = gl; t.id = gl.createTexture(); t.dirty = true; } gl.bindTexture(gl.TEXTURE_2D, t.id); if (!t.dirty) return; t.dirty = false; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t.cv);
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
 
@@ -133,7 +133,7 @@ const figure = IK3.figure = (ch, th, pz, o = {}) => {                           
 // where their hands, feet and head are on the screen
 IK3.tips = (ch, x, y, s, th, pz, o = {}) => { const fig = figure(ch, th, pz, { ...o, still: true }), t = d3Build(fig, { noHair: true }, 0).tips, r = o.rot || 0, c = Math.cos(r), n = Math.sin(r), q = {}; for (const k in t) { const X = t[k].x, Y = t[k].y + 50; q[k] = { x: x + (X * c - Y * n) * s, y: y + (X * n + Y * c - 50) * s }; } q.head.r = 12 * s * (fig.look.scale || 1); q.head.ch = ch; q.th = th; q.s = s; return q; };
 IK3.flat = (ch, x, y, s, th, pz, o = {}) => {                                       // drawn at a place on the SCREEN
-  const fig = figure(ch, th, pz, o); ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (o.rot) { ctx.translate(0, -50); ctx.rotate(o.rot); ctx.translate(0, 50); } if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = o.blur || 22; }
+  const fig = figure(ch, th, pz, o); if (o.share) fig.share = o.share; /* (a crowd of the same person: see D3S) */ ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (o.rot) { ctx.translate(0, -50); ctx.rotate(o.rot); ctx.translate(0, 50); } if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = o.blur || 22; }
   if (!o.tint) drawFigure(fig, { alpha: o.alpha ?? 1, tint: FIG_OUTLINE_COLOR, outline: FIG_OUTLINE }); drawFigure(fig, { alpha: o.alpha ?? 1, tint: o.tint, eye: o.eye }); D3.pend = null; ctx.restore();
 };
 IK3.closeUp = (ch, s, th, pz, hx, hy, o = {}) => { const t = IK3.tips(ch, 0, 0, s, th, pz, o); const x = hx - t.head.x, y = hy - t.head.y; IK3.flat(ch, x, y, s, th, pz, { still: true, ...o }); return { x: hx, y: hy, r: t.head.r, ch, th, s, fx: x, fy: y }; };
@@ -198,12 +198,53 @@ IK3.scene = (from, to, draw, flat) => [from, to, (t, u, T) => { if (!IK3.ok()) r
 const LATER = {}, dryOn = new Set(); let dryCv = null;
 IK3.ready = (draw, from, to, T) => function self() {
   const c0 = ctx, t0 = time, C0 = IK3.C, J0 = IK3.jobs, m0 = IK3.mesh, f0 = IK3.flat, s = performance.now(), over = () => { if (performance.now() - s > 4) throw LATER; };
-  if (!dryCv) { dryCv = document.createElement('canvas'); dryCv.width = 512; dryCv.height = 288; /* (big enough to live on the graphics card: a tiny one drags every picture back off it) */ } ctx = dryCv.getContext('2d'); ctx.setTransform(0.03, 0, 0, 0.03, 0, 0); ctx.save(); IK3.jobs = []; IK3.dry = true; time = T; D3.intro = true;
+  if (!dryCv) { dryCv = document.createElement('canvas'); dryCv.width = 512; dryCv.height = 288; /* (big enough to live on the graphics card: a tiny one drags every picture back off it) */ } ctx = dryCv.getContext('2d'); ctx.setTransform(0.03, 0, 0, 0.03, 0, 0); ctx.save(); IK3.jobs = []; IK3.dry = true; IK3.flat0 = f0; time = T; D3.intro = true;
   IK3.mesh = (k, make) => { const old = IK3.made.has(k), M = m0(k, make); if (!old) { up(IK3.gl, M); IK3.gl.bindVertexArray(null); over(); } return M; };
   IK3.flat = (ch, x, y, z, th, pz, o = {}) => { const k = [ch, o.hForm, o.lf, o.tf, o.max].join(); if (dryOn.has(k)) return; dryOn.add(k); f0(ch, x, y, z, th, pz, o); over(); };
   try { draw(T - from, (T - from) / (to - from), T); } catch (e) { if (e === LATER) IK3.todo.unshift(self); else console.warn('intro warm-up', e); }
-  finally { IK3.dry = false; ctx = c0; time = t0; IK3.C = C0; IK3.jobs = J0; IK3.mesh = m0; IK3.flat = f0; D3.intro = false; D3.pend = null; dryCv.width = 512; }
+  finally { IK3.dry = false; IK3.flat0 = null; ctx = c0; time = t0; IK3.C = C0; IK3.jobs = J0; IK3.mesh = m0; IK3.flat = f0; D3.intro = false; D3.pend = null; dryCv.width = 512; }
 };
 IK3.replace = (id, list, warm = []) => { const D = INTROS.find(d => d.id === id), old = D.scenes; D.scenes = list.map(([a, b, draw]) => { const q = old.find(s => s[0] <= a && s[1] > a); return IK3.scene(a, b, draw, (t, u, T) => q[2](T - q[0], (T - q[0]) / (q[1] - q[0]), T)); });
   const s0 = startIntro; startIntro = function (...a) { if (!a[1] || a[1] === D) IK3.ok(); /* (the graphics card gets ready BEFORE the song starts, not during it) */ const r = s0.apply(this, a); if (intro && intro.def === D && !D.warmed) { D.warmed = true; IK3.todo.push(...warm); } return r; }; };
+
+// ---- GETTING READY ----
+// The first time a computer draws each KIND of thing, its graphics driver stops to work out how (up to half a second, once ever, for each kind). In the
+// middle of a song that's a freeze. So: just before the song starts, the moments that need something new are drawn behind a black screen, and waited for.
+// It's 2-4 seconds the very first time and next to nothing after that (the driver remembers). The numbers are seconds into each intro, measured.
+const PRIME = {
+  soul: [0.09, 1.57, 1.78, 3.63, 3.93, 6.47, 6.66, 8.53, 8.75, 9.8, 10.55, 10.6, 10.74, 10.85, 11.32, 11.85, 16.31, 16.65, 16.72, 17.75, 18.37, 18.85, 20.9, 26.62, 26.82, 26.86, 41.52, 51.14, 51.65, 53.27, 53.73, 53.83, 59.54, 60.57, 64.05, 64.41, 65.95, 68.62, 74.42, 74.88, 75.4, 76.28],
+  resonance: [0.62, 0.68, 1.56, 1.79, 2.48, 2.59, 2.92, 3.51, 3.66, 4.13, 10.23, 11.69, 11.84, 12, 14.01, 14.56, 15.53, 20.52, 20.89, 21.02, 22.98, 33.99, 37.04, 37.31, 45.63, 46.92, 48.49, 51.45, 52.08, 60.73, 67.48, 81.27, 81.65, 81.92],
+  rockdragon: [0.38, 2.64, 8.71, 11.96, 14.49, 16.65, 17.93, 18.04, 28.53, 34.83, 35.34, 36.81, 44.92, 47.14, 47.91, 51.44, 53.69, 55.49, 56.401, 56.402, 56.404, 56.406, 56.41, 57.41, 60.03],
+  theworld: [0.5, 0.56, 1.03, 1.08, 1.53, 1.58, 1.59, 1.75, 2.06, 2.15, 2.28, 2.39, 2.51, 3.37, 3.48, 4.53, 4.75, 6.93, 6.98, 7.44, 7.5, 8.28, 8.53, 11.91, 12.25, 25.22, 36.32, 36.34, 40.08, 40.2, 42.7, 44.53, 45.08, 45.33, 51.51, 51.7, 70.13, 70.67, 77.19, 77.45],
+  bluebird: [0.23, 0.62, 1.85, 13.68, 14.13, 18.44, 18.5, 18.51, 25.13, 25.5, 26.02, 29.72, 36.03, 36.25, 36.66, 36.92, 37.28, 37.75, 39.13, 39.33, 49.03, 49.08, 54.33, 55.35],
+  chala: [0.23, 1.15, 1.61, 2.52, 4.24, 8.78, 24.19, 28.66, 32.81, 33.88, 35.95, 46.63, 50.06, 51.08, 54.02, 54.04, 55.04, 64.08, 73.04, 77.84, 92.84, 93.74, 99.74],
+  departure: [2.56, 2.67, 2.81, 3.83, 5.76, 6.17, 15.15, 15.51, 18.58, 18.88, 18.94, 35.51, 36.19, 36.53, 39.39, 39.63, 41.62, 41.81, 43.61, 53.65, 53.81, 61.12, 70.42, 71.06, 71.17],
+  grandtour: [0.25, 4.06, 5.09, 6.274, 6.278, 6.282, 6.286, 6.29, 6.5, 8.49, 8.57, 9.85, 10.84, 12.03, 13.18, 14.97, 16.07, 17.88, 20.59, 21.84, 24.77, 38.04, 41.51, 42.92, 55.05, 58.36, 58.87, 59.56],
+  thehero: [0.79, 0.89, 2.67, 3.96, 5.42, 5.82, 6.39, 7.13, 8.44, 10.11, 10.42, 13.17, 13.71, 18.75, 19.04, 19.19, 20.46, 25.69, 25.82, 26.98, 27.12, 28.46, 29.52, 31.69, 33.69, 53.97, 55.93, 64.06, 69.22, 72.48, 83.2, 84.1, 84.38, 84.7],
+  tank: [0.63, 6.96, 9.75, 83.16],
+  gurenge: [0.24, 10.8, 11.5, 18.35, 18.68, 26.21, 63.03, 66.23, 70.8, 75.3],
+};
+let probe = null;
+const settle = () => {                                                       // wait until the graphics card has really drawn what's on the screen
+  const gl = IK3.gl; if (!gl || gl.isContextLost()) return; if (!probe || probe.gl !== gl) probe = { gl, tx: gl.createTexture(), fb: gl.createFramebuffer(), px: new Uint8Array(4) };
+  gl.bindTexture(gl.TEXTURE_2D, probe.tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sctx.canvas); gl.bindFramebuffer(gl.FRAMEBUFFER, probe.fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, probe.tx, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, probe.px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+};
+const start0 = startIntro, update0 = introUpdate, draw0 = drawIntro, clearKeys = () => { for (const k in pressed) delete pressed[k]; mouse.click = mouse.right = mouse.moved = false; };
+startIntro = function (from = 'boot', def = null) {
+  if (intro || scene === 'fight' || !INTROS.length) return; const D = def || pickIntro(), list = PRIME[D.id];
+  if (!list || D.primed || !IK3.ok()) return start0.call(this, from, D);
+  D.primed = true; intro = { t: 0, el: null, ok: false, from, wait: 0, back: scene, def: D, prep: list.slice(), prepT: 0, prepN: 0 }; scene = 'intro'; menuTime = 0; introIdleT = 0; clearKeys();
+};
+introUpdate = function (dt) {
+  const I = intro; if (!I || !I.prep) return update0(dt);
+  I.prepT += dt; const devs = menuDevices(dt), skip = I.prepT > 0.25 && (devs.some(d => d.tap.ok || d.tap.start || d.tap.back || d.tap.alt || d.tap.esc || d.tap.pause) || mouse.click || Object.keys(pressed).length); clearKeys();
+  if (skip) { I.def.primed = false; unlockAudio(); endIntro(); return; }
+  if (!I.prep.length) { intro = null; scene = I.back; start0(I.from, I.def); }                // ready: now the song, from the top
+};
+drawIntro = function () {
+  const I = intro; if (!I || !I.prep) return draw0();
+  if (I.prepN++ > 1) { const s = performance.now(); try { while (I.prep.length && performance.now() - s < 24) { I.t = I.prep.shift(); I.ok = true; draw0(); settle(); } } catch (e) { console.warn('intro getting ready', e); I.prep.length = 0; } finally { I.t = 0; I.ok = false; } }   // (the first two frames just put the black screen up)
+  withMenuDrawing(() => { iFill('#000000'); if (I.prepT < 0.4) return; ctx.save(); ctx.textAlign = 'right'; ctx.font = `20px ${CG_FONT}`; ctx.globalAlpha = 0.55; ctx.fillStyle = '#fff'; ctx.fillText('GETTING READY...', W - 24, H - 22); ctx.restore(); });
+};
 }
