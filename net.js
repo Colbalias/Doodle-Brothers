@@ -38,7 +38,7 @@
 
   // Which version of the game this is: everyone must run the same one (any change to the game
   // changes the fight, so mismatched versions would drift apart). release.ps1 writes the new number in here.
-  const GAME_VERSION = '0.7.146';
+  const GAME_VERSION = '0.7.147';
   const BUILD = 'v' + GAME_VERSION;
   const APP_VERSION = (window.appInfo && window.appInfo.version) || 'dev';
 
