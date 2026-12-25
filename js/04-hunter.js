@@ -2104,17 +2104,17 @@ function drawFkBomb(s) {
 }
 // THE FLAME WAVE (side J / up J): a giant crescent of fire round half of him that ROLLS OUTWARD - everything it sweeps through
 // is hit once. side = the front half (over his head, out in front, down to his feet); up = the top half (side to side, over him)
-const FK_ARC = { r0: 36, r1: 175, grow: 0.24, fade: 0.16, band: 34, air: 0.7,   // (air: how big the AIR versions are - 70%)
+const FK_ARC = { r0: 36, r1: 175, grow: 0.24, fade: 0.16, band: 34, air: 0.7, airW: 0.65,   // (air: how big the AIR versions are - 70%; airW: and how WIDE they are for their height - they reached too far out to the sides)
                  side: { th0: -Math.PI / 2 - 0.15, th1: Math.PI / 2 + 0.05, hit: { dmg: 12, base: 380, growth: 5, angle: 40 } },
                  up:   { th0: -Math.PI - 0.08, th1: 0.08, hit: { dmg: 11, base: 370, growth: 5, angle: 86 } } };
 function fkArcSpawn(f, kind, air = false) {
   const sc = ((f.look && f.look.scale) || 1) * (air ? FK_ARC.air : 1);
-  projectiles.push({ kind: 'fkArc', fkZone: true, arc: kind, owner: f, face: f.face, x: f.x, y: f.y - 50 * ((f.look && f.look.scale) || 1), vx: 0, vy: 0, r: FK_ARC.r0 * sc, sc, bs: (f.look && f.look.scale) || 1, t: 0,
+  projectiles.push({ kind: 'fkArc', fkZone: true, arc: kind, owner: f, face: f.face, x: f.x, y: f.y - 50 * ((f.look && f.look.scale) || 1), vx: 0, vy: 0, r: FK_ARC.r0 * sc, sc, w: air ? FK_ARC.airW : 1, bs: (f.look && f.look.scale) || 1, t: 0,
     life: FK_ARC.grow + FK_ARC.fade, max: FK_ARC.grow + FK_ARC.fade, hit: new Set(), trail: [] });
   fkFlames(f.x + (kind === 'up' ? 0 : f.face * 40), f.y - (kind === 'up' ? 90 : 50), 18, 1.4, 460);
   shake = Math.max(shake, 7); sfx.whoosh(true); sfx.blast ? sfx.blast() : sfx.huge();
 }
-const fkArcAng = (s, th) => ({ x: s.x + Math.cos(th) * s.face * s.r, y: s.y + Math.sin(th) * s.r });   // (th = 0: straight out in front)
+const fkArcAng = (s, th) => ({ x: s.x + Math.cos(th) * s.face * s.r * s.w, y: s.y + Math.sin(th) * s.r });   // (th = 0: straight out in front; s.w: narrower in the air)
 function updateFkArc(s, dt) {
   const o = s.owner, A = FK_ARC, D = A[s.arc];
   if (!o || !fighters.includes(o)) return true;
@@ -2146,7 +2146,7 @@ function drawFkArc(s) {
   const A = FK_ARC, D = A[s.arc], fade = s.t < A.grow ? 1 : Math.max(0, s.life / A.fade), bw = s.sc;
   if (fade <= 0) return;
   const th0 = D.th0, th1 = D.th1, fr = Math.floor(time * 30), N = 30;
-  const edge = (r, jag, seed) => { const pts = []; for (let q = 0; q <= N; q++) { const th = th0 + (th1 - th0) * q / N, rr = r + (jag ? jag * hash(q * 1.7 + fr + seed) : 0); pts.push({ x: s.x + Math.cos(th) * s.face * rr, y: s.y + Math.sin(th) * rr }); } return pts; };
+  const edge = (r, jag, seed) => { const pts = []; for (let q = 0; q <= N; q++) { const th = th0 + (th1 - th0) * q / N, rr = r + (jag ? jag * hash(q * 1.7 + fr + seed) : 0); pts.push({ x: s.x + Math.cos(th) * s.face * Math.max(0, s.r * s.w + rr - s.r), y: s.y + Math.sin(th) * rr }); } return pts; };
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const [w, col, al, jag] of [[A.band * 1.5 * bw, '#c81e0a', 0.55, 26], [A.band * 1.05 * bw, '#ff6a1a', 0.75, 18], [A.band * 0.6 * bw, '#ffd23f', 0.85, 10], [A.band * 0.22 * bw, '#fff6d0', 0.95, 4]]) {
     const out = edge(s.r + w * 0.45, jag * s.sc, w), inn = edge(Math.max(4, s.r - w * 0.55), 0, 0).reverse();
@@ -2196,7 +2196,7 @@ function fkBuryStep(f, dt) {
 // Touch it at ANY point while it's burning and you're caught, for at least FK_BOLT.hold seconds - armor or not (only a shield, a
 // dodge, or a move that can't be stopped gets you through). After that the fire can't hold them again for a moment (safe), and he
 // only gets one out at a time - so it can't go on forever.
-const FK_BOLT = { speed: 1050, range: 560, r: 13, up: -62, dmg: 10, life: 1.3, R: 105, every: 0.25, tick: 3, touch: 4,   // (life 4 -> 2.2 -> 1.3, dmg 5 -> 8 -> 10, tick 0.8 -> 1.5 -> 3, touch 2 -> 4: shorter, but it hurts more)
+const FK_BOLT = { speed: 1050, range: 560, r: 13, up: -62, dmg: 10, life: 1.0, R: 105, every: 0.25, tick: 3, touch: 4,   // (life 4 -> 2.2 -> 1.3 -> 1.0, dmg 5 -> 8 -> 10, tick 0.8 -> 1.5 -> 3, touch 2 -> 4: shorter, but it hurts more)
                   hold: 0.8,                                       // (whoever touches it LATE is still held this long: the fire flares back up for them)
                   again: 0.1, blocked: 0.5, safe: 0.9, pop: 420,
                   breakAt: 500 };                                  // (how hard a hit has to launch them to knock them out of it)

@@ -2251,7 +2251,7 @@ SEVON_MOVES.downRanged = { name: 'Total Concentration', startup: 0.02, active: 0
 // 3. K again (while reeling, or after): the LEVI SPIN - he whirls at them, blade out, spinning like a saw. While the
 //    cable holds it ALWAYS gets to them - the only answers are a last-second SHIELD or a last-second Z VANISH.
 // (The cable snaps if he's hit, if it times out, or if they get too far apart.)
-const SEVON_PACE = 0.9;
+const SEVON_PACE = 0.81;   // (how fast his attacks play: 0.9 -> 0.81, another 10% slower)
 const ODM = { hookSpeed: 2430, hookLife: 0.45, hookR: 18, dur: 2, maxDist: 900,   // (NERFED again: 1050 -> 900 range, 2.5 -> 2s tether)
               turn: 5.5, missChance: 0,                             // tracking: turn rate (rad/s), and the chance it's fired a hair off and misses
               reel: 3510, reelTime: 0.47, arrive: 80,             // (a SNAPPY reel: yanked in almost instantly)

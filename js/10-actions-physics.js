@@ -10,7 +10,7 @@ function stepAction(f, inp, dt) {
                 (f.weaponSpeed && f.weaponSpeed !== 1 && moveUsesScythe(a.move) ? f.weaponSpeed : 1) *
                 (f.char === 'COLBY' && !f.minion && f.weapon === 'scythe' && moveUsesScythe(a.move) ? COLBY_SCYTHE_SPEED : 1) *   // (COLBY: his scythe swings 8% faster)
                 (f.char === 'OLDMAN' ? a.move.omPace ?? OM_PACE : 1) *                                                          // (THE OLD MAN: the fastest hands in the game - see OM_PACE)
-                (f.char === 'SEVON' && !a.move.hunterUlt ? SEVON_PACE : 1) *                                                      // (SEVON: his attacks are 10% slower too)
+                (f.char === 'SEVON' && !a.move.hunterUlt ? SEVON_PACE : 1) *                                                      // (SEVON: his attacks are slower - see SEVON_PACE)
                 (coltenAxe(f) && moveUsesScythe(a.move) && !a.move.bolter ? AXE.speed : 1));   // (COLTEN's POWER AXE: faster swings)   // the rival's weapon (see RIVAL_WIELD)
 
   // skewered on Colbalias's Red Chidori - but he's not holding them any more (he got hit, KO'd...): they slip off
