@@ -19,7 +19,7 @@ let intro = null;                 // { t, el, ok, from, def }
 const INTROS = [];
 const INTRO_LAST_KEY = 'db-intro-last', INTRO_BAG_KEY = 'db-intro-bag', INTRO_GAP = 4;   // (INTRO_GAP: a new round never opens with any of the last 4 you saw)
 // the names shown in OPTIONS > INTRO
-const INTRO_NAMES = { soul: 'DRAGON SOUL', chala: 'CHA-LA HEAD-CHA-LA', bluebird: 'BLUE BIRD', theworld: 'THE WORLD', tank: 'TANK!', thehero: 'THE HERO', resonance: 'RESONANCE', rockdragon: 'ROCK THE DRAGON', gurenge: 'GURENGE', departure: 'DEPARTURE!', grandtour: 'GRAND TOUR', go: 'GO!!!', bloodystream: 'BLOODY STREAM' };
+const INTRO_NAMES = { soul: 'DRAGON SOUL', chala: 'CHA-LA HEAD-CHA-LA', bluebird: 'BLUE BIRD', theworld: 'THE WORLD', tank: 'TANK!', thehero: 'THE HERO', resonance: 'RESONANCE', rockdragon: 'ROCK THE DRAGON', gurenge: 'GURENGE', departure: 'DEPARTURE!', grandtour: 'GRAND TOUR', go: 'GO!!!', bloodystream: 'BLOODY STREAM', hikari: 'HIKARI E' };
 const introName = id => !id || id === 'RANDOM' ? 'RANDOM' : INTRO_NAMES[id] || id.toUpperCase();
 function pickIntro() {
   const forced = /[?&]intro=(\w+)/.exec(location.search);                 // (?intro=<id>: that one - for testing)

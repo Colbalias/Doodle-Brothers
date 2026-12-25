@@ -187,7 +187,7 @@ function basePose(p) {
   }
   // ULTIMATE poses
   if (a && a.type === 'timeStop') return { ...a.pose, raw: true };   // frozen mid-motion
-  if (a && a.type === 'shipUlt' && a.pose) return { ...a.pose };
+  if (a && (a.type === 'shipUlt' || a.type === 'broadside') && a.pose) return { ...a.pose };
   if (a && (a.type === 'hKunaiUlt' || a.type === 'hRasenDrop' || a.type === 'cOnePunch' || a.type === 'hakai' || a.type === 'hakaiVictim' || a.type === 'reaperGod' || a.type === 'rgVictim' || a.type === 'kiBlade' || a.type === 'kiBladeVictim' || a.type === 'fallSun' || a.type === 'fsVictim' || a.type === 'omKameCb' || a.type === 'rgEcho') && a.pose) return { ...a.pose };   // Hailie's Kunai Barrage (the throw)   // Aiden's pirate ship ultimate animates itself
   if (a && a.type === 'kiBarrage') {                  // Lance hanging in the air, hand thrust down at the stage
     const w = Math.sin(p.anim * 60) * 0.12;
@@ -2221,6 +2221,7 @@ function drawFighter(p) {
   const a = p.action;
   if (a && a.type === 'uiDash' && a.phase === 'vanish') return;   // (Lance mid-Embodied-Light: gone - just the streak of light)
   if (a && a.type === 'cOnePunch') return;                         // (Colten's One Punch draws him itself - the close-up, the GIANT)
+  if (brAboard(p)) return;                                         // (Captain Heel, out on his ship's deck: drawBroadside draws him)
   if (a && a.type === 'mzUlt') return;                             // (Sevon's in the MEGAZORD)
   if (a && a.type === 'hakaiVictim') return;
   if (p.jarred) return;                                            // (sealed in the Old Man's jar - the jar's drawn instead: drawEcw)
@@ -2230,7 +2231,7 @@ function drawFighter(p) {
     if (a.bones) { drawBonePile(p, a); return; }
   }
   const tired = a && a.level > 0;
-  const intangible = isIntangible(p) && p.invuln <= 0 && !sceneHeld(p) && !(a && ['sunFrozen', 'clash', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'uiTransform', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut'].includes(a.type)) && !(a && a.move && (a.move.dragonFist || a.move.finalExp));   // not dodging
+  const intangible = isIntangible(p) && p.invuln <= 0 && !sceneHeld(p) && !(a && ['shipUlt', 'broadside', 'sunFrozen', 'clash', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'uiTransform', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut'].includes(a.type)) && !(a && a.move && (a.move.dragonFist || a.move.finalExp));   // not dodging
   const blink = p.invuln > 0 && Math.floor(p.invuln * 12) % 2 === 0;
   const charging = a && a.type === 'attack' && a.phase === 'charge';
   const chargeFlash = charging && Math.floor(p.anim * 16) % 2 === 0;

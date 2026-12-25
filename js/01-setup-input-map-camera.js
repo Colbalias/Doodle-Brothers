@@ -919,6 +919,7 @@ function updateCamera(dt) {
   if (shipF) {                                       // Aiden's pirate ship: pull out to show the whole ship
     const a = shipF.action; tx = a.x + a.dir * (a.t < SHIP.holdEnd ? 0 : SHIP.L * 0.45); ty = a.gy - 210; tz = 0.72; speed = 3;
   }
+  const brC = broadsideCam(alive); if (brC) { tx = brC.x; ty = brC.y; tz = brC.z; speed = brC.speed; }   // Captain Heel's Broadside Barrage: the stage up top, his ship along the bottom
   const uiF = alive.find(f => f.action && (f.action.type === 'fxSac' || (f.action.type === 'leeUlt' && (!f.action.comeback || f.action.cg)) || f.action.type === 'hGrindCut' || f.action.type === 'cOnePunch' || f.action.type === 'mzUlt' || f.action.type === 'hakai' || f.action.type === 'reaperGod' || f.action.type === 'kiBlade' || f.action.type === 'fallSun' || f.action.type === 'omKameCb' || f.action.type === 'madCb') && f.action.cam);   // (+ Colten's One Punch)   // (+ Hunter's Legendary 3)
   if (uiF) { const c = uiF.action.cam; tx = c.x; ty = c.y; tz = c.z; speed = c.speed; }   // Lance's Ultra Instinct: the cutscene's own camera
   if (typeof ult !== 'undefined' && ult) {          // ultimate: push in close on the action

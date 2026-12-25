@@ -101,6 +101,7 @@ function drawHUD() {
     if (ult.t > 0.3) text(words, W / 2, H - 28, 14, '#ffd23f', 'center');
     return;
   }
+  drawBroadsideHud();                                               // Captain Heel's Broadside Barrage: shots + time left
   // Damage cards (just the two players - not Colbalias's clones)
   fighters.slice(0, REAL_FIGHTERS).forEach((f, i) => {
     const x = hudCardX(i), y = H - 96 + OY + 78 * (1 - hudK());   // (2-6 cards, centered - on the screen's real bottom edge, whatever its shape)
@@ -236,7 +237,7 @@ function drawHUD() {
   }
 
   for (const f of fighters) {
-    if (f.respawnTimer > 0 || f.minion) continue;
+    if (f.respawnTimer > 0 || f.minion || brAboard(f)) continue;   // (Captain Heel out on his ship: nothing over the empty spot he left)
     // Where this fighter is on screen (the camera moves and zooms)
     const S = toScreen(f.x, f.y), sx = Math.round(S.x), sy = Math.round(S.y), fh = f.h * cam.z;
     // Name tag
@@ -617,6 +618,7 @@ function render() {
     if (xray && xray.t > 0) drawXrayWorld();          // Mortal Kombat x-ray on a big hit
     drawKO();
     ctx.restore();
+    drawBroadside();                                  // Captain Heel's Broadside Barrage: his ship, the cannon, the crosshair (in front of it all)
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   screenT(sctx);                                     // (the screen is drawn on in game units, scaled to the real size)

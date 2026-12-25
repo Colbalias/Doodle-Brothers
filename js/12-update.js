@@ -228,7 +228,7 @@ function updateSim(dt) {
     if (allies(a, b)) continue;                              // Colbalias and his clones walk straight through each other
     // Dodging (Z vanish, roll, spot dodge) phases straight THROUGH the other fighter - no body block
     const phasing = f => f.action && ['air', 'roll', 'spot', 'flydash', 'grab', 'holding', 'grabbed', 'throw', 'thrown'].includes(f.action.type);
-    if (phasing(a) || phasing(b)) continue;
+    if (phasing(a) || phasing(b) || brAboard(a) || brAboard(b)) continue;
     const dx = b.x - a.x;
     if (Math.abs(dx) < 24 && Math.abs(a.y - b.y) < 40) {
       const push = (24 - Math.abs(dx)) * 0.25 * (dx >= 0 ? 1 : -1);

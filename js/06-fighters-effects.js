@@ -640,6 +640,7 @@ function updateBattleMusic(dt) {
       else h.played = (h.played || 0) + 1 / 60;
       if (h.played >= TSUKU.len || (h.el && h.el.ended)) stopTsuSong(f);
     }
+    if (f.brSong && !(f.action && f.action.type === 'broadside')) { f.brSong = false; endShipSong(f); }   // Captain Heel's Broadside Barrage: its song never plays on without it
     if (f.leeSong && !(f.action && f.action.type === 'leeUlt')) stopLeeSong(f);
     if (f.amSong && !(f.action && f.action.type === 'amaterasu')) {   // Flame King's Amaterasu: the clip rings out to its end, then it's gone (or the battle music stays muted)
       const el = f.amSong.el;
@@ -669,7 +670,7 @@ function updateBattleMusic(dt) {
     }
   }
   // turned down under an ultimate's own music / voice lines, and while the game's paused
-  const ultMusic = ult || fighters.some(f => (f.action && f.action.type === 'shipUlt') || f.uiSong);   // (+ Lance's Ultra Instinct theme)
+  const ultMusic = ult || fighters.some(f => (f.action && (f.action.type === 'shipUlt' || f.action.type === 'broadside')) || f.uiSong);   // (+ Lance's Ultra Instinct theme)
   const on = h => !!h && !h.cut;                    // (a song that's been CUT - muted under a newer one - doesn't hold the battle music down)
   const duck = fighters.some(f => on(f.uiSong) || on(f.ssj2Song) || on(f.l3Song) || on(f.ss1Song) || on(f.sgSong) || on(f.fxSong) || on(f.tsuSong) || on(f.leeSong) || on(f.grindSong) || on(f.sunSong) || on(f.opSong) || on(f.mzSong) || on(f.hkSong) || on(f.rgSong) || on(f.kbSong) || on(f.fsSong) || on(f.omSong) || on(f.asSong) || on(f.amSong) || on(f.madSong)) ? 0 : ultMusic ? 0.2 : paused ? 0.45 : 1;   // (Lance's UI theme: the battle music goes silent)
   el.volume = clamp(BATTLE_MUSIC.vol * battleMusic.level * duck * settings.master * settings.music * 1.6, 0, 1);
@@ -778,6 +779,7 @@ function loadNeteroSfx() {
   };
   if (!neteroVoiceBuf) dec(window.NETERO_VOICE_B64, b => { neteroVoiceBuf = b; });
   if (!neteroHitsBuf) dec(window.NETERO_HITS_B64, b => { neteroHitsBuf = b; });
+  if (!broadsideBuf) dec(window.BROADSIDE_B64, b => { broadsideBuf = b; });
   if (!clonePoofBuf) dec(window.CLONE_POOF_B64, b => { clonePoofBuf = b; });
   if (!uiNoteBuf) dec(window.UI_NOTE_B64, b => { uiNoteBuf = b; });
   if (!uiAwakenBuf) dec(window.UI_AWAKEN_B64, b => { uiAwakenBuf = b; });
@@ -817,6 +819,8 @@ function loadShipUltSfx() {
 }
 // ...and the GRAB ultimate's song: RUMAHOY - "Poop Deck Party" (sounds/deck-ult-sfx.js = 1:10-1:21.5), from 1:11
 let deckUltBuf = null;
+let broadsideBuf = null;                                  // his SIDE ultimate's song (sounds/broadside-sfx.js): "Pirate Metal Drinking Crew", 3:23 on
+const BROADSIDE_SONG = { from: 0.104, vol: 0.6, fade: 0.12, say: 6.9, end: 7.65 };   // (from: the clip starts a hair before 3:23. say / end: seconds in, the shouted line the last ball is fired on. fade: how fast it cuts off after that)
 const DECK_SONG = { from: 1.0, vol: 0.85 };                 // (from: 1s into the cut = 1:11 in the song)
 function loadDeckUltSfx() {
   if (!window.DECK_ULT_B64 || deckUltBuf || !actx) return;
@@ -1100,13 +1104,13 @@ const phasedThrough = (s, t) => projPhase(t) && ((s.hit && circleHitsFighter(s.x
 function powerUpLocked(f) {
   const a = f && f.action;
   if (sceneHeld(f)) return true;
-  return !!a && (['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform', 'sgCut', 'sgWait', 'cruelSun', 'cAirStrike', 'omKameCb', 'madCb'].includes(a.type) || (a.type === 'leeUlt' && a.comeback) ||
+  return !!a && (['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform', 'sgCut', 'sgWait', 'cruelSun', 'cAirStrike', 'broadside', 'omKameCb', 'madCb'].includes(a.type) || (a.type === 'leeUlt' && a.comeback) ||
                  (a.type === 'ultStart' && a.def && a.def.statue));   // (COLBALIAS summoning the 100-TYPE GUANYIN)
 }
 // LANCE / HUNTER TRANSFORMING: untouchable - EXCEPT by an ULTIMATE or a COMEBACK. ultHitCtx is on while one of those is
 // doing its hitting (set around each fighter's update / their hitboxes / each projectile / the ultimate sequence).
 let ultHitCtx = false;
-const ULT_SRC_TYPES = ['fallSun', 'kiBlade', 'cruelSun', 'ultStart', 'ultSeq', 'ultBeam', 'flameDragon', 'tsukuyomi', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'shipUlt', 'kiBarrage', 'uiTransform'];
+const ULT_SRC_TYPES = ['fallSun', 'kiBlade', 'cruelSun', 'ultStart', 'ultSeq', 'ultBeam', 'flameDragon', 'tsukuyomi', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'shipUlt', 'broadside', 'kiBarrage', 'uiTransform'];
 const isUltSource = f => !!(f && f.action && (ULT_SRC_TYPES.includes(f.action.type) ||
   (f.action.type === 'attack' && (f.action.key === 'ult' || (f.action.move && (f.action.move.hunterUlt || f.action.move.tigerUlt || f.action.move.finalExp))))));
 const ultProjectile = s => !!(s && (s.ult || s.ultHit || s.kind === 'dragon' || s.kind === 'tiger' || s.eraser || s.bigKi || (s.owner && isUltSource(s.owner))));
@@ -1130,7 +1134,7 @@ function isIntangible(f) {
   if (a && a.type === 'attack' && a.move && a.move.dragonFist && a.ph && a.ph !== 'wind' && a.ph !== 'dash') return true;   // (Hunter mid-Dragon Fist)
   if (a && a.type === 'attack' && a.move && a.move.finalExp) return true;   // (Lance's Final Explosion: NOTHING interrupts it - no hit, grab or throw)
   if (a && a.type === 'flameDragon' && a.phase === 'summon') return false;   // (SEVON's Ninth Form breath-in: he CAN be hit - see unstoppable)
-  if (a && ['sunFrozen', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut', 'shipUlt', 'gazeSwap', 'swapped', 'omKameCb'].includes(a.type)) return true;   // nothing else can hit you mid-throw / ultimate (a CLASH can be broken up, though)
+  if (a && ['sunFrozen', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut', 'shipUlt', 'broadside', 'gazeSwap', 'swapped', 'omKameCb'].includes(a.type)) return true;   // nothing else can hit you mid-throw / ultimate (a CLASH can be broken up, though)
   return !!a && (a.type === 'spot' || a.type === 'roll' || a.type === 'air') && a.t >= a.iStart && a.t <= a.iEnd;
 }
 // CROUCHING: hold down on the ground to duck. Your hurtbox shrinks to ~60% height, so HIGH attacks

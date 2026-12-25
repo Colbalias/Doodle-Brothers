@@ -1056,7 +1056,7 @@ let SHOW_FIGHT_TEXT = false;   // (on in SANDBOX: the controls list and the figh
 let sandbox = false;
 // ...plus these, which always show: CLASH text (the clash and its power-bar duel) and CRITICAL hits
 const KEEP_TEXTS = new Set(['CRITICAL!', 'WIN!', 'CLASH WON!', 'BROKEN!', 'YARRKO!']);
-const ultRunning = () => !!ult || fighters.some(f => f.action && ['fallSun', 'kiBlade', 'shipUlt', 'ultBeam', 'flameDragon', 'uiTransform', 'ssj2Cut', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'ultStart', 'ultSeq'].includes(f.action.type));
+const ultRunning = () => !!ult || fighters.some(f => f.action && ['fallSun', 'kiBlade', 'shipUlt', 'broadside', 'ultBeam', 'flameDragon', 'uiTransform', 'ssj2Cut', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'ultStart', 'ultSeq'].includes(f.action.type));
 painTexts.push = function (...items) { for (const p of items) if (p && p.ult === undefined) p.ult = ultRunning(); return Array.prototype.push.apply(this, items); };
 function drawCracks() {
   for (const c of cracks) {
@@ -1657,6 +1657,7 @@ function startUltimate(f, alt = false, up = false, side = false) {   // (side = 
                          : { type: 'ultStart', t: 0, dur: def.rush ? 0.6 : def.godChidori ? 0.95 : def.ecw ? ECW.crouch + ECW.waveTime + 0.3 : 0.8, def };
   if (def.dragon) startFlameDragon(f);             // Sevon: the Flame Dragon
   if (def.ship) startShipUlt(f);                   // Aiden: the pirate ship
+  if (def.broadside) startBroadside(f);            // Captain Heel: Broadside Barrage (65-broadside.js)
   if (def.leeLotus) startLeeLotus(f);              // Colby: Primary Lotus (Rock Lee vs Gaara)
   if (def.hKunaiUlt) startHailieKunaiUlt(f);       // Hailie: Kunai Barrage
   if (def.hRasenDrop) startHailieRasenDrop(f);     // Hailie: Rasengan Drop

@@ -853,8 +853,8 @@ function nextNetRule() {                  // (ONLINE ROOM, the host: ULT BALL LO
 // (so keeping your opponent busy long enough can stop them getting it).
 // HOW OFTEN they come is a rule (LOW / MEDIUM / HIGH) - and now and then a SECOND one turns up at the same time (more
 // likely with more than 2 players, who can also have one out while someone's holding one).
-const UB = { r: 30, hp: 20, good: 10, weak: 6, weakMul: 0.6, pity: 0.35, speed: 190, maxV: 520,
-             flee: { near: 240, push: 1100 }, dart: { near: 150, v: 420, cd: 1.1 },
+const UB = { r: 30, hp: 20, good: 10, weak: 6, weakMul: 0.6, pity: 0.35, speed: 185, maxV: 490, knock: 0.85,  // (knock: how far a hit sends it. Dec 2026: it dodged a tad too well - maxV 520, push 1100, dart 420 every 1.1s, knock 1)
+             flee: { near: 230, push: 975 }, dart: { near: 145, v: 370, cd: 1.3 },
              clone: 0.5, bossClone: 0.2, boss: 0.7,   // (a COLBALIAS CLONE's hit on it counts for this much of a hit - the arcade boss's clones: less; the arcade boss's OWN hits: this much)
              steal: 5, stealGap: 1.8, stealHit: 4.5, life: 45,   // (steal: hits in a row to KNOCK THE BALL LOOSE (4 -> 5) - any hit of stealHit% counts as a whole one)
              freq: { low: { next: [30, 42], dbl: 0.02 }, med: { next: [15, 21], dbl: 0.035 }, high: { next: [5, 9], dbl: 0.06 } }, dblMulti: 2.5 };   // (dbl: the chance each spawn brings a SECOND one - x dblMulti with 3+ players)
@@ -902,7 +902,7 @@ function ubHit(B, f, dmg, dir) {
   // THE HIT - make it OBVIOUS: a white flash, a squash, a shockwave ring, an impact star, shards, a crack, a tiny freeze
   const big = Math.min(1, dmg / UB.good);
   B.flash = 0.16; B.hitFx = 0.22; B.squash = 0.35 + 0.35 * big; B.hitDir = dir || 1;
-  B.vx += (dir || 1) * (220 + dmg * 30); B.vy -= 80 + dmg * 8;
+  B.vx += (dir || 1) * (220 + dmg * 30) * UB.knock; B.vy -= (80 + dmg * 8) * UB.knock;
   B.cracks.push({ a: Math.random() * Math.PI * 2, l: 0.5 + Math.random() * 0.5, k: (Math.random() * 3) | 0 });
   ring(B.x, B.y); if (big > 0.7) ring(B.x, B.y);
   burst(B.x, B.y, ['#ffffff', '#e2b8ff', '#b35cff', '#7a2cff'], 10 + Math.round(dmg * 1.6), 0, Math.PI, 420 + dmg * 30, { grav: 300 });

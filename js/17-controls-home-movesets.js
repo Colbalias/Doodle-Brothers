@@ -621,7 +621,8 @@ const MOVESETS = {
       ['GRAB + I (FULL METER)', "Dead Man's Deck Match", 'His grab ultimate - straight from a grab. Already at 150% or more when it ends? A sure KO.'] ] },
     { title: 'TRANSFORM + ULTIMATE (I)', rows: [
       ['I (FULL METER)', 'CAGE MATCH', 'A steel cage drops over him and everyone nearby - nobody can leave until he lands his ultimate.'],
-      ['I (TRANSFORMED)', 'Pirate Ship Slam', 'A pirate ship comes crashing down - anyone in the cage cannot escape it. BLOCK it and your shield is guaranteed to SHATTER (dizzy, wide open); only a PERFECT BLOCK right as it lands saves you clean. Already at 150% or more? A sure KO.'] ] },
+      ['I (TRANSFORMED)', 'Pirate Ship Slam', 'A pirate ship comes crashing down - anyone in the cage cannot escape it. BLOCK it and your shield is guaranteed to SHATTER (dizzy, wide open); only a PERFECT BLOCK right as it lands saves you clean. Already at 150% or more? A sure KO.'],
+      ['SIDE + I (TRANSFORMED)', 'Broadside Barrage', 'His ship sails in across the front of the screen and he leaps aboard. Move the crosshair and press J or K to fire her cannon: 8 cannonballs, and the last one is a big one. Nothing can touch him up there - but everyone can see where each ball will land, and run, dodge or block.'] ] },
     { title: 'COMEBACK', rows: [ ['KNOCKED OUT ON ONE OF HIS LAST TWO STOCKS WITH A FULL METER (ONCE A MATCH)', 'Cage Match: Pirate Ship Slam', 'He never goes out: he is back in the middle of the stage, the steel cage drops over him AND whoever knocked him out, and he goes straight into his Pirate Ship Slam. Shut in the cage there is no jumping it and no shielding it - a GUARANTEED hit.'] ] },
     { title: 'WHAT MAKES HIM UNIQUE', notes: [
       'HYPE: fill it by dealing damage (with anything), by grabbing people, or by taunting (Y / X / Z); it slowly drains. With no hype he only does 88% damage and is lighter. Full hype = full strength and full weight.',

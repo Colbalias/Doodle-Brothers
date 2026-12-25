@@ -2084,7 +2084,7 @@ const CROSS_CHOP = { grabR: 50, aoe: 140, maxDrop: 360,             // maxDrop: 
 // COLBY'S JAJANKEN: ROCK - once he's picked it (wind-up, the punch, the hold) no grab can take him: it goes straight through
 const rockCommitted = t => !!(t && t.action && t.action.type === 'attack' && t.action.key === 'jjRock' && t.action.phase !== 'end');
 const canBeGrabbed = (f, t) => t !== f && !allies(f, t) && !guanyinClone(f) && t.respawnTimer <= 0 && !(t.halo > 0) && !isIntangible(t) && !t.dead && !(t.poofT > 0) && !unstoppable(t) && !rockCommitted(t) &&
-  !(t.action && ['grabbed', 'holding', 'thrown', 'whipped', 'impaled', 'ultVictim', 'ultSeq', 'timeStop', 'shipUlt'].includes(t.action.type));
+  !(t.action && ['grabbed', 'holding', 'thrown', 'whipped', 'impaled', 'ultVictim', 'ultSeq', 'timeStop', 'shipUlt', 'broadside'].includes(t.action.type));
 // Only someone STANDING ON THE GROUND gets grabbed. Someone IN THE AIR just gets HIT and dragged along with him.
 // (Either way a well-timed Z vanish dodges it - you're intangible, so it can't catch you.)
 const CROSS_CHOP_AIR_HIT = 4;                                   // damage for clipping someone in the air
