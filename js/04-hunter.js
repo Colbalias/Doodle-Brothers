@@ -2896,7 +2896,7 @@ for (const k of ['nairR', 'fairR', 'bairR', 'dairR']) delete OM_BASE[k];
 // THE OLD MAN'S KAMEHAMEHA: full = when the charge fires on its own; held past that it keeps firing (up to maxHold s, its ticks
 // dropping to holdDmg after the first 0.4 s);
 // grow = how much faster than a normal beam it shoots out
-const OM_KAME = { full: 1.0, maxHold: 3, grow: 2.4, holdDmg: 0.6 };   // (holdDmg: the ticks once it's been held a while - so it can't melt someone)
+const OM_KAME = { full: 1.0, maxHold: 1.5, grow: 2.4, holdDmg: 0.6 };   // (maxHold was 3: it went on too long)   (holdDmg: the ticks once it's been held a while - so it can't melt someone)
 // swing a firing beam round to a new aim (-1 up, 0 ahead, 1 down) - it shoots out again from his hands that way
 function omKameAim(f, b, aim) {
   b.vdir = aim; b.dir = f.face; b.len = 0; b.blocker = null; b.capLen = undefined; b.hit = new Set();

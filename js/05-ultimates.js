@@ -795,10 +795,10 @@ const ONE_PUNCH = { eyes: 0.35, wind: 0.3, engulf: 0.16, after: 0.5, range: 720,
                     // and its clip (colten-one-punch.mp3) STARTS ON THE PUNCH: its opening hit is the impact, and it plays on after
                     giant: { size: 5, back: 250, drop: 260 },     // the GIANT Colten behind them: how big, how far back, how far below the shot his feet are
                     fist: { w: 460, travel: 1500, life: 0.45 },   // the giant fist: how big, how far it flies, how long it's on screen
-                    // THE LAUNCH: KOs a normal-weight fighter at about 115% (mid-stage; a heavy at about 140%). Anyone LIGHTER than that is treated as
-                    // normal weight for this punch (see onePunchHit) - so nobody goes early; the HEAVIES keep their extra weight
-                    // and last longer still
-                    hit: { dmg: 22, base: 260, growth: 6.4, angle: 30, ultFinal: true, xray: 'RIBS' },   // (was 120 + 4.4 x damage)
+                    // THE LAUNCH: sends them clean out past the side KO line from about 200% (mid-stage) - before they get control back, so
+                    // there's no recovering from it. Below that they can still make it back. Anyone LIGHTER than normal weight is treated as
+                    // normal weight for this punch (see onePunchHit) - so nobody goes early; the heavies only get their ordinary extra weight
+                    hit: { dmg: 22, base: 360, growth: 9, angle: 30, ultFinal: true, xray: 'RIBS' },   // (was 260 + 6.4 x damage: at 200% everyone just recovered)
                     red: '#ff2a1a', gold: '#ffd84a' };
 const ONE_PUNCH_POSE = {
   glare: pose({ lean: 0.35, bob: -10, armA: [0.5, -1.7], armB: [0.3, -1.9], legA: [0.8, 0.6], legB: [-0.7, 0.25] }),       // head down, fists up
@@ -824,7 +824,7 @@ function onePunchGiant(f, a) {
 // the launch for THIS target: anyone lighter than normal weight flies as if they were normal weight (knockback is divided by
 // weight - so this just takes the light ones' extra flight back out). The heavier ones are left as they are.
 function onePunchHit(v) {
-  const w = ((v.stats && v.stats.weight) || 1) * hypeWeight(v), k = w < 1 ? w : 1 / (w * w);   // (heavier than normal: their extra weight counts THREE times over - they last a good bit longer)
+  const w = ((v.stats && v.stats.weight) || 1) * hypeWeight(v), k = Math.min(1, w);   // (heavier than normal: just their ordinary weight - it used to count three times over)
   return { ...ONE_PUNCH.hit, base: ONE_PUNCH.hit.base * k, growth: ONE_PUNCH.hit.growth * k, noGlassJaw: true };   // (Colbalias's glass jaw doesn't apply either)
 }
 function startColtenOnePunch(f) {
@@ -1052,6 +1052,43 @@ const RG_V = {   // them
   lunge:  pose({ lean: 0.7, bob: -10, armA: [1.7, -0.1], armB: [-0.9, -0.5], legA: [1.2, 0.4], legB: [-1.1, 0.2] }),
   tumble: pose({ lean: -0.5, bob: 0, armA: [2.6, -0.4], armB: [-2.4, 0.5], legA: [1.4, 0.8], legB: [-0.6, 1.2] }),   // (leaned back a little - was -1.25, nearly flat)
 };
+// HOW THEY TAKE EACH HIT: it depends on WHAT hit them and WHICH SIDE it came from. They SNAP into it in a couple of frames, hang
+// on it a moment, then go loose - arms and legs swinging on after the body, dying down - till the next one rips them out of it.
+// [lean, armA, armB, legA, legB, spin] - spin: how far the hit turns the whole body over (+ = the way it's going). Never a full flip.
+const RG_REACT = {
+  front: { punch: [-0.8, [1.5, -0.4], [0.9, -0.7], [0.95, 0.3], [0.25, 0.7], 0.28],      // in the FACE: head and chest whipped back, arms left behind
+           dash:  [1.0, [1.95, -0.1], [1.6, -0.15], [1.4, 0.25], [1.05, 0.3], -0.12],     // in the GUT: folded in half round it
+           kick:  [0.5, [-1.2, 0.5], [2.4, -0.5], [1.6, 0.9], [-0.9, 1.1], 0.5],          // in the RIBS: thrown sideways, everything flying
+           upper: [-1.0, [-0.55, 0.2], [-1.0, 0.1], [0.3, 0.15], [-0.25, 0.4], 0.3],      // on the CHIN: head snapped back, arms trailing under them
+           big:   [-0.65, [2.3, 0], [-2.1, 0.1], [1.15, 0.2], [-0.95, 0.4], 0.7] },       // blown wide open
+  back:  { punch: [0.4, [-1.7, 0.3], [-2.2, 0.4], [-0.3, 0.9], [-0.9, 1.0], 0.3],         // between the shoulders: chest shoved out, arms dragged behind
+           dash:  [-0.7, [2.7, -0.4], [2.1, -0.2], [-0.5, 1.1], [-0.95, 1.2], -0.15],     // in the SPINE: bent backwards round it
+           kick:  [0.85, [2.2, -0.2], [-1.5, 0.3], [0.35, 1.4], [-1.1, 0.4], 0.5],        // pitched over forwards
+           upper: [-0.45, [-0.8, 0.2], [0.6, -0.2], [0.55, 1.2], [0.1, 1.3], -0.25],      // scooped up off his fist, knees tucked
+           big:   [0.55, [-2.3, 0.1], [2.4, 0], [0.7, 0.9], [-1.2, 0.3], 0.65] },
+  limp:  { front: [-0.62, [-0.9, 0.25], [1.3, -0.4], [1.0, 0.75], [0.35, 1.05], 0], back: [0.7, [1.3, -0.3], [0.5, -0.2], [0.2, 0.95], [-0.55, 1.2], 0] },   // (hanging loose: slumped back / slumped forward)
+};
+const rgPoseOf = q => pose({ lean: q[0], bob: -4, armA: q[1], armB: q[2], legA: q[3], legB: q[4], spin: q[5] });
+// the reaction `t` s after the hit. dir: the way the hit went; from: the pose they were in when it landed; air: off the floor
+function rgReact(kind, side, t, dir, from, air) {
+  const X = rgPoseOf(RG_REACT[side][kind]), L = rgPoseOf(RG_REACT.limp[side]);
+  if (!air) { L.lean *= 0.45; X.legA = [0.75, 0.45]; X.legB = [-0.6, 0.55]; L.legA = [0.5, 0.35]; L.legB = [-0.5, 0.45]; X.spin *= 0.2; X.bob = -9; }   // (on their feet: they stagger)
+  else { X.spin *= 1.15; }
+  X.spin *= dir; L.spin = X.spin * 0.6 + (air ? 0.18 * dir : 0);
+  const p = lerpPose(X, L, rgSmooth(clamp((t - 0.05) / 0.32, 0, 1)));
+  const w = 0.5 * Math.exp(-2.8 * t) * clamp((t - 0.04) / 0.05, 0, 1), sw = (ph, m) => w * m * Math.sin(t * 19 - ph);   // (the limbs swing on past, each a bit behind the last)
+  p.lean += sw(0, side === 'front' ? 0.35 : -0.35); p.spin += sw(0.4, 0.2) * dir * (air ? 1 : 0.2);
+  p.armA = [p.armA[0] + sw(0.7, 1.3), p.armA[1] + sw(1.5, 0.9)]; p.armB = [p.armB[0] - sw(1.1, 1.3), p.armB[1] + sw(1.9, 0.9)];
+  const lk = air ? 1 : 0.35; p.legA = [p.legA[0] + sw(1.3, 0.8 * lk), p.legA[1] + sw(2.1, 0.6 * lk)]; p.legB = [p.legB[0] - sw(1.6, 0.8 * lk), p.legB[1] + sw(2.4, 0.6 * lk)];
+  return t < 0.035 && from ? lerpPose(from, p, easeOut(clamp(t / 0.035, 0, 1))) : p;
+}
+const rgFlipPose = p => { const m = l => [-l[0], -l[1]]; return { ...p, lean: -p.lean, armA: m(p.armA), armB: m(p.armB), legA: m(p.legA), legB: m(p.legB) }; };   // (the same shape, seen from the other facing)
+// before the first punch: he was RIGHT THERE... fists coming up, looking about for him - and a flinch as he arrives
+function rgWary(T) {
+  const up = rgSmooth(clamp((T - 1.5) / 0.25, 0, 1)), fl = rgSmooth(clamp((T - 2.0) / 0.1, 0, 1)), b = Math.sin(T * 13);
+  const g = pose({ lean: 0.14 + 0.09 * b, bob: -8 - 2 * b, armA: [0.95 + 0.1 * b, -1.6], armB: [0.55 - 0.1 * b, -1.75], legA: [0.6, 0.45], legB: [-0.55, 0.4] });
+  return lerpPose(lerpPose(RG_V.stand, g, up), pose({ lean: -0.35, bob: -12, armA: [1.7, -1.3], armB: [1.3, -1.6], legA: [0.75, 0.5], legB: [-0.4, 0.75] }), fl);
+}
 // THE SHOTS. x: along the line he attacks in (0 = where they were; he starts on the minus side), y: up off their floor.
 // c / v = [x0, y0, x1, y1, pose, face (+1 = facing the way he attacked), (switch at), (2nd pose)]; mv / vmv = the part of
 // the shot the move takes; cam = [on ('C' him, 'V' them, 'M' between, 'H' his head, or an x), lift, zoom]; ev = [[at, what]]
@@ -1060,7 +1097,7 @@ const RG_SHOTS = [
   { at: 0.00, c: [-520, 0, -520, 0, 'brood', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['C', 70, 2.1] },
   { at: 0.23, c: [-520, 0, -520, 0, 'ignite', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['C', 75, 2.3], outline: 1, caption: 1, ev: [[0, 'ignite']] },   // ("I'VE HAD ENOUGH!" - on the FIRST BEAT of the music, 0.23)
   { at: 1.15, c: [-520, 0, -520, 0, 'ignite', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['H', 0, 3.1], eyes: 1, ev: [[0.05, 'eyes']] },
-  { at: 1.50, c: [-560, 0, -560, 0, 'ready', 1], v: [0, 0, 0, 0, 'stand', -1], cam: ['V', 75, 1.8] },
+  { at: 1.50, c: [-560, 0, -560, 0, 'ready', 1], v: [0, 0, 0, 0, 'wary', -1], cam: ['V', 75, 1.8] },
   { at: RG_COMBO_AT, combo: 1 },                                           // THE COMBO - continuous, every hit on a beat of the music (RG_BEATS)
   { at: 6.02, combo: 1, screen: 'sphere' },
   { at: 6.20, combo: 1, dome: 1 },
@@ -1088,7 +1125,9 @@ const RG_INK = {
     let push = 0, lift = 0;                                         // THEM: shoved back by every hit so far (lifted by the uppercuts)
     for (let q = 0; q <= j; q++) { const e = easeOut(clamp((T - H[q]) / 0.14, 0, 1)); push += 55 * e; if (kind(q) === 'upper') lift += 90 * e; }
     const vx = sx + dir * (70 + push), vy = sy - lift;
-    const vp = j < 0 ? RG_V.stand : T - H[j] < 0.07 ? RG_V.recoil : [RG_V.arch, RG_V.twist, RG_V.tumble, RG_V.recoil][(j + i) % 4];
+    const air = q => q >= 0 && (lift > 0 || kind(q) !== 'punch');
+    const was = j > 0 ? rgReact(kind(j - 1), 'front', H[j] - H[j - 1], dir, null, air(j - 1)) : RG_V.stand;
+    const vp = j < 0 ? RG_V.stand : rgReact(kind(j), 'front', T - H[j], dir, was, air(j));
     // HIM: on a hit - the strike, right up against them; then winding back for the next one, and SNAPPING into it on its sound
     const gapOf = k => k === 'kick' ? 150 : 128;
     let cp, cx, cy = sy;
@@ -1129,6 +1168,11 @@ const RG_COMBO = (() => {
     b.vx = x; b.vy = h;
     const dir = b.flurry ? prev : -prev;                            // (he switches sides EVERY hit - in front, behind, in front... - except in the flurry)
     b.dir = dir; b.over = i % 2 === 0;
+    // THEM: which way they're turned. On the floor they face him; up in the air they CAN'T keep up - so he hits them in the front,
+    // then the back, then the front... till a kick or a big one spins them round
+    b.vf = i === 0 || b.t < 3.7 || b.type !== 'hit' || b.pose === 'kick' ? -dir : B[i - 1].vf;
+    b.side = b.vf === -dir ? 'front' : 'back';
+    b.kind = b.type === 'big' || b.type === 'dome' ? 'big' : b.pose;
     b.elev = [0.15, 0.7, -0.35, 0.45, 0.05, 0.95, -0.2][i % 7];      // (the angle he comes flying in from: level, from above, from below...)
     b.cx = x - dir * (b.type === 'clash' ? 64 : 54);
     b.cy = Math.max(0, h - (b.pose === 'upper' ? 30 : b.pose === 'kick' ? 8 : 0));
@@ -1143,20 +1187,42 @@ const RG_COMBO = (() => {
 const RG_FIN = { back: 210, lift: 16, coil: 0.3, snap: 0.05, freeze: 0.2, frame: 0.1 };
 const rgSmooth = k => k * k * (3 - 2 * k);
 const rgBez = (p0, p1, p2, u) => (1 - u) * (1 - u) * p0 + 2 * (1 - u) * u * p1 + u * u * p2;
+// their pose at time T, `i` = the last hit that landed (from the clock alone - the same on every computer)
+function rgVictimPose(i, T, deep = true) {
+  const { B } = RG_COMBO, b = B[i], n = B[i + 1], t = T - b.t, air = b.vy > 8;
+  let from = null;
+  if (deep) { from = i > 0 ? rgVictimPose(i - 1, b.t, false) : rgWary(b.t); if (i > 0 && B[i - 1].vf !== b.vf) from = rgFlipPose(from); }
+  let p;
+  if (b.type === 'clash') {                                         // fist met fist: their arm's knocked back off it
+    p = lerpPose(pose({ lean: -0.4, bob: -6, armA: [2.5, -0.9], armB: [0.3, -1.6], legA: [0.7, 0.3], legB: [-0.5, 0.65] }), RG_V.stand, rgSmooth(clamp((t - 0.05) / 0.3, 0, 1)));
+    if (from && t < 0.035) p = lerpPose(from, p, easeOut(t / 0.035));
+  } else p = rgReact(b.kind, b.side, t, b.dir, from, air);
+  if (n && n.type === 'clash') {                                    // THEY SWING BACK: fist drawn, then thrown to meet his
+    const k = clamp(t / (n.t - b.t), 0, 1);
+    p = lerpPose(p, ONE_PUNCH_POSE.wind, rgSmooth(clamp((k - 0.25) / 0.35, 0, 1))); p = lerpPose(p, RG_V.lunge, easeOut(clamp((k - 0.68) / 0.27, 0, 1)));
+  }
+  if (n && n.type === 'final') {                                    // he's coiled right there - they see it coming: curling up, arms dragged up in front of them, shaking
+    const c = rgSmooth(clamp((T - (n.t - RG_FIN.coil - RG_FIN.snap)) / 0.22, 0, 1)), sh = 0.06 * c;
+    if (c > 0 && b.vf === n.dir) p = rgFlipPose(p);                 // (twisting round to face him, if he's behind them - see rgComboPos)
+    p = lerpPose(p, pose({ lean: 0.2 + sh * Math.sin(T * 71), bob: -4, armA: [1.75 + sh * Math.sin(T * 83), -1.5], armB: [1.35 + sh * Math.sin(T * 77 + 1), -1.7], legA: [1.15, 1.5], legB: [0.6, 1.6], spin: -0.12 * n.dir }), c);
+  }
+  return p;
+}
 // where everyone is at time T of the combo (x along his attack line, y = height off the floor)
 function rgComboPos(T) {
   const { B, end } = RG_COMBO;
   let i = -1; while (i + 1 < B.length && B[i + 1].t <= T) i++;
   const b = B[i], n = B[i + 1], R = {};
-  if (i < 0) { R.vx = 0; R.vy = 0; R.vpose = RG_V.stand; }
+  if (i < 0) { R.vx = 0; R.vy = 0; R.vpose = rgWary(T); }
   else {                                                            // THEM: knocked on from the last hit, slowing (or lunging back in to trade)
     const t1 = n ? n.t : b.t + 0.3, k = clamp((T - b.t) / (t1 - b.t), 0, 1), nx = n ? n.vx : end.x, ny = n ? n.vy : end.y;
     const m = n && n.type === 'clash' ? rgSmooth(k) : easeOut(k);
     R.vx = lerp(b.vx, nx, m); R.vy = lerp(b.vy, ny, m);
-    if (n && n.type === 'clash' && k > 0.45) R.vpose = RG_V.lunge;
-    else if (b.type === 'clash') R.vpose = RG_V.recoil;
-    else if (R.vy > 8) R.vpose = pose({ ...RG_V.tumble, lean: RG_V.tumble.lean - (b.type === 'hit' ? 0.15 : 0.25) * (1 - easeOut(k)) });   // (rocked back a touch by each hit, then settling - no more flipping round flat)
-    else R.vpose = [RG_V.arch, RG_V.twist, RG_V.bent, RG_V.recoil][i % 4];
+    R.vpose = rgVictimPose(i, T); R.vface = n && n.type === 'final' && T > n.t - RG_FIN.coil - RG_FIN.snap ? -n.dir : b.vf;
+    if (b.type !== 'clash' && n) {                                  // JOLTED: they jump off the hit the way it went (an uppercut: up; and back to the line by the next beat)
+      const j = Math.sin(Math.PI * Math.sqrt(k)) * Math.min(1, (t1 - b.t) / 0.25) * (b.kind === 'big' ? 1.6 : 1);
+      if (b.pose === 'upper') R.vy += 34 * j; else { R.vx += b.dir * 24 * j; if (R.vy > 8) R.vy += [8, -10, 14][i % 3] * j; }
+    }
   }
   // HIM: every hit he CARRIES THROUGH, VANISHES, reappears FAR AWAY (on the other side - level, above, below) and FLIES straight
   // back in at them, landing the next hit right on the beat
@@ -1194,7 +1260,7 @@ function rgComboPos(T) {
       R.cpose = fin ? (u < 0.55 ? RG_P.fly : u < 0.88 ? RG_P.wind : RG_P[n.pose]) : u < 0.78 ? RG_P.fly : RG_P[n.pose]; R.cface = n.dir; R.phase = 'rush'; R.moving = true;
     }
   }
-  R.vface = R.phase === 'gone' ? 0 : (Math.sign(R.cx - R.vx) || -1);   // (0 = keep facing where they were)
+  if (i < 0) R.vface = -1;                                          // (after that: see b.vf - each hit decides which way they're turned)
   return R;
 }
 // a beat lands: a HIT (snappy - a flash, a smear, a tiny freeze) or a CLASH (fist meets fist)
@@ -1205,7 +1271,7 @@ function rgBeat(f, a, b, v, pw) {
     burst(x, y, [RG.cyan, '#ff5a3a', '#ffffff'], 16, 0, Math.PI, 650, { grav: 0 });
     sfx.clash(false); shake = Math.max(shake, 10); return;
   }
-  v.damage += RG.perHit * pw * (big ? 2 : 1); v.hitFlash = 0.12;
+  v.damage += RG.perHit * pw * (big ? 2 : 1); v.hitFlash = big ? 0.07 : 0.045;   // (a blink - any longer and they're a white blob the whole combo: you couldn't see them react)
   if (rgEchoOf(f)) {                                                  // (THE MIRROR: the same hit from the other side)
     v.damage += RG.perHit * pw * (big ? 2 : 1); const mx = 2 * v.x - x;
     burst(mx, y, ['#ff1a1a', '#ffffff'], big ? 20 : 10, F * b.dir > 0 ? Math.PI : 0, 0.9, big ? 900 : 560, { grav: 0 });
@@ -1353,13 +1419,13 @@ function stepReaperGod(f, a, dt) {
   if (T >= P.end) return rgFinish(f, a, v, pw);
   const i = rgShot(T), S = RG_SHOTS[i], t0 = S.at, t1 = rgShotEnd(i), k = clamp((T - t0) / (t1 - t0), 0, 1);
   const seg = (m, kk) => { const [p0, p1] = m || [0, 1], q = clamp((kk - p0) / Math.max(0.001, p1 - p0), 0, 1); return S.ease === 'io' ? q * q * (3 - 2 * q) : easeOut(q); };   // ('io': eased in AND out - the dashes glide)
-  const pz = (name, kk) => name === 'spin' ? pose({ ...RG_V.tumble, lean: RG_V.tumble.lean - 0.15 * Math.sin(kk * Math.PI) }) : (RG_P[name] || RG_V[name] || RG_V.stand);
+  const pz = (name, kk) => name === 'wary' ? rgWary(T) : name === 'spin' ? pose({ ...RG_V.tumble, lean: RG_V.tumble.lean - 0.15 * Math.sin(kk * Math.PI) }) : (RG_P[name] || RG_V[name] || RG_V.stand);
   if (S.c) { const c = S.c, m = seg(S.mv, k); f.x = X(lerp(c[0], c[2], m)); f.y = Y(lerp(c[1], c[3], m)); f.face = F * c[5]; a.pose = pz(c[6] !== undefined && k >= c[6] ? c[7] : c[4], k); a.lastC = c; }
   if (S.v) { const c = S.v, m = seg(S.vmv, k); v.x = X(lerp(c[0], c[2], m)); v.y = Y(lerp(c[1], c[3], m)); v.face = F * c[5]; a.vPose = pz(c[6] !== undefined && k >= c[6] ? c[7] : c[4], k); }
   if (S.combo) {                                                  // THE COMBO
     const R = rgComboPos(T);
     f.x = X(R.cx); f.y = Y(R.cy); f.face = F * R.cface; a.pose = R.cpose;
-    v.x = X(R.vx); v.y = Y(R.vy); if (R.vface) v.face = F * R.vface; a.vPose = R.vpose;
+    v.x = X(R.vx); v.y = Y(R.vy); v.face = F * R.vface; a.vPose = { ...R.vpose, spin: (R.vpose.spin || 0) * F, raw: true };   // (raw: already smooth - and the snap of each hit isn't blurred away)
     if (R.phase !== a.cph) {                                        // the VANISH / the REAPPEAR: a flash where he was / where he is
       if (R.phase === 'gone' && a.lastPos) { burst(a.lastPos.x, a.lastPos.y - 55, ['#ffffff', P.cyan], 8, 0, Math.PI, 380, { grav: 0 }); }
       if (R.phase === 'rush') { burst(f.x, f.y - 55, ['#ffffff', P.cyan], 10, 0, Math.PI, 420, { grav: 0 }); if (sfx.vanish) sfx.vanish(0.25); a.pc = null; }
@@ -2703,6 +2769,7 @@ function rgFinish(f, a, v, pw, dir) {
   v.action = null;
   f.face = F; a.pose = RG_P.punch;
   const echo = !!rgEchoOf(f);
+  v.face = -F; v.disp = { ...rgPoseOf(RG_REACT.front.dash), spin: -0.12 * F };   // (folded round his fist while the hit freezes the world)
   ultHitCtx = true; knock(v, echo ? { ...RG.hit, angle: 90 } : RG.hit, F, pw, v.x, v.y - 55); ultHitCtx = false;   // (with the MIRROR: hit from both sides - straight UP)
   if (echo) v.vx = 0;                                                // (dead VERTICAL - both sides cancel out)
   else { v.vy = 0; v.ground = false; v.y -= 3; if (v.action && v.action.type === 'hitstun') v.action.flat = 0.5; }   // PURELY HORIZONTAL: no lift, no gravity for a moment
@@ -2884,7 +2951,7 @@ function drawReaperGodScreen(f) {
     const cx = W / 2 + F * 40, cy = H / 2 + 10;
     c.fillStyle = '#5a1010'; c.beginPath(); c.moveTo(-OX, cy); c.lineTo(cx, cy - 4); c.lineTo(W + OX, cy); c.lineTo(cx, cy + 4); c.fill();
     rgFig({ ...cf, face: F, pose: RG_P.punch }, cx - F * 200, cy + 150, 2.6, { tint: '#9fdcf0', alpha: 0.95 });
-    rgFig({ ...vf, face: -F, pose: RG_V.arch }, cx + F * 150, cy + 150, 2.6, { tint: '#2a3cff' });
+    rgFig({ ...vf, face: -F, pose: rgReact('dash', 'front', a.T - S.at, F, RG_V.arch, true) }, cx + F * (150 + 40 * easeOut(k)), cy + 150, 2.6, { tint: '#2a3cff' });
     const r = 58 * (0.8 + 0.3 * easeOut(Math.min(1, k * 3)));
     const sg = c.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 1.8); sg.addColorStop(0, 'rgba(0,0,0,0.9)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = sg; c.beginPath(); c.arc(cx, cy, r * 1.8, 0, Math.PI * 2); c.fill();
