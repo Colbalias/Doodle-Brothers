@@ -597,7 +597,7 @@ const MOVESETS = {
       ['I WHILE HOLDING SOMEONE', 'Glacier Grind', 'Drags them face-first through a wall of ice and across the stage, over the edge and down the wall - then swings them round overhead and slams them into the floor 8 times. Works straight from a full meter.'] ] } ] },
   AIDEN: { blurb: 'Captain Heel: a four-armed skeleton pirate wrestler. Slow and heavy, hits like a truck, and a grappler - every hit throws cinders.', sections: [
     { title: 'GROUND J', rows: [
-      ['J J J', 'Left Double Hammer > Right Double Hammer > Gigantic Headbutt', 'His lower arms clamp on and drag you in while the upper arms do the damage - the whole string connects.'],
+      ['J x7', 'Four-Arm Rush > Left Double Hammer > Right Double Hammer > Gigantic Headbutt', 'One full punch with each of his four arms, one per press - then both left fists, both right fists, and the headbutt. Every hit drags them back in, so the whole string connects. Hold the first J for a power punch.'],
       ['SIDE J (HOLD)', 'Massive Dropkick', 'Aim left or right while charging, then he launches himself feet-first - further and harder the longer you charge.'],
       ['UP J (HOLD)', 'Anchor Arc', 'Whips the anchor up over his head, front to back - made for juggling.'],
       ['DOWN J (HOLD)', 'Anchor Slam', 'Slams the anchor down into the floor.'],

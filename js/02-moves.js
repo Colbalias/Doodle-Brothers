@@ -1585,6 +1585,10 @@ const INF_IDLE = pose({ lean: 0.2, bob: -10, legA: [0.78, 0.55], legB: [-0.6, 0.
 // ANCHOR SLAM timing (seconds into the active part): the front slam lands at `front`, the one behind him at `back`
 const ANCHOR = { front: 0.09, back: 0.32, end: 0.46, reach: 86 };
 const ANCHOR_ARC = { time: 0.24 };                                 // the up J's swing over his head
+// (the FOUR-ARM RUSH: cinders off each fist as it lands out at full stretch)
+function aidenPunchFx(f, y) { burst(f.x + f.face * 60, f.y + y, FIRE, 5, f.face > 0 ? 0 : Math.PI, 0.5, 240, { grav: -150 }); dust(f.x, f.y, 3, 0.9); sfx.whoosh(false); }
+// (his J string HOLDS them till the headbutt: touching the floor doesn't end their stun early, so nobody blocks out between punches)
+function aidenStringHold(f, t, a, h, clean) { if (clean && !a.powered && !t.action.crit) t.action.locked = true; }
 const AIDEN_MOVES = {
   counter: STICKMAN_MOVES.counter,
 
@@ -1595,7 +1599,30 @@ const AIDEN_MOVES = {
   //   2. ROUNDHOUSE     - front leg whips a high roundhouse
   //   3. ROUNDHOUSE     - spins through and the back leg whips a second one
   //   4. MACH BREAKER   - he LEAPS forward fist-first, Superman punch, and blasts them away
-  // NEUTRAL J (new): THREE HITS, MARCHING FORWARD - both LEFT fists (upper + lower arm) hammer in together, then both
+  // NEUTRAL J starts with the FOUR-ARM RUSH: one FULL punch per press, a different arm every time (upper left, upper
+  // right, lower left, lower right) - the arm that's next is already cocked back while the last one is still out. The 4th
+  // runs straight on into the Double Hammers and the Headbutt below (jab > jab2 > jab3). HOLD the first one = the power punch.
+  str1: { name: 'Upper Left Straight', startup: 0.045, active: 0.06, endlag: 0.12, combo: 'str2', lunge: 220, lungeFriction: 0.45, pullIn: 56, holdStun: 0.13,
+    hitboxes: [{ x: 60, y: -74, r: 26, dmg: 1.5, base: 90, growth: 0.2, angle: 55 }, { x: 28, y: -64, r: 26, dmg: 1.5, base: 90, growth: 0.2, angle: 55 }],
+    wind: pose({ lean: -0.1, bob: -10, legA: [0.7, 0.6], legB: [-0.6, 0.2], armA: [-0.9, -1.5], armB: [1.1, -1.8], armC: [0.75, -0.9], armD: [0.45, -1.1] }),
+    strike: pose({ lean: 0.42, bob: -13, legA: [1.0, 0.8], legB: [-0.85, 0.15], armA: [1.65, 0], armB: [-0.8, -1.5], armC: [0.6, -1.3], armD: [0.4, -1.2] }),
+    onHit: aidenStringHold, fire(f) { aidenPunchFx(f, -76); } },
+  str2: { name: 'Upper Right Straight', startup: 0.045, active: 0.06, endlag: 0.12, combo: 'str3', lunge: 200, lungeFriction: 0.45, pullIn: 56, holdStun: 0.13,
+    hitboxes: [{ x: 60, y: -74, r: 26, dmg: 1.5, base: 90, growth: 0.2, angle: 55 }, { x: 28, y: -64, r: 26, dmg: 1.5, base: 90, growth: 0.2, angle: 55 }],
+    wind: pose({ lean: 0.1, bob: -11, legA: [0.8, 0.7], legB: [-0.7, 0.2], armA: [1.2, -1.5], armB: [-0.95, -1.5], armC: [0.5, -1.3], armD: [0.4, -1.2] }),
+    strike: pose({ lean: 0.55, bob: -14, legA: [1.1, 0.85], legB: [-0.95, 0.12], armA: [0.9, -1.9], armB: [1.65, 0], armC: [-0.7, -1.4], armD: [0.4, -1.2] }),
+    onHit: aidenStringHold, fire(f) { aidenPunchFx(f, -76); } },
+  str3: { name: 'Lower Left Body Blow', startup: 0.045, active: 0.06, endlag: 0.12, combo: 'str4', lunge: 200, lungeFriction: 0.45, pullIn: 56, holdStun: 0.13,
+    hitboxes: [{ x: 58, y: -48, r: 26, dmg: 1.5, base: 90, growth: 0.2, angle: 55 }, { x: 28, y: -58, r: 26, dmg: 1.5, base: 90, growth: 0.2, angle: 55 }],
+    wind: pose({ lean: 0.15, bob: -15, legA: [0.95, 0.95], legB: [-0.75, 0.3], armA: [0.2, -1.8], armB: [-0.6, -1.5], armC: [-0.9, -1.4], armD: [0.4, -1.2] }),
+    strike: pose({ lean: 0.62, bob: -16, legA: [1.15, 0.95], legB: [-1.0, 0.12], armA: [-1.1, -1.2], armB: [-1.0, -1.4], armC: [1.62, 0], armD: [-0.75, -1.4] }),
+    onHit: aidenStringHold, fire(f) { aidenPunchFx(f, -48); } },
+  str4: { name: 'Lower Right Body Blow', startup: 0.045, active: 0.06, endlag: 0.13, combo: 'jab', lunge: 220, lungeFriction: 0.45, pullIn: 54, holdStun: 0.15,
+    hitboxes: [{ x: 58, y: -48, r: 26, dmg: 1.5, base: 90, growth: 0.2, angle: 58 }, { x: 28, y: -58, r: 26, dmg: 1.5, base: 90, growth: 0.2, angle: 58 }],
+    wind: pose({ lean: 0.25, bob: -15, legA: [1.0, 0.95], legB: [-0.8, 0.3], armA: [-0.9, -1.4], armB: [-0.8, -1.5], armC: [0.9, -1.3], armD: [-0.95, -1.4] }),
+    strike: pose({ lean: 0.38, bob: -12, legA: [1.1, 0.9], legB: [-0.95, 0.12], armA: [-1.2, -1.2], armB: [-1.3, -1.2], armC: [-0.9, -1.3], armD: [1.85, 0] }),   // (the left pair already drawn back for the hammer)
+    onHit: aidenStringHold, fire(f) { aidenPunchFx(f, -48); } },
+  // ...then THREE HITS, MARCHING FORWARD - both LEFT fists (upper + lower arm) hammer in together, then both
   // RIGHT fists, then he rears his skull back and smashes a GIGANTIC HEADBUTT into them. He steps in on every hit and
   // each one pulls them back in front of him, so the whole thing connects.
   jab: { name: 'Left Double Hammer', startup: 0.05, active: 0.07, endlag: 0.13, combo: 'jab2', lunge: 320, lungeFriction: 0.45, pullIn: 54, holdStun: 0.13,
@@ -1603,12 +1630,14 @@ const AIDEN_MOVES = {
                { x: 26, y: -62, r: 26, dmg: 4, base: 90, growth: 0.2, angle: 55 }],
     wind: pose({ lean: -0.1, bob: -10, legA: [0.7, 0.6], legB: [-0.6, 0.2], armA: [-0.7, -1.5], armB: [1.0, -1.8], armC: [-0.5, -1.3], armD: [0.4, -1.0] }),   // left pair drawn back
     strike: pose({ lean: 0.5, bob: -14, legA: [1.0, 0.8], legB: [-0.9, 0.15], armA: [1.6, 0], armB: [1.0, -1.8], armC: [1.4, 0.05], armD: [0.4, -1.0] }),     // ...both left fists slam out
+    onHit: aidenStringHold,
     fire(f) { burst(f.x + f.face * 56, f.y - 62, FIRE, 6, f.face > 0 ? 0 : Math.PI, 0.6, 220, { grav: -150 }); dust(f.x, f.y, 4, 1); sfx.whoosh(false); } },
   jab2: { name: 'Right Double Hammer', startup: 0.045, active: 0.07, endlag: 0.13, combo: 'jab3', lunge: 300, lungeFriction: 0.45, pullIn: 54, holdStun: 0.15,
     hitboxes: [{ x: 58, y: -74, r: 28, dmg: 4, base: 90, growth: 0.2, angle: 58 }, { x: 56, y: -46, r: 26, dmg: 4, base: 90, growth: 0.2, angle: 58 },
                { x: 26, y: -62, r: 26, dmg: 4, base: 90, growth: 0.2, angle: 58 }],
     wind: pose({ lean: 0.1, bob: -10, legA: [0.8, 0.7], legB: [-0.65, 0.2], armA: [1.2, -1.5], armB: [-0.8, -1.4], armC: [1.0, -1.2], armD: [-0.6, -1.2] }),  // right pair drawn back
     strike: pose({ lean: 0.55, bob: -14, legA: [1.05, 0.8], legB: [-0.95, 0.15], armA: [0.6, -1.6], armB: [1.65, 0], armC: [0.5, -1.2], armD: [1.45, 0.05] }), // ...both right fists slam out
+    onHit: aidenStringHold,
     fire(f) { burst(f.x + f.face * 56, f.y - 62, FIRE, 6, f.face > 0 ? 0 : Math.PI, 0.6, 220, { grav: -150 }); dust(f.x, f.y, 4, 1); sfx.whoosh(false); } },
   jab3: { name: 'Gigantic Headbutt', startup: 0.1, active: 0.1, endlag: 0.32, lunge: 520, lungeFriction: 0.4, impactOnHit: true,
     hitboxes: [{ x: 56, y: -98, r: 40, dmg: 9, base: 470, growth: 6, angle: 40 }, { x: 28, y: -90, r: 32, dmg: 9, base: 470, growth: 6, angle: 40 }],

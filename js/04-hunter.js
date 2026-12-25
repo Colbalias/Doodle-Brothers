@@ -3854,7 +3854,9 @@ for (const name of CHAR_NAMES) if (name !== 'LANCEJR' && !CHARACTERS[name].moves
 addPowerJab(LANCE_MOVES.str1, 9);        // (LANCE: his kick string's first hit)
 addPowerJab(HAILIE_MOVES.str1, 11);      // (HAILIE: her Mishima string's electric uppercut)
 addPowerJab(COLBY_PUNCHES.p1, 11);       // bare-handed: the first hit of the string (kick or punch) can be charged too
-for (const h of AIDEN_MOVES.jab.chargedHit.hitboxes) { h._truck = false; truckHit(h); }   // Aiden's charged chop hits like a truck too
+addPowerJab(AIDEN_MOVES.str1, 11);       // (AIDEN: the first punch of his four-arm rush - the hammers come mid-string now, so holding J there doesn't stall it)
+AIDEN_MOVES.jab.charge = false; AIDEN_MOVES.jab.chargedHit = undefined;
+for (const h of AIDEN_MOVES.str1.chargedHit.hitboxes) { h._truck = false; truckHit(h); }   // his power punch hits like a truck too
 addPowerJab(COLBY_PUNCHES.k1, 11);
 
 // ---------------- COLBY'S 3-HIT STRINGS MOVE FORWARD ----------------
