@@ -805,7 +805,7 @@ COLBY_PUNCHES.sideGround = COLBY_MOVES.dashKickMove;
 // forever); let go = one last big spin that launches.
 const TORNADO = { max: 0, spins: 3, speed: 300, turn: 0.2 };   // (NERFED: 3 spins total - two chip spins, then the launch - no more holding it going for 3.5s)
 COLBY_MOVES.sideGround = { name: 'Reaper Tornado', startup: 0.08, active: 0.6, endlag: 0.24, landLag: 0.12,   // (exactly 3 turns)
-  spinScythe: true, spinSpeed: Math.PI * 2 / TORNADO.turn, turn: true,          // (one full turn every TORNADO.turn s)
+  spinScythe: true, spinSpeed: Math.PI * 2 / TORNADO.turn, turn: true, footwork: 21,          // (one full turn every TORNADO.turn s)
   hitboxes: [{ x: 0, y: -52, r: 84, dmg: 2, base: 300, growth: 1.4, angle: 62, from: 0, to: 0.1, group: 0 },
              { x: 0, y: -52, r: 84, dmg: 2, base: 300, growth: 1.4, angle: 62, from: 0.2, to: 0.3, group: 1 },
              { x: 0, y: -52, r: 88, dmg: 6, base: 440, growth: 5.6, angle: 40, from: 0.42, to: 0.6, group: 2 }],    // the third spin launches

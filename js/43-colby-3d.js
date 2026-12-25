@@ -264,8 +264,9 @@ const D3_SPINS = { 'Spinning Hook Kick': 1, 'Whirling Backfist': 1, 'Whirling Ba
 const d3Wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 function d3Tick(f, dt) {
   const pz = f.disp; if (!pz) return;
-  let s = D3.st.get(f); const want = f.face > 0 ? D3.TURN : Math.PI - D3.TURN;       // (turning round goes past the camera)
-  if (!s) D3.st.set(f, s = { base: want, off: 0, spin: false, k: 0, tx: 1, w: 0, scYaw: null });
+  let s = D3.st.get(f); const want = f.face > 0 ? D3.TURN : Math.PI - D3.TURN, who = d3Who(f.look);       // (turning round goes past the camera)
+  // (someone else was in this player's slot before: start clean. Their standing pose used to stay on - Colby's legs were stuck in it for the whole match)
+  if (!s || s.who !== who) D3.st.set(f, s = { who, base: want, off: 0, spin: false, k: 0, tx: 1, w: 0, scYaw: null });
   const a = f.action, m = a && a.type === 'attack' ? a.move : null, was = s.base + s.off;
   s.base += (want - s.base) * (1 - Math.exp(-dt * 16));
   let off = null; s.scYaw = null;
@@ -277,7 +278,7 @@ function d3Tick(f, dt) {
     else if (m && D3_SPINS[m.name] && (a.phase === 'startup' || a.phase === 'active')) {
       const k = clamp((a.phase === 'startup' ? a.t : m.startup + a.t) / (m.startup + m.active * (m.spinBy || 0.6)), 0, 1); off = D3_SPINS[m.name] * Math.PI * 2 * k;
     } else if (pz.turnX !== undefined && (pz.turnX !== 1 || s.spin)) {   // (turnX = the cosine of his turn: which half he's in comes from whether it's falling or rising)
-      const c = Math.acos(clamp(pz.turnX, -1, 1)); if (pz.turnX !== s.tx) s.up = pz.turnX > s.tx; off = s.up ? Math.PI * 2 - c : c;
+      const c = Math.acos(clamp(pz.turnX, -1, 1)); if (pz.turnX !== s.tx) s.rise = pz.turnX > s.tx; off = s.rise ? Math.PI * 2 - c : c;
     }
     s.tx = pz.turnX !== undefined ? pz.turnX : 1;
   }

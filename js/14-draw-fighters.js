@@ -156,6 +156,10 @@ function basePose(p) {
         const s = { ...m.strike };
         s.sc = { ...m.strike.sc, yaw: -a.t * (m.spinSpeed || 28), raw: true };
         if (m.turn) s.turn = true;                 // body turns with it (blade after-images come from stepAction)
+        if (m.footwork && p.ground) {              // ...and his feet step round under him (bigger steps the faster he's steering) - he used to slide along on stiff legs
+          const q = a.t * m.footwork, sn = Math.sin(q), c = Math.cos(q), k = lerp(0.5, 0.8, clamp(Math.abs(p.vx) / 250, 0, 1));
+          s.legA = [0.12 + sn * k, 0.35 + Math.max(0, c) * 1.6 * k]; s.legB = [0.12 - sn * k, 0.35 + Math.max(0, -c) * 1.6 * k];
+        }
         return s;
       }
       if (m.sweep) {                               // weapon swings follow a real arc from wind-up to finish
