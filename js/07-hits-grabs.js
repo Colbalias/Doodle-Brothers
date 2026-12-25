@@ -1227,7 +1227,11 @@ function updateFlight(f, dt) {
 }   // dur 0.32 -> 0.288 = 10% less distance
 const RUSH_HIT = { dmg: 9, base: 430, growth: 6.5, angle: 38 };
 function startFlyDash(f, dir) {
-  const o = fighters.find(t => t !== f && t.respawnTimer <= 0);
+  let o = null;                                                               // the closest OPPONENT that way (never a teammate, never a clone)
+  for (const t of fighters) {
+    if (t === f || t.minion || allies(f, t) || t.respawnTimer > 0 || t.dead || t.out || Math.sign(t.x - f.x) !== dir) continue;
+    if (!o || Math.hypot(t.x - f.x, t.y - f.y) < Math.hypot(o.x - f.x, o.y - f.y)) o = t;
+  }
   let vx = dir, vy = 0;
   if (o && Math.sign(o.x - f.x) === dir && Math.abs(o.x - f.x) < 750) {   // home in on them
     const dx = o.x - f.x, dy = (o.y - 45) - (f.y - 45);
@@ -1253,7 +1257,7 @@ function stepFlyDash(f, a, dt) {
   const hx = f.x + f.face * 30 * S, hy = f.y - 50 * S;
   ubSweep(f, hx, hy, R, RUSH_HIT.dmg * powerOf(f), f.face, a, 'rush');
   for (const t of fighters) {
-    if (t === f || t.respawnTimer > 0) continue;
+    if (t === f || allies(f, t) || t.respawnTimer > 0) continue;   // (he flies right past his teammates)
     if (!circleHitsFighter(hx, hy, R, t)) continue;
     if (applyHit(t, RUSH_HIT, f.face, powerOf(f), hx, hy, { fighter: f })) {
       if (f.action === a) {                              // (unless he got perfect-blocked)
