@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.152",
+    "version":  "0.7.153",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -20,16 +20,16 @@
                                          "size":  506869
                                      },
                   "js/03-characters.js":  {
-                                              "hash":  "82240093f2029131666580b097dffc0f746b761bf956287ffdc46597a5965698",
-                                              "size":  261993
+                                              "hash":  "8c0dd22fa006afd353b8d2e73eb0651189e4bd6b36581420b6fa76f9ab77a585",
+                                              "size":  262060
                                           },
                   "js/04-hunter.js":  {
-                                          "hash":  "6436fc933d4fadf409852ea678686fd38d049768a45d2926823a0453e77855c5",
-                                          "size":  313353
+                                          "hash":  "e08ae75355a89a5b5152bd35bd4b758dc5739709d95278306416fcf8e3a3252a",
+                                          "size":  313588
                                       },
                   "js/05-ultimates.js":  {
-                                             "hash":  "d122b641b69d95f7953072fb02487fc4827aaeaa2c2921b4bb67d82641ca943b",
-                                             "size":  483395
+                                             "hash":  "be86313d45e7211469602b42cda2c305b89732d7c3b11b6e6a6a05793253f03c",
+                                             "size":  490572
                                          },
                   "js/06-fighters-effects.js":  {
                                                     "hash":  "487769b133ec5b7113d7f8719a3194c4fbbc6f2279dc728e86f05e8559d1e16e",
@@ -48,8 +48,8 @@
                                                        "size":  99850
                                                    },
                   "js/10-actions-physics.js":  {
-                                                   "hash":  "3db4aa1f98b293176e6c5d38cc6af77881847dc49dbe2adf7fed266bd8279f29",
-                                                   "size":  95769
+                                                   "hash":  "e8c0c97f56a34349f71746fb8ac83f0aeb9261472e7e74dd5226f6ec71b9ade2",
+                                                   "size":  95778
                                                },
                   "js/11-inputs-ai.js":  {
                                              "hash":  "a798697fc8a12b377470af28f629f376af7c97cc20b9787733b50c05a358a7f1",
@@ -76,8 +76,8 @@
                                                 "size":  132049
                                             },
                   "js/17-controls-home-movesets.js":  {
-                                                          "hash":  "4fa42938d9f422be7f4fc17bc5956f95b846b4d7caa97a7e6ef851604d519903",
-                                                          "size":  103163
+                                                          "hash":  "d644b52eb4a7511f48ef9c6bb9b81cf5703f0ddd2851611b33e4eb9d36e7f578",
+                                                          "size":  103179
                                                       },
                   "js/18-modes-menus.js":  {
                                                "hash":  "066dc54e971a078da998eb6b351bb64c1208d8240c89ebd4bb1952eda47a9ec5",
@@ -272,7 +272,7 @@
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "16a6df4e47ac0f7c1625e3d81a9ab8766d5170e0f00d3240bc611ed08db3a393",
+                                 "hash":  "6648d89657b09373c139a3f21392d121e98c19e16194de985789e0f643a38b48",
                                  "size":  75335
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
