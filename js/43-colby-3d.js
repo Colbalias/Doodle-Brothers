@@ -35,14 +35,15 @@ function d3Init() {
       if (ol > 0. && C.w <= 0.) gl_Position = vec4(2., 2., 2., 1.);
     }`));
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
-    precision highp float; in vec3 vN; in vec3 vC; in float vZ; uniform vec4 flatC; out vec4 o;
+    precision highp float; in vec3 vN; in vec3 vC; in float vZ; uniform vec4 flatC, nk; out vec4 o;
+    vec3 inked(vec3 c, vec3 n) { return nk.w > 0. ? mix(c, c * 0.09 + vec3(0.012, 0.010, 0.022), nk.w * (1. - smoothstep(0.10, 0.14, dot(n, nk.xyz)))) : c; }   // (an intro's hard black shadows: see D3.noir)
     void main() {
       if (flatC.a > 0.) { o = vec4(flatC.rgb, 1.); return; }
       float l = dot(normalize(vN), normalize(vec3(-0.35, -0.72, 0.6)));
       float k = l > 0.12 ? 1. : 0.7;                              // two flat tones, like a cel
       k *= mix(1., 0.8, clamp((-vZ - 4.) / 26., 0., 1.));          // the far side sits a bit darker
       vec3 c = vC * k; if (l > 0.93) c = mix(c, vec3(1.), 0.22);
-      o = vec4(c, 1.);
+      o = vec4(inked(c, normalize(vN)), 1.);
     }`));
   gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('3D link: ' + gl.getProgramInfoLog(pr));
   // the one mesh: a round-ended tube (xyz = direction out from the core, w = which end)
@@ -59,7 +60,7 @@ function d3Init() {
   for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(k + 1); gl.vertexAttribPointer(k + 1, 4, gl.FLOAT, false, D3_F * 4, k * 16); gl.vertexAttribDivisor(k + 1, 1); }
   lhInit(gl, sh); if (typeof R3 !== 'undefined') R3.init(gl, sh); D3.pr = pr;
   gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);
-  D3.u = { box: gl.getUniformLocation(pr, 'box'), ol: gl.getUniformLocation(pr, 'ol'), flat: gl.getUniformLocation(pr, 'flatC') };
+  D3.u = { box: gl.getUniformLocation(pr, 'box'), ol: gl.getUniformLocation(pr, 'ol'), flat: gl.getUniformLocation(pr, 'flatC'), nk: gl.getUniformLocation(pr, 'nk') };
   D3.idx = I.length; D3.cv = cv; D3.gl = gl;
   cv.addEventListener('webglcontextlost', () => { D3.gl = null; });   // (phones drop it now and then: built again on the next frame)
   return true;
@@ -211,8 +212,11 @@ function lhInit(gl, sh) {
     uniform vec4 box; uniform float ol; uniform highp float bowl; out vec3 vN; out vec2 vU; out float vZ;
     void main() { vec3 p = p0 + e * ol; if (ol > 0.) p.z -= ol * 2. + 1. + min(bowl, 1.) * 22. * max(0., -n.y); vN = n; vU = uv; vZ = p.z; gl_Position = vec4((p.x - box.x) / box.z, -(p.y - box.y) / box.w, -p.z / 400., 1.); }`));
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
-    precision highp float; in vec3 vN; in vec2 vU; in float vZ; uniform vec4 flatC; uniform vec3 col; uniform highp float bowl; out vec4 o;
-    void main() {
+    precision highp float; in vec3 vN; in vec2 vU; in float vZ; uniform vec4 flatC, nk; uniform vec3 col; uniform highp float bowl; out vec4 o;
+    vec3 inked(vec3 c, vec3 n) { return nk.w > 0. ? mix(c, c * 0.09 + vec3(0.012, 0.010, 0.022), nk.w * (1. - smoothstep(0.10, 0.14, dot(n, nk.xyz)))) : c; }
+    void hair();
+    void main() { hair(); if (flatC.a <= 0.) o.rgb = inked(o.rgb, normalize(vN)); }
+    void hair() {
       if (flatC.a > 0.) { o = vec4(flatC.rgb, 1.); return; }
       vec3 n = normalize(vN); float v = vU.y, l = dot(n, normalize(vec3(-0.35, -0.72, 0.6))); vec3 c;
       if (bowl > 1.5) {                                                                    // Colby's, combed back
@@ -244,7 +248,7 @@ function lhInit(gl, sh) {
       o = vec4(c, 1.);
     }`));
   gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('Lance hair link: ' + gl.getProgramInfoLog(pr));
-  LNH.u = {}; for (const [k, n] of [['box', 'box'], ['ol', 'ol'], ['flat', 'flatC'], ['col', 'col'], ['bowl', 'bowl']]) LNH.u[k] = gl.getUniformLocation(pr, n);
+  LNH.u = {}; for (const [k, n] of [['box', 'box'], ['ol', 'ol'], ['flat', 'flatC'], ['col', 'col'], ['bowl', 'bowl'], ['nk', 'nk']]) LNH.u[k] = gl.getUniformLocation(pr, n);
 }
 function lhUpload(gl, M) {
   if (M.gl !== gl) {
@@ -496,6 +500,7 @@ const D3G = { on: false, of: new WeakMap(), pool: [], i: 0 };
 const D3S = { m: new Map(), hz: 15, n: 0, fr: 0, of: new WeakMap() };                    // (of: a big crowd of clones in a fight - each keeps its own picture, redrawn every other frame, half of them at a time)
 { const r0 = render; render = function (...a) { D3S.fr++; return r0.apply(this, a); }; }
 const d3Stamp = (P, fig, opts, w, h, x, y, bw, bh, sx, sy) => { ctx.save(); ctx.globalAlpha = opts.alpha ?? 1; ctx.imageSmoothingEnabled = true; ctx.translate(fig.x, fig.y); ctx.scale(sx, sy); ctx.drawImage(P, 0, 0, w, h, x, y, bw, bh); ctx.restore(); };
+const NOIR0 = [0, 0, 0, 0];   // D3.noir = [light x, y, z, how black]: a drawn film's hard ink shadows on every fighter, while an intro has it set. Never in a fight
 function d3Draw(fig, opts) {
   let sk = null; if (fig.share && !opts.outline && !opts.tint) {
     const m = ctx.getTransform(); sk = fig.share + '|' + Math.ceil(Math.hypot(m.a, m.b) * 8) + (D3.pend ? D3.pend.c + D3.pend.w : ''); const P = D3S.m.get(sk);
@@ -515,7 +520,7 @@ function d3Draw(fig, opts) {
   const hc = d3Col(b.hairC || '#000000');
   const pass = (ol, col) => { const c = col ? d3Col(col) : null;
     for (const [pr, u] of b.lh ? [[D3.pr, D3.u], [LNH.pr, LNH.u]] : [[D3.pr, D3.u]]) {
-      gl.useProgram(pr); gl.uniform4f(u.box, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, bw / 2, bh / 2); gl.uniform1f(u.ol, ol); if (c) gl.uniform4f(u.flat, c[0], c[1], c[2], 1); else gl.uniform4f(u.flat, 0, 0, 0, 0);
+      gl.useProgram(pr); gl.uniform4f(u.box, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, bw / 2, bh / 2); gl.uniform1f(u.ol, ol); if (c) gl.uniform4f(u.flat, c[0], c[1], c[2], 1); else gl.uniform4f(u.flat, 0, 0, 0, 0); gl.uniform4f(u.nk, ...(D3.noir || NOIR0));
       if (u === D3.u) { gl.bindVertexArray(null); gl.drawElementsInstanced(gl.TRIANGLES, D3.idx, gl.UNSIGNED_SHORT, 0, b.n); }
       else { gl.uniform3f(u.col, hc[0], hc[1], hc[2]); gl.uniform1f(u.bowl, b.bowl); for (const M of b.lh) { gl.bindVertexArray(M.vao); gl.drawElements(gl.TRIANGLES, M.I.length, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null); }
     } if (b.jobs) R3.pass(gl, b, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, bw / 2, bh / 2], ol, c); };
@@ -535,7 +540,7 @@ function d3Draw(fig, opts) {
 }
 { const draw0 = drawFigure; drawFigure = function (fig, opts = {}) {
     if (!d3Can(fig)) { D3.pend = null; return draw0(fig, opts); }
-    if (opts.outline && opts.tint && ctx.globalCompositeOperation === 'source-over' && (opts.alpha ?? 1) > 0.05 && [FIG_OUTLINE, FIG_OUTLINE * 2.2].includes(opts.outline)) { D3.pend = { c: opts.tint, w: opts.outline }; return; }   // (the outline comes first: it's drawn together with the body, next)
+    if (opts.outline && opts.tint && ctx.globalCompositeOperation === 'source-over' && (opts.alpha ?? 1) > 0.05 && [FIG_OUTLINE, FIG_OUTLINE * 2.2].includes(opts.outline) || D3.noir && opts.outline && opts.outline < FIG_OUTLINE) { D3.pend = { c: opts.tint, w: opts.outline }; return; }   // (the outline comes first: it's drawn together with the body, next)
     if (!d3Draw(fig, opts)) return draw0(fig, opts);
   }; }
 { const tips0 = figureTips; figureTips = function (p) {                   // (the white streaks off his kicks and punches start from his real 3D hands and feet. Never while an online fight's being worked out: that has to be the same on every machine)

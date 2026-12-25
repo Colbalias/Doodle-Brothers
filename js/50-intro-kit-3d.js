@@ -32,7 +32,7 @@ function init() {
       void main() {
         float fog = clamp((vZ - fogR.x) / max(fogR.y - fogR.x, 1.), 0., 1.) * fogR.z;
         if (flatC.a > 0.) { o = vec4(mix(flatC.rgb, fogC, fog), 1.) * al; return; }
-        float m = floor(vU.z + 0.5); vec3 c = vC, V = normalize(eye - vP), n = normalize(vN);
+        float m = floor(vU.z + 0.5); vec3 c = tint.a > 1. ? mix(vC, tint.rgb, tint.a - 1.) : vC, V = normalize(eye - vP), n = normalize(vN);
         if (m == 8.) n = normalize(cross(dFdx(vP), dFdy(vP)));
         if (dot(n, V) < 0.) n = -n; float l = dot(n, L), k = smoothstep(0.02, 0.07, l), hi = 0.; bool unlit = false;
         if (m == 1.) unlit = true;
@@ -50,7 +50,7 @@ function init() {
         else if (m == 15.) { float s = fract(vU.x); c *= mix(1., 0.55, smoothstep(0.93, 0.97, s)); c *= 0.9 + 0.16 * h2(vec2(floor(vU.x), 1.)); c *= 0.95 + 0.1 * vn(vec2(vU.x * 9., vU.y * 60.)); }   // planks
         if (!unlit && m != 11.) { c = mix(c * dk, c, k); if (m == 0. && l > 0.93) c = mix(c, vec3(1.), 0.18); c = mix(c, vec3(1.), hi); }
         if (!unlit) c += rim.rgb * smoothstep(rim.a, 1., 1. - max(dot(n, V), 0.));
-        c = mix(c, tint.rgb, tint.a); o = vec4(mix(c, fogC, fog), 1.) * al;
+        if (tint.a <= 1.) c = mix(c, tint.rgb, tint.a); o = vec4(mix(c, fogC, fog), 1.) * al;   // (a tint of over 1: painted that colour BEFORE the light falls on it)
       }`));
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('intro 3D link: ' + gl.getProgramInfoLog(pr));
     const u = {}; for (const k of ['R', 'T', 'eye', 'cr', 'cd', 'cf', 'pj', 'wv', 'ol', 'tm', 'L', 'dk', 'fogC', 'flatC', 'tint', 'fogR', 'rim', 'al']) u[k] = gl.getUniformLocation(pr, k);
@@ -134,7 +134,7 @@ const figure = IK3.figure = (ch, th, pz, o = {}) => {                           
 IK3.tips = (ch, x, y, s, th, pz, o = {}) => { const fig = figure(ch, th, pz, { ...o, still: true }), t = d3Build(fig, { noHair: true }, 0).tips, r = o.rot || 0, c = Math.cos(r), n = Math.sin(r), q = {}; for (const k in t) { const X = t[k].x, Y = t[k].y + 50; q[k] = { x: x + (X * c - Y * n) * s, y: y + (X * n + Y * c - 50) * s }; } q.head.r = 12 * s * (fig.look.scale || 1); q.head.ch = ch; q.th = th; q.s = s; return q; };
 IK3.flat = (ch, x, y, s, th, pz, o = {}) => {                                       // drawn at a place on the SCREEN
   const fig = figure(ch, th, pz, o); if (o.share) fig.share = o.share; /* (a crowd of the same person: see D3S) */ ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (o.rot) { ctx.translate(0, -50); ctx.rotate(o.rot); ctx.translate(0, 50); } if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = o.blur || 22; }
-  if (!o.tint) drawFigure(fig, { alpha: o.alpha ?? 1, tint: FIG_OUTLINE_COLOR, outline: FIG_OUTLINE }); drawFigure(fig, { alpha: o.alpha ?? 1, tint: o.tint, eye: o.eye }); D3.pend = null; ctx.restore();
+  if (!o.tint) drawFigure(fig, { alpha: o.alpha ?? 1, tint: FIG_OUTLINE_COLOR, outline: FIG_OUTLINE * (D3.noir ? Math.min(1, 4 / s) : 1) }); drawFigure(fig, { alpha: o.alpha ?? 1, tint: o.tint, eye: o.eye }); D3.pend = null; ctx.restore();
 };
 IK3.closeUp = (ch, s, th, pz, hx, hy, o = {}) => { const t = IK3.tips(ch, 0, 0, s, th, pz, o); const x = hx - t.head.x, y = hy - t.head.y; IK3.flat(ch, x, y, s, th, pz, { still: true, ...o }); return { x: hx, y: hy, r: t.head.r, ch, th, s, fx: x, fy: y }; };
 // ...and at a place in the WORLD. yaw: which way they face (0 = right, a quarter turn = toward z). Their shadow falls on the ground at y = o.floor (null = none), their aura goes round them
@@ -220,7 +220,7 @@ const PRIME = {
   chala: [0.23, 1.15, 1.61, 2.52, 4.24, 8.78, 24.19, 28.66, 32.81, 33.88, 35.95, 46.63, 50.06, 51.08, 54.02, 54.04, 55.04, 64.08, 73.04, 77.84, 92.84, 93.74, 99.74],
   departure: [2.56, 2.67, 2.81, 3.83, 5.76, 6.17, 15.15, 15.51, 18.58, 18.88, 18.94, 35.51, 36.19, 36.53, 39.39, 39.63, 41.62, 41.81, 43.61, 53.65, 53.81, 61.12, 70.42, 71.06, 71.17],
   grandtour: [0.25, 4.06, 5.09, 6.274, 6.278, 6.282, 6.286, 6.29, 6.5, 8.49, 8.57, 9.85, 10.84, 12.03, 13.18, 14.97, 16.07, 17.88, 20.59, 21.84, 24.77, 38.04, 41.51, 42.92, 55.05, 58.36, 58.87, 59.56],
-  thehero: [0.79, 0.89, 2.67, 3.96, 5.42, 5.82, 6.39, 7.13, 8.44, 10.11, 10.42, 13.17, 13.71, 18.75, 19.04, 19.19, 20.46, 25.69, 25.82, 26.98, 27.12, 28.46, 29.52, 31.69, 33.69, 53.97, 55.93, 64.06, 69.22, 72.48, 83.2, 84.1, 84.38, 84.7],
+  thehero: [0.8, 1.6, 2.0, 3.6, 5.4, 6.4, 7.6, 8.5, 9.0, 9.6, 10.1, 11.7, 13.0, 14, 16.8, 17.2, 17.7, 18.3, 18.8, 19.6, 21, 22.5, 23.5, 24.3, 24.8, 25.9, 27, 27.8, 28.4, 29.1, 30.1, 30.7, 30.9, 31.8, 34.6, 35.2, 37.6, 38.9, 39.3, 39.9, 40.8, 42, 43.6, 44.3, 44.7, 44.9, 45.9, 46.7, 47.2, 48.7, 49.5, 50.4, 51.5, 52.5, 53.2, 54, 55.5, 55.9, 56.2, 56.7, 57.6, 58, 58.8, 59.4, 60, 60.6, 61.1, 61.9, 62.7, 63.2, 65, 66.6, 68.2, 69.5, 71, 72.4, 73.4, 75, 77, 77.7, 78.2, 79.5, 80.3, 81.2, 82, 82.2, 82.5, 83.2, 84.2, 86],
   tank: [0.63, 6.96, 9.75, 83.16],
   gurenge: [0.24, 10.8, 11.5, 18.35, 18.68, 26.21, 63.03, 66.23, 70.8, 75.3],
   go: [0.82, 6.03, 7.38, 8.74, 22.58, 29.46, 29.78, 43.54, 43.86, 55.06, 58.42, 58.58, 72.72, 74.58, 87.6],

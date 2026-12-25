@@ -26,10 +26,13 @@ R3.init = (gl, sh) => {
       float s = 1. + p.z / ${D3.PERSP}.; p = vec3(p.x * s, (p.y + hipY) * s + p.z * ${D3.TILT}, p.z) + R * e * ol; if (ol > 0.) p.z -= ol * 2. + 1.;
       vN = R * n; vC = c; vU = uv; vZ = p.z; gl_Position = vec4((p.x - box.x) / box.z, -(p.y - box.y) / box.w, -p.z / 400., 1.);
     }`, `#version 300 es
-    precision highp float; in vec3 vN; in vec3 vC; in vec3 vU; in float vZ; uniform vec4 flatC; uniform vec3 c2, c3; uniform highp float tm; out vec4 o;
+    precision highp float; in vec3 vN; in vec3 vC; in vec3 vU; in float vZ; uniform vec4 flatC, nk; uniform vec3 c2, c3; uniform highp float tm; out vec4 o;
+    vec3 inked(vec3 c, vec3 n) { return nk.w > 0. ? mix(c, c * 0.09 + vec3(0.012, 0.010, 0.022), nk.w * (1. - smoothstep(0.10, 0.14, dot(n, nk.xyz)))) : c; }
+    void look();
+    void main() { look(); if (flatC.a <= 0. && !(vU.z > 0.5 && vU.z < 1.5)) { vec3 n = normalize(vN); if (n.z < 0.) n = -n; o.rgb = inked(o.rgb, n); } }
     float seam(float x, float w) { return 1. - smoothstep(w * 0.6, w, abs(fract(x + 0.5) - 0.5)); }
     float tongue(float u) { float k = floor(u), f = fract(u); return (0.55 + 0.45 * mod(k, 2.) + 0.12 * sin(tm * 9. + k * 1.7)) * pow(1. - abs(f * 2. - 1.), 0.8); }
-    void main() {
+    void look() {
       if (flatC.a > 0.) { o = vec4(flatC.rgb, 1.); return; }
       vec3 n = normalize(vN); if (n.z < 0.) n = -n; float l = dot(n, normalize(vec3(-0.35, -0.72, 0.6))), far = mix(1., 0.8, clamp((-vZ - 4.) / 26., 0., 1.)), m = vU.z; vec3 c = vC;
       if (m > 0.5 && m < 1.5) { o = vec4(c, 1.); return; }
@@ -46,7 +49,7 @@ R3.init = (gl, sh) => {
       if (m > 2.5 && m < 3.5) { q = c * mix(0.6, 1., smoothstep(-0.1, 0.5, l)) * far; q = mix(q, vec3(1.), 0.55 * smoothstep(0.86, 0.92, l)); q = mix(q, c * 1.2, 0.5 * smoothstep(0.1, 0.0, abs(l - 0.05))); }
       else if (l > 0.93) q = mix(q, vec3(1.), 0.2);
       o = vec4(q, 1.);
-    }`, 'roster 3D link', ['box', 'ol', 'hipY', 'tm', 'R', 'T', 'bend', 'flatC', 'c2', 'c3']);
+    }`, 'roster 3D link', ['box', 'ol', 'hipY', 'tm', 'R', 'T', 'bend', 'flatC', 'nk', 'c2', 'c3']);
   R3.sp = link(`#version 300 es
     uniform vec4 box, rc; uniform float ol, hipY, th, N; uniform vec3 O, X, Y, W; out vec2 vU; out float vL;
     void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1); float L = N > 1. ? float(gl_InstanceID) / (N - 1.) : 0.5; vU = q; vL = W.z > 0. ? L : 1. - L;
@@ -66,7 +69,7 @@ const vaoOf = (gl, V, I) => {
 };
 // one pass over a built figure's meshes and weapons (ol > 0 = the dark outline round them; flat = one plain colour)
 R3.pass = (gl, b, box, ol, flat) => {
-  const { pr, u } = R3.mx; gl.useProgram(pr); gl.uniform4f(u.box, ...box); gl.uniform1f(u.ol, ol); gl.uniform1f(u.hipY, b.hipY); gl.uniform1f(u.tm, time % 1000); gl.uniform4f(u.flatC, ...(flat || [0, 0, 0]), flat ? 1 : 0); gl.uniform3f(u.c2, ...b.c2); gl.uniform3f(u.c3, ...b.c3);
+  const { pr, u } = R3.mx; gl.useProgram(pr); gl.uniform4f(u.box, ...box); gl.uniform1f(u.ol, ol); gl.uniform1f(u.hipY, b.hipY); gl.uniform1f(u.tm, time % 1000); gl.uniform4f(u.flatC, ...(flat || [0, 0, 0]), flat ? 1 : 0); gl.uniform4f(u.nk, ...(D3.noir || NOIR0)); gl.uniform3f(u.c2, ...b.c2); gl.uniform3f(u.c3, ...b.c3);
   for (const j of b.jobs) { const M = j.M; if (M.gl !== gl) { M.gl = gl; M.g = vaoOf(gl, M.V, M.I); } gl.uniformMatrix3fv(u.R, false, j.R); gl.uniform3f(u.T, ...j.T); gl.uniform4f(u.bend, ...j.bend); gl.bindVertexArray(M.g.vao); gl.drawElements(gl.TRIANGLES, M.I.length, gl.UNSIGNED_SHORT, 0); }
   if (b.ni) { gl.uniformMatrix3fv(u.R, false, b.R); gl.uniform3f(u.T, 0, 0, 0); gl.uniform4f(u.bend, 0, 0, 0, 0); gl.bindVertexArray(R3.dyn.vao); gl.drawElements(gl.TRIANGLES, b.ni, gl.UNSIGNED_SHORT, 0); }
   if (b.spr.length) {
