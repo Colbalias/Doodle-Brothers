@@ -594,7 +594,7 @@ const MOVESETS = {
       ['I (TRANSFORMED)', 'Eraser Cannon', 'A huge green sphere over his palm - he hurls it and it explodes on whatever it touches. Z vanish through it, or perfect-block it back at him.'],
       ['DOWN + I (TRANSFORMED)', 'Gigantic Roar', 'A giant beam out of his mouth.'],
       ['I (LEGENDARY 3)', 'Dragon Fist', 'Replaces the Eraser Cannon at Legendary 3: a golden dash punch. If it lands he flies back round the stage, calls up a giant golden dragon that coils round him, then rockets in fist first - and the dragon swallows them whole and blasts them away.'],
-      ['I WHILE HOLDING SOMEONE', 'Glacier Grind', 'Drags them face-first through a wall of ice and across the stage, over the edge and down the wall - then swings them round overhead and slams them into the floor 8 times. Works straight from a full meter.'] ] } ] },
+      ['I WHILE HOLDING SOMEONE', 'Glacier Grind', 'ONE-ARMED: out on a frozen lake, he whirls them round overhead and slams them through the ice six times, leaps up with them and dives, then drags them back and forth across it by the throat and hurls them away. Works straight from a full meter.'] ] } ] },
   AIDEN: { blurb: 'Captain Heel: a four-armed skeleton pirate wrestler. Slow and heavy, hits like a truck, and a grappler - every hit throws cinders.', sections: [
     { title: 'GROUND J', rows: [
       ['J x7', 'Four-Arm Rush > Left Double Hammer > Right Double Hammer > Gigantic Headbutt', 'One full punch with each of his four arms, one per press - then both left fists, both right fists, and the headbutt. Every hit drags them back in, so the whole string connects. Hold the first J for a power punch.'],

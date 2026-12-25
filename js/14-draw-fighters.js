@@ -431,6 +431,7 @@ function tickPose(f, dt) {
   f.disp.turn = target.turn;
   f.disp.turnX = target.turnX;                              // (a body turning round - spin kicks: snaps, it isn't smoothed away)
   f.disp.grip = target.grip;                                // hands stay locked on whoever is being held
+  f.disp.oneGrip = target.oneGrip;                          // (...with one hand: the other arm's free)
   f.disp.lowFree = target.lowFree;                          // (four arms: lower pair not on the grip)
   if (f.disp.sc && target.sc) f.disp.sc.hands = target.sc.hands;   // which hands hold the weapon switches instantly
 }
@@ -785,7 +786,7 @@ function drawFigure(fig, opts = {}) {
   // ONE ARM (Future Gohan): he lost his LEFT arm. Facing right, that's the far side (nothing there); facing LEFT it's the
   // near side - so his one arm (the right) is drawn here, behind his body, and the near side is left empty
   if (look.oneArm) { if (f < 0) { if (grip) ikArm(shoulder, grip); else limb(shoulder, pz.armA, 16, 15, f); } }
-  else if (grip) ikArm(shoulder, { x: grip.x - f * 3, y: grip.y + 7 });
+  else if (grip && !pz.oneGrip) ikArm(shoulder, { x: grip.x - f * 3, y: grip.y + 7 });   // (oneGrip: just the near hand has hold of them)
   else if (S && (S.hands === 2 || S.hands === 'B')) ikArm(shoulder, S.at(S.hb));
   else if (look.sledge && !grip) ikArm(shoulder, swordSecondHand(shoulder, pz, f, 18), AL, AL2);   // HUNTER: both hands on the sledgehammer's handle
   else if (look.greatsword && !fig.noScythe && !(fig.sheathed && look.katana) && !look.dualKatana && !pz.freeB && !look.bolter && !fig.rifle) ikArm(shoulder, swordSecondHand(shoulder, pz, f, look.katana ? 13 : 9));   // (COLTEN: one hand on the chainsword - the bolter's in the other)
@@ -793,7 +794,7 @@ function drawFigure(fig, opts = {}) {
   else if (MUS) muscleLimb(shoulder, pz.armB, AL, AL2, f, ARM_W, back, null);
   else limb(shoulder, pz.armB, 16, 15, f);
   if (JF) { jrHand(shoulder, pz.armB, f, grip && { x: grip.x - f * 3, y: grip.y + 7 }, shade(fig.color, 0.84)); ctx.strokeStyle = back; }
-  if (look.hunter && !grip) { drawHunterDelt(shoulder, pz.armB, f, back, null); drawHunterBracer(shoulder, pz.armB, f, opts); }   // (the far arm's delt + bracer)
+  if (look.hunter && (!grip || pz.oneGrip)) { drawHunterDelt(shoulder, pz.armB, f, back, null); drawHunterBracer(shoulder, pz.armB, f, opts); }   // (the far arm's delt + bracer)
   if (look.roshi && !look.roshiMax && !grip && !opts.tint) drawRoshiSleeve(shoulder, pz.armB, f, true);
   if ((look.bolter || fig.rifle) && !grip && !opts.tint) ((fig.rifle ?? fig.transformed) ? drawSniper50 : fig.colGun === 'flamer' ? drawHandFlamer : fig.colGun === 'plasma' ? drawPlasmaPistol : drawBolter)(shoulder, pz.armB, f, !!fig.muzzle, fig.plCharge || 0, fig.plHot || 0);   // COLTEN: the BOLTER, always in his other hand (TRANSFORMED: the .50 cal)
   if (look.powerFist && !fig.noScythe && !fig.rifle) drawPowerFist(shoulder, pz.armB, f, opts, look.astartes, grip && { x: grip.x - f * 3, y: grip.y + 7 }, fig.fistHotB, true);   // COLTEN: the POWER FIST on his other hand

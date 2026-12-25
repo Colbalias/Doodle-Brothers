@@ -81,7 +81,7 @@ R3.build = (fig, opts, extra, who) => {
   const G = pz.grip ? [pz.grip[0], pz.grip[1], 0] : null;
   // ---- what he's holding, and where his hands have to be for it ----
   const swA = pz.sw, dirOf = a => [Math.sin(a), Math.cos(a), 0], acr = D => nrm([-D[1], D[0], 0]);
-  let A = G ? reach(shA, add(G, Z, 5), 1) : armTo(shA, pz.armA, 1), B = G ? reach(shB, add(G, [-3, 7, -5]), -1) : armTo(shB, pz.armB, -1); const arms = [B, A], after = []; let trail = [];
+  let A = G ? reach(shA, add(G, Z, 5), 1) : armTo(shA, pz.armA, 1), B = G && !pz.oneGrip ? reach(shB, add(G, [-3, 7, -5]), -1) : armTo(shB, pz.armB, -1); const arms = [B, A], after = []; let trail = [];
   if (open > 0.01 && !G) { const b = Math.sin(time * 1.3 - 0.8) * 0.5; arms[0] = B = { ...B, el: mix(B.el, add(shB, [-3.5, 12.5 + b * 0.4, -5.5]), open), hand: mix(B.hand, add(shB, [9.5, 1.5 + b, -2]), open) }; }   // (his stance: that fist cocked by his shoulder)
   if (seal && !G) {                                                                               // THE CROSS SEAL: two fingers up, two across them, elbows out wide
     const c = add(chest, dn, 8), Hh = (x, y, z) => add(add(add(c, fw, x), dn, y), Z, z);

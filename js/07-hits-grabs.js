@@ -2204,7 +2204,8 @@ function stepHunterGrindCutBeat(f, a, dt) {
   f.vx = f.vy = 0;
   let D = a.D;
   const camOn = (x, y, z, sp = 4) => { a.cam.x = x; a.cam.y = y; a.cam.z = z; a.cam.speed = sp; };
-  const P = (lean, bob, legA, legB, extra) => ({ ...pose({ lean, bob, legA, legB }), ...(extra || {}) });
+  // (ONE-ARMED: all the lifting, whirling and slamming is done with one hand - the other arm just swings out behind him for balance)
+  const P = (lean, bob, legA, legB, extra) => ({ ...pose({ lean, bob, legA, legB, armB: [-0.95 - 0.7 * lean + 0.16 * Math.sin(T * 5.2), -0.55 + 0.14 * Math.sin(T * 7.1)] }), oneGrip: true, ...(extra || {}) });
   // ---- holding them by the ANKLE: th = the angle of his arm (0 = straight out in front, + = down, - = up) ----
   const hold = (th, z = 0.5, lean = 0, bob = -6) => {
     const gx = Math.cos(th) * 30, gyy = -62 + Math.sin(th) * 30, ux = D * Math.cos(th), uy = Math.sin(th);
