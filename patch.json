@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.155",
+    "version":  "0.7.156",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "1252228406937001cfae914e0d9490ad31e04a2c52f29c737f410f303e2bc053",
-                                     "size":  5363
+                                     "hash":  "520c1c1538e3cccf1d87a4ee1f17197b614242b75cb472ef81fefc19564a2474",
+                                     "size":  5512
                                  },
                   "js/01-setup-input-map-camera.js":  {
                                                           "hash":  "e6062a2c015041a205b6b7a0b8014a9bf9765999822b680c40911525db9c6829",
@@ -36,8 +36,8 @@
                                                     "size":  78887
                                                 },
                   "js/07-hits-grabs.js":  {
-                                              "hash":  "e5c8607c930e0cdb958d9eade048290f056aa919e9bb1f09a6c348b908bd9358",
-                                              "size":  226310
+                                              "hash":  "3d988a790813f92c1f28a9c7a839f61a947aa5109547091480d77b05a7c479ac",
+                                              "size":  226548
                                           },
                   "js/08-transforms.js":  {
                                               "hash":  "21f3d6fe50e1a59a00c5ea45cb49e47981a96cbc5ae0062afbc942ca4c4feccf",
@@ -64,8 +64,8 @@
                                                "size":  77400
                                            },
                   "js/14-draw-fighters.js":  {
-                                                 "hash":  "f6273f6b8799d7be1cec0ad41377943d1e4cd811b1ff33dd549221eba49163a4",
-                                                 "size":  242251
+                                                 "hash":  "ea94150e3a5e7d6100668d9d064fbd06f94808824704efe3b9e1fa78007392f5",
+                                                 "size":  242438
                                              },
                   "js/15-hud.js":  {
                                        "hash":  "78fb75a82d477bf7646e3e86e3cef9293cce264dfd13478f67a02538d9ea734f",
@@ -76,8 +76,8 @@
                                                 "size":  132209
                                             },
                   "js/17-controls-home-movesets.js":  {
-                                                          "hash":  "edaef0cdad7e71378265ed556faf6d79d12cca2a3a212b33ffdb1d06fcf3c13e",
-                                                          "size":  103515
+                                                          "hash":  "9c9edace6ef29dcdb0c0bf40ab6d99c3126ee5eeee27805abe313865f4975cf3",
+                                                          "size":  103555
                                                       },
                   "js/18-modes-menus.js":  {
                                                "hash":  "066dc54e971a078da998eb6b351bb64c1208d8240c89ebd4bb1952eda47a9ec5",
@@ -188,8 +188,8 @@
                                              "size":  23756
                                          },
                   "js/46-roster-looks-3d.js":  {
-                                                   "hash":  "5b8cbb25c9cd2f9685458f3e7c6a05262065b0e6358d21ec8202787f749b21c7",
-                                                   "size":  100414
+                                                   "hash":  "fb6b244452cf0993176b7f0abbefca0c8c628d37f3eda3ff9789100cc6d11857",
+                                                   "size":  100429
                                                },
                   "js/47-fx-3d.js":  {
                                          "hash":  "88198d56f2584c42fbcce42eb2afe825aace21596b9d77996d6e11a891700a5f",
@@ -287,12 +287,24 @@
                                                    "hash":  "f835d90f63ac36c4bc2e8e9131bbab5c15f6f85539e2ce01c11a9556b7f7fa29",
                                                    "size":  60328
                                                },
+                  "js/68-tsukuyomi-3d.js":  {
+                                                "hash":  "16a85dba832a9c30653987b232d1243761ba2ad9356eee4a80f92ca8af7b82af",
+                                                "size":  24417
+                                            },
+                  "js/69-samurai-megazord-3d.js":  {
+                                                       "hash":  "6a422cf96286d872c3206a732dd1ea3d91981412f4e14dfe243c06bb8865895f",
+                                                       "size":  26190
+                                                   },
+                  "js/70-glacier-grind-3d.js":  {
+                                                    "hash":  "c60a1540615c0c47b3eed1a73c8310d0be8e0b01a193c125b84477e25c741cf3",
+                                                    "size":  8172
+                                                },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "18bcde21ce31a0087df4c408d2a078571479af4fd54995f98b3696851570e556",
+                                 "hash":  "f17ae0d26738d85bb05a40a148c865858ffbff769e0c800f7eb2abbb65de05d5",
                                  "size":  75335
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
