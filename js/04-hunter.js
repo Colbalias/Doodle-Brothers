@@ -3670,8 +3670,8 @@ const CHARACTERS = {
   },
   AIDEN: {
     moves: AIDEN_MOVES,
-    // The heavyweight: slowest on the ground and in the air, lowest jumps, but very hard to launch
-    stats: { runSpeed: 630, airSpeed: 504, jumpVel: 1150, doubleJumpVel: 1020, weight: 1.16 },   // (600 / 480 -> 630 / 504: +5% - he felt stubby chasing the ult ball)   // (1.22 -> 1.18 -> 1.12 -> 1.09 -> back up to 1.16: a bit harder to knock out - HYPE still builds his resistance back up)
+    // The heavyweight: low jumps, but very hard to launch
+    stats: { runSpeed: 660, airSpeed: 530, jumpVel: 1150, doubleJumpVel: 1020, weight: 1.16 },   // (600 / 480 -> 630 / 504 -> 660 / 530: +5% twice - he felt stubby chasing the ult ball)   // (1.22 -> 1.18 -> 1.12 -> 1.09 -> back up to 1.16: a bit harder to knock out - HYPE still builds his resistance back up)
     look: {
       body: '#e8e2cf',        // bone white: he's a SKELETON now (a pirate skeleton, same build)
       detail: '#8f8670',
