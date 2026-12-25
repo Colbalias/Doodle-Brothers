@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.153",
+    "version":  "0.7.154",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,8 +8,8 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "ddf8c8f58a5864212ca94b1348e55c9be7b874ded79d065dc1cb357cdab66e30",
-                                     "size":  5082
+                                     "hash":  "09a0eb275f1d97c04484fe94e9a7b21657ef9211dc6a1404c1847864cf38496f",
+                                     "size":  5174
                                  },
                   "js/01-setup-input-map-camera.js":  {
                                                           "hash":  "bc619bb3a7a695f2ff9ab06fbdcd628642e7534ce50d33e7cdc712d76f2dbdbe",
@@ -267,12 +267,20 @@
                                             "hash":  "1c18d6a0a05a897b17ccca6b3970719e2bd9b6e66c526c7b6d0f6dab9f82e5e5",
                                             "size":  42780
                                         },
+                  "js/63-flame-tiger-3d.js":  {
+                                                  "hash":  "16c0463bde152a3b2f4314c96316aa6fa5064507588e76fbb1aec5773208a94f",
+                                                  "size":  27000
+                                              },
+                  "js/64-dragons-3d.js":  {
+                                              "hash":  "7eedb46e79a51e1f509fc396f90d3c784a9ea6b24335564f4d1add331bdbb90c",
+                                              "size":  39366
+                                          },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "6648d89657b09373c139a3f21392d121e98c19e16194de985789e0f643a38b48",
+                                 "hash":  "96f6c55034dba673a6ee210f95ed33783589ec49153607ea7e231dc14e787e6b",
                                  "size":  75335
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
