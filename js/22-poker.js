@@ -493,15 +493,18 @@ function drawPkTable() {
     const b = pkBest(me.cards.concat(R.board)); if (b >= 0 && !me.folded) chText(pkHandName(b), PK_SEAT[0].x + 142, PK_SEAT[0].y + 70, 17, '#ffe9a8', 'center');
     if (me.folded) chText('FOLDED', PK_SEAT[0].x + 142, PK_SEAT[0].y + 70, 17, '#ff8a8a', 'center');
   }
-  // the top bar
-  const [sb, bb] = pkBlinds(R);
+  drawPkHud(R, cy - 96);
+}
+// everything round the table: the blinds, the result, your buttons, the HANDS sheet, the LEAVE menu (the 2.5D table uses it too - see 62)
+function drawPkHud(R, ry) {                                        // ry = how far down the result goes
+  const P = poker, cx = W / 2, [sb, bb] = pkBlinds(R);
   chText('HAND ' + R.hand + '   BLINDS ' + pkMoney(sb) + ' / ' + pkMoney(bb), 20, 34, 20, '#ffffff');
   const nextUp = PK.perLevel - ((R.hand - 1) % PK.perLevel); chText('BLINDS GO UP IN ' + nextUp + (nextUp === 1 ? ' HAND' : ' HANDS'), 20, 58, 15, '#c9bfc4');
   chText('BACK = SAVE & LEAVE', W - 20, 34, 16, '#c9bfc4', 'right');
   // the result
   if (R.stage === 'show' && R.result) {
     const k = iEase.back(Math.min(1, R.wait / 0.3));
-    ctx.save(); ctx.translate(cx, cy - 96); ctx.scale(k, k);
+    ctx.save(); ctx.translate(cx, ry); ctx.scale(k, k);
     ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.beginPath(); ctx.roundRect(-300, -38, 600, 76, 16); ctx.fill();
     chText(R.result.text, 0, 2, 32, R.result.winners.includes(0) ? '#9ef08a' : '#ffd23f', 'center'); chText(R.result.sub, 0, 28, 16, '#ffffff', 'center');
     ctx.restore();
