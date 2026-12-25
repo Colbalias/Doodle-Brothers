@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.150",
+    "version":  "0.7.151",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -16,16 +16,16 @@
                                                           "size":  143446
                                                       },
                   "js/02-moves.js":  {
-                                         "hash":  "10587b47e26ecca535041265749d12c9cd48dc30989d5f63bb8e70bbcfc5c22f",
-                                         "size":  503104
+                                         "hash":  "b09867c7ada4db15cf22e77aa4cc7950b70b282600fcf7b2cc23eeef3ff08cb0",
+                                         "size":  506869
                                      },
                   "js/03-characters.js":  {
                                               "hash":  "82240093f2029131666580b097dffc0f746b761bf956287ffdc46597a5965698",
                                               "size":  261993
                                           },
                   "js/04-hunter.js":  {
-                                          "hash":  "34401cf59c68f68652db17463fb5b729a45c7123fdeb6e400692b4eb3c6320fd",
-                                          "size":  313146
+                                          "hash":  "90fa7856e36229ae86280def21bf5a421d5e85f0e2b0fb1140af7796e1d02fdb",
+                                          "size":  313375
                                       },
                   "js/05-ultimates.js":  {
                                              "hash":  "d122b641b69d95f7953072fb02487fc4827aaeaa2c2921b4bb67d82641ca943b",
@@ -76,8 +76,8 @@
                                                 "size":  132049
                                             },
                   "js/17-controls-home-movesets.js":  {
-                                                          "hash":  "736b2ecf0cce21fd4d143a081a4dd8901f005db321882e115bc1714ac39aeb5b",
-                                                          "size":  103039
+                                                          "hash":  "4fa42938d9f422be7f4fc17bc5956f95b846b4d7caa97a7e6ef851604d519903",
+                                                          "size":  103163
                                                       },
                   "js/18-modes-menus.js":  {
                                                "hash":  "066dc54e971a078da998eb6b351bb64c1208d8240c89ebd4bb1952eda47a9ec5",
@@ -272,7 +272,7 @@
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "f197dde6836ccbed2ca1d91f20bb72abb7227e0af3ef3055d74cccaa5bbdb01b",
+                                 "hash":  "d3a7bbe1d0f7cab396fe04c0008a65587e7f5f1781fffb61764721f1d3251599",
                                  "size":  75335
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
