@@ -488,6 +488,9 @@ CHARACTERS.COLBY.bareMoves.jajanken = { name: 'Jajanken', startup: 0.05, active:
     if (a.airStart && !f.ground && f.vy >= 0) { f.vy = a.t < JJ_AIR.hold ? 0 : JJ_AIR.fall; f.vx = approach(f.vx, 0, 900 * dt); }
     a.air = false;                                                // (it's a stance - landing never cancels it, wherever it started)
     a.ct = (a.ct || 0) + dt;                                      // (no cap: see jjPower)
+    // COLBY'S MIRROR: it holds the stance for exactly as long as HE does - his charge, not its own
+    const oa = f.mirror && f.owner && f.owner.action && f.owner.action.type === 'attack' ? f.owner.action : null, oIn = !!oa && oa.key === 'jajanken' && oa.phase !== 'end';
+    if (oIn) a.ct = oa.ct || 0;
     const P = jjPower(a.ct), k = P.k, h = jjHand(f);
     if (f.ground) f.vx = approach(f.vx, 0, FRICTION * dt);
     // the OVERCHARGE: past full it keeps building - a call-out every so often, the aura burning hotter and hotter
@@ -522,6 +525,14 @@ CHARACTERS.COLBY.bareMoves.jajanken = { name: 'Jajanken', startup: 0.05, active:
     a.lastD = d;
     const mult = P.mult;
     let pick = null;
+    if (f.mirror) {                                               // (the MIRROR throws what he throws, the moment he throws it, charged just as much - and if he's knocked out of the stance, it drops it too)
+      if (oa && /^jj(Rock|Paper|Scissors)$/.test(oa.key) && oa.started > a.started) {
+        const o = f.owner.controller === 'dummy' && nearestFoe(f); if (o) f.face = Math.sign(o.x - f.x) || f.face;   // (a CPU's: turned to face them, like the CPU itself)
+        f.atkBuf = f.spcBuf = f.dodgeBuf = 0; jjStart(f, oa.key, oa.mult, oa.jjKB); return true;
+      }
+      a.offT = oIn ? 0 : (a.offT || 0) + dt; if (a.offT > 0.3) { a.phase = 'end'; a.t = 0; }
+      return true;
+    }
     if (a.t > 0.1) pick = inp.atkTap ? 'jjRock' : inp.spcTap ? 'jjPaper' : (a.blkOn && a.blkT >= JJ_OVER.holdScissors) ? 'jjScissors' : null;
     if (!pick && (f.controller === 'dummy' || f.minion) && a.t > (a.aiT || (a.aiT = 0.35 + Math.random() * 0.5))) {   // (the CPU: picks by range)
       const o = nearestFoe(f), dx = o ? Math.abs(o.x - f.x) : 999, dy = o ? o.y - f.y : 0;
