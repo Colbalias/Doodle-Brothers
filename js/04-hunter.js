@@ -3834,6 +3834,7 @@ function colbVariantAt(f, k) { const L = colbVariantList(f); return L[((k % L.le
 const altLooks = {};
 const altList = ch => { const a = CHAR_ALTS[ch]; return !a ? [] : Array.isArray(a) ? a : [a]; };   // (a fighter can have SEVERAL alt skins)
 function lookFor(ch, alt) {
+  if (ch === 'BROLY') return BROLY_CARD;                          // (the tag team bonus boss, on the menus - see 41-tag-arcade.js)
   if (!alt && typeof R10_ALT !== 'undefined' && R10_ALT.on && R10_ALT[ch]) alt = R10_ALT[ch];   // (a video can dress someone in one of their skins)
   const c = CHARACTERS[ch], A = altList(ch)[(alt | 0) - 1];
   if (!alt || !A) return c.look || {};

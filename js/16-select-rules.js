@@ -716,6 +716,9 @@ function checkMatchEnd() {
 function showResults() {
   if (hb && hb.active) { matchOver = null; hbGameOver('ko'); hbLeaveFight(); return; }   // (HUNTER BALL: back to its own screen)
   if (chess && chess.active) { const w = matchOver.winner; matchOver = null; chDuelOver(w); return; }   // (DOODLE CHESS: back to the board)
+  if (arcade && arcade.active && arcade.tag) {   // TAG TEAM ARCADE: your side's still standing, and both of theirs are out
+    const won = !!matchOver.winner && matchOver.team === 0 && fighters.slice(2, 4).every(f => f.out);
+    matchOver = null; tagMatchOver(won); return; }
   if (arcade && arcade.active) {   // ARCADE: a WIN only if you're still standing and they're really out of lives (no star otherwise)
     const me = fighters[0], foe = fighters[1];
     const won = !!matchOver.winner && matchOver.winner === me && !me.out && me.stocks > 0 && !!foe && foe.out && !(foe.stocks > 0);
@@ -1264,6 +1267,7 @@ function startMatch() {
 let hudToast = null;
 function claimFighter(dev) {
   if (watchMode) return;                             // watching CPUs: controllers don't jump in
+  if (tagOn() && arcade.active) { tagClaim(dev); return; }   // (TAG TEAM ARCADE: only ever the CPU partner)
   const idleKb = fighters.find(f => f.controller === 'keyboard' && performance.now() - lastKeyTime > 2000);
   const f = idleKb || fighters.find(f => f.controller === 'dummy');
   if (!f) return;

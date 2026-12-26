@@ -237,6 +237,7 @@
   // a seat for someone joining: an empty one first, otherwise a CPU's
   function freeSeat() {
     const N = netplay;
+    if (tagOn()) return N.slots[1].kind === 'human' ? -1 : 1;   // (TAG TEAM ARCADE: just the partner's seat)
     const e = N.slots.findIndex(s => s.kind === 'empty');
     return e >= 0 ? e : N.slots.findIndex(s => s.kind === 'cpu');
   }
@@ -332,6 +333,7 @@
     const m = up.match(/CODE[^A-Z]*([A-Z]{5})\b/);
     code = m ? m[1] : up.replace(/[^A-Z]/g, '');
     if (code.length !== 5) { flash('Codes are 5 letters'); return; }
+    tagLeaveMenus();
     leave(true);
     saveLocalSetup();
     netplay = newState('guest');
@@ -379,8 +381,8 @@
     if (!N || !m || typeof m !== 'object') return;
     switch (m.k) {
       case 'welcome': N.mid = m.mid; N.inRoom = true; ui.show('room'); menuSfx('pick'); flash('YOU JOINED ROOM ' + N.code + ' - PICK YOUR FIGHTER'); break;
-      case 'full': fail(m.why === 'busy' ? 'That room is in the middle of a match - try again in a minute.' : 'That room is full (8 players).'); break;
-      case 'roster': N.slots = m.slots; N.opts = m.opts; if (N.inRoom && !N.active) roomChanged(); break;
+      case 'full': fail(m.why === 'busy' ? 'That room is in the middle of a match - try again in a minute.' : 'That room is full.'); break;
+      case 'roster': N.slots = m.slots; N.opts = m.opts; if (N.inRoom && !N.active) { roomChanged(); tagApply(N.opts.tag); } break;   // (tag: the host's TAG TEAM ARCADE - see js/41-tag-arcade.js)
       case 'flash': flash(m.text); break;
       case 'ping': toHost({ k: 'pong', t: m.t }); break;
       case 'pong': N.ping = Math.round(performance.now() - m.t); break;
@@ -460,7 +462,7 @@
         N.slots[i] = { ...emptySlot(i), kind: 'human', owner: 0, name, char: p.char, alt: p.alt || 0, ...roomKit(p), team: p.team || 0, build: BUILD };
       });
       N.opts = { stage: gameOptions.stage || 0, stocks: gameOptions.stocks, teams: !!gameOptions.teams, turbo: !!netTurbo, rollback: gameOptions.netcode !== 'DELAY',
-                rules: { mode: curRules().mode, freq: curRules().freq || 'med' } };   // (the GAME RULES: the host's current preset)   // (TURBO: the host's choice, for everyone)
+                rules: tagOn() ? { mode: arcadeRules, freq: 'low' } : { mode: curRules().mode, freq: curRules().freq || 'med' }, tag: tagNetState() };   // (the GAME RULES: the host's current preset)   // (TURBO: the host's choice, for everyone)
       if (JSON.stringify([N.slots, N.opts]) !== N.lastRoster) broadcastRoster();
     } else {
       for (const i of mySlots(N)) {
@@ -539,6 +541,16 @@
     beginMatch(m);
     if (N.conns.size) N.holdUntil = performance.now() + Math.min(250, usual / 2);   // (the others only hear about it now: start when they do)
   }
+  // TAG TEAM ARCADE: the host starts the round - no stage vote, and the partner fights as who the run started with
+  function startTag(stage) {
+    const N = netplay;
+    if (!N || N.role !== 'host' || N.active) return;
+    const bad = versionProblem();
+    if (bad) { flash(bad.name + ' HAS A DIFFERENT VERSION OF THE GAME - EVERYONE UPDATE FIRST'); return; }
+    const p = players[1]; syncFromPlayers();
+    Object.assign(N.slots[1], { char: p.char, alt: p.alt || 0, team: 0, ...roomKit(p) });
+    hostStart(stage);
+  }
   // ---------- the online STAGE VOTE (see openStageVote in the game) ----------
   function voteSend(p, cur, vote) {
     const N = netplay; if (!N) return;
@@ -576,7 +588,7 @@
     // (anything the match rolls as it STARTS comes from the shared numbers too. It used to be each computer's own: the first
     //  ULT BALL came at a different moment on each one, so somebody had an ultimate that didn't exist on the other screen)
     simRng = makeRng((m.seed ^ 0x5bd1e995) >>> 0);
-    try { startMatch(); } finally { simRng = null; }
+    try { startMatch(); if (m.opts.tag) tagDress(m.opts.tag); } finally { simRng = null; }
     simRng = makeRng((m.seed ^ 0x27d4eb2f) >>> 0);        // (again on its own, so nothing rolled before it can change it)
     try { resetUltBall(); } finally { simRng = null; }
     cShips.length = eraserFloods.length = fkFire.length = cNukes.length = cTracers.length = cAxeArcs.length = 0;   // (nothing left over from the last fight)
@@ -853,7 +865,7 @@
   }
   function endMatchBack(why) {
     const N = netplay;
-    if (N && N.active) { N.active = false; backToSelect(); }
+    if (N && N.active) { N.active = false; if (!tagAborted()) backToSelect(); }
     if (N) afterMatch();
     flash(why);
   }
@@ -861,7 +873,7 @@
   function dropped(why) {
     const wasActive = netplay && netplay.active;
     leave(false);
-    if (wasActive) backToSelect();
+    if (!tagLost() && wasActive) backToSelect();
     flash(why);
   }
   function fail(why) { leave(false); ui.show('menu'); flash(why); }
@@ -1151,7 +1163,7 @@
     let view = 'menu', open = false, flashMsg = '', flashT = 0;
     function show(v) {
       view = v;
-      if (v === 'room') { open = false; if (scene !== 'fight' && scene !== 'controls') scene = 'select'; }   // the room = the select screen
+      if (v === 'room') { open = false; if (scene !== 'fight' && scene !== 'controls') scene = tagOn() ? 'arcade' : 'select'; }   // the room = the select screen
       else open = true;
       render();
     }
@@ -1197,7 +1209,7 @@
         const couch = players.filter(localHuman).length;
         h = `<h2>ONLINE PLAY</h2>
           <p>Fight friends over the internet - up to 6 players. Host a room and send the invite, or join a friend's room with their code.</p>
-          <p>Couch players come too: ${couch > 1 ? `the <b style="color:#ffd23f">${couch} players</b> on this computer` : 'anyone on this computer'} can join the room (press A on another controller once you're in).</p>
+          <p>Couch players come too: ${couch > 1 ? `the <b style="color:#ffd23f">${couch} players</b> on this computer` : 'anyone on this computer'} can join the room (press A on another controller once you're in).</p>${tagOn() ? '<p><b style="color:#ffd23f">TAG TEAM ARCADE:</b> HOST A ROOM opens your tournament to ONE friend - they fight as your partner.</p>' : ''}
           <div class="row"><span class="lbl">YOUR NAME</span><input id="sbName" maxlength="12" value="${esc(loadName())}"></div>
           <div class="row"><button class="go" data-a="host">HOST A ROOM</button></div>
           <div class="row"><span class="lbl">JOIN WITH A CODE (OR PASTE AN INVITE)</span><input id="sbCode" maxlength="200" placeholder="ABCDE"> <button data-a="join">JOIN</button></div>
@@ -1220,7 +1232,7 @@
     box.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const a = b.dataset.a, N = netplay;
-      if (a === 'host') host();
+      if (a === 'host') { if (!tagHost()) host(); }
       else if (a === 'join') join(box.querySelector('#sbCode').value);
       else if (a === 'close') { open = false; render(); }
       else if (a === 'cancel') { if (N && N.role === 'guest') toHost({ k: 'leave' }); leave(false); show('menu'); }
@@ -1238,5 +1250,5 @@
   // hooks the game calls
   window.__netTest = { storeInputs, enc, dec, makeRng, RB };   // (for testing rollback without a real connection)
   Object.assign(window, { netTick, netAfterFrame, netInputFor, netPace, netEscape, netBackToLobby, netDrawOverlay,
-                          sbNet: { host, join, leave, leaveRoom, invite, addLocal, hostStart, voteSend, voteEnd, mySeats: () => netplay ? mySlots(netplay) : [], BUILD, ui, enc, dec, simHash } });
+                          sbNet: { host, join, leave, leaveRoom, invite, addLocal, hostStart, startTag, voteSend, voteEnd, mySeats: () => netplay ? mySlots(netplay) : [], BUILD, ui, enc, dec, simHash } });
 })();

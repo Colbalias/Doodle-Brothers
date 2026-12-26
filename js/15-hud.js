@@ -122,7 +122,7 @@ function drawHUD() {
       if (matchTeams && f.team !== undefined) { sctx.fillStyle = TEAM_COLORS[f.team].main; sctx.fillRect(x, y - 5, 210, 5); }   // team stripe
       sctx.fillStyle = f.color;   sctx.fillRect(x + 3, y + 3, 12, 72);
     }
-    const tag = f.name + ' ' + charName(f.char);
+    const tag = f.name + ' ' + charName(f.broly ? 'BROLY' : f.char);
     text(tag, x + 26, y + 24, tag.length > 16 ? 6 : tag.length > 12 ? 8 : 10, '#ffffff', 'left', false);
     text('KO ' + f.kos, x + 196, y + 24, 9, '#8f8f98', 'right', false);
     const devTag = f.controller === 'keyboard' ? 'KEYBOARD' : f.controller && f.controller.startsWith('pad') ? (padIsGC(+f.controller.slice(3)) ? 'GC PAD ' + (+f.controller.slice(3) + 1) : padLabel(+f.controller.slice(3), 'PAD')) : 'CPU';
@@ -698,7 +698,7 @@ function menuDevices(dt = 0) {
     out.push({ dev: 'pad' + i, nav: { x: nx, y: ny }, okHeld: !!B[0], backHeld: !!B[1], tap: {
       up: t(12) || (sy === -1 && prev.sy !== -1), down: t(13) || (sy === 1 && prev.sy !== 1),
       left: t(14) || (sx === -1 && prev.sx !== -1), right: t(15) || (sx === 1 && prev.sx !== 1),
-      ok: t(0), back: t(1), start: t(9), alt: t(3), turbo: t(2), l1: t(4), r1: t(5), esc: false, leave: t(8), pause: t(9), update: t(7) } });   // (R2 / ZR = UPDATE in menus)
+      ok: t(0), back: t(1), start: t(9), alt: t(3), turbo: t(2), l1: t(4), r1: t(5), esc: false, leave: t(8), l2: t(6), l3: t(10), pause: t(9), update: t(7) } });   // (R2 / ZR = UPDATE in menus)
     menuPadPrev[i] = { B, sx, sy };
   }
   // R2 / ZR in the menus (never mid-fight - it's block there, nor while setting controls) = UPDATE, like F5

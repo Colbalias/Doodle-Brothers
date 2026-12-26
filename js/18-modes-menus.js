@@ -36,7 +36,7 @@ function arcadeCpuKit() {
   return { melee, gun: any(COLTEN_LOADOUT.gun) };                    // (the POWER SWORD / FISTS take both slots - the gun's ignored)
 }
 function cycleArcadeKit(slot) { if (cycleLoadout(arcadeKit, slot)) try { localStorage.setItem('dbArcadeKit', JSON.stringify(arcadeKit)); } catch (e) {} }
-const arcadeKitRect = k => ({ x: W / 2 - 290, y: 338 + k * 52, w: 170, h: 44 });   // 0 = GUN, 1 = MELEE (left of the fighter)
+const arcadeKitRect = k => ({ x: arcade && arcade.tag ? 60 : W / 2 - 290, y: 338 + k * 52, w: 170, h: 44 });   // 0 = GUN, 1 = MELEE (left of the fighter)
 let arcadeRules = (() => { try { return localStorage.getItem('dbArcadeRules') || 'ultball'; } catch (e) { return 'ultball'; } })();   // ARCADE's rules: ULT BALL (default) or ANIME
 function toggleArcadeRules() { arcadeRules = arcadeRules === 'ultball' ? 'anime' : 'ultball'; try { localStorage.setItem('dbArcadeRules', arcadeRules); } catch (e) {} menuSfx('move'); }
 let arcade = null;   // { phase: 'pick' | 'vs' | 'lose' | 'win', sel, diff, round, t, dev, saved, active, br }
@@ -123,6 +123,7 @@ function openArcade(dev, practice = false) {   // (practice = MINIGAMES > BOSS P
 // Your opponent in round r comes out of the block of 2^r slots next to yours: each block gets its own opponent - six
 // different characters - who is in the block somewhere, and the block's matches are settled so they come through it.
 function arcadeNewBracket(A) {
+  if (A.tag) return tagNewBracket(A);                          // (TAG TEAM: 32 pairs - see 41-tag-arcade.js)
   const pool = arcadePicks(), me = pool[A.sel] || pool[0];
   const foes = pool.filter(c => c !== 'COLBALIAS');            // (Colbalias is saved for the BONUS ROUND - he never turns up in the bracket)
   const rnd = n => Math.floor(realRandom() * n);
@@ -187,18 +188,20 @@ function arcadeRestore() {
   for (const f of fighterPool) f.arcadeBoss = false;
 }
 function arcadeQuit() {
+  if (arcade && arcade.tag && netplay) sbNet.leaveRoom();
   const practice = arcade && arcade.practice;
   arcadeRestore(); arcade = null;
   removeAllMinions(); paused = false; matchOver = null;
   if (practice) { openMinigames(); menuSfx('back'); return; }      // (BOSS PRACTICE: back to the minigames)
   scene = 'home'; home.phase = 'menu'; menuSfx('back');
 }
-const arcadeLeavePick = A => { arcade = null; if (A.practice) { openMinigames(); menuSfx('back'); } else goHome(); };
+const arcadeLeavePick = A => { arcadeRestore(); arcade = null; if (A.practice) { openMinigames(); menuSfx('back'); } else goHome(); };
 function arcadeBegin(A, dev) {                                  // (from the pick screen: a fresh bracket, round of 32)
   A.dev = dev; arcadeSave(); A.active = true; arcadeNewBracket(A); A.phase = 'vs'; A.t = 0; menuSfx('go');
   if (A.practice) { A.br = { rounds: [[{ c: arcadePicks()[A.sel], me: true }]] }; A.round = ARCADE_BONUS; }   // (WATCH CPU works here too: your pick vs the boss, both CPUs)   // (BOSS PRACTICE: straight to the boss)
 }
 function arcadeStartRound() {
+  if (arcade.tag) return tagStartRound();
   const A = arcade, foe = arcadeFoe(A), boss = A.round >= ARCADE_BONUS;
   const me = players[0], cpu = players[1];
   Object.assign(me, A.watch ? { off: false, cpu: true, dev: null, char: arcadeMeChar(A), level: 'AI ' + ARCADE_DIFFS[A.diff], team: 0, name: 'CPU' }   // (WATCH CPU: yours is a CPU too)
@@ -213,13 +216,7 @@ function arcadeStartRound() {
   // a RANDOM stage every tournament match (HELLFIRE is kept for the bonus boss fight)
   // (VERY unlikely to get the same stage twice in a row - some stages are rough on some characters - and less likely to
   //  get one it's already had this run, so a run goes round more of them)
-  const pool = STAGE_LIST.map((s, i) => i).filter(i => !STAGE_LIST[i].hell);
-  const used = A.stagesUsed || (A.stagesUsed = []), last = used[used.length - 1];
-  const wt = i => i === last ? 0.03 : used.includes(i) ? 0.35 : 1;
-  let pick = pool[0], r = realRandom() * pool.reduce((t, i) => t + wt(i), 0);
-  for (const i of pool) { r -= wt(i); if (r <= 0) { pick = i; break; } }
-  gameOptions.stage = boss ? STAGE_LIST.findIndex(s => s.hell) : pick;
-  if (!boss) used.push(pick);
+  gameOptions.stage = arcadeStage(A, boss);
   gameOptions.stocks = ARCADE_STOCKS; gameOptions.teams = false; watchMode = !!A.watch;   // (watching: no controller jumps in; BACK pauses)
   for (const f of fighterPool) f.arcadeBoss = false;
   startMatch();
@@ -227,6 +224,16 @@ function arcadeStartRound() {
   if (boss) { Object.assign(ARCADE_BOSS, ARCADE_BOSS_DIFF[ARCADE_DIFFS[A.diff]] || ARCADE_BOSS_DIFF.HARD);   // (scaled to your difficulty)
     const b = fighters[1]; b.cpuLevel = 'AI ' + ARCADE_BOSS.ai; b.stocks += ARCADE_BOSS.stocks; b.stats = { ...b.stats, runSpeed: b.stats.runSpeed * ARCADE_BOSS.speed, airSpeed: b.stats.airSpeed * ARCADE_BOSS.speed }; }   // ...his own AI level (a cut above IMPOSSIBLE, whatever difficulty you're on) + faster
   if (boss) fighters[1].name = 'BONUS BOSS';
+}
+// the stage for this round (solo and tag team)
+function arcadeStage(A, boss) {
+  const pool = STAGE_LIST.map((s, i) => i).filter(i => !STAGE_LIST[i].hell);
+  const used = A.stagesUsed || (A.stagesUsed = []), last = used[used.length - 1];
+  const wt = i => i === last ? 0.03 : used.includes(i) ? 0.35 : 1;
+  let pick = pool[0], r = realRandom() * pool.reduce((t, i) => t + wt(i), 0);
+  for (const i of pool) { r -= wt(i); if (r <= 0) { pick = i; break; } }
+  if (boss) return STAGE_LIST.findIndex(s => s.hell);
+  used.push(pick); return pick;
 }
 // a match just ended (called instead of the results screen while arcade is on)
 function arcadeMatchOver(won) {
@@ -259,6 +266,7 @@ function arcadeUpdate(dt) {
     mouse.click = mouse.right = mouse.moved = false;
     return;
   }
+  if (A.tag) { tagUpdate(A, devs, dt); return; }                 // (TAG TEAM: see 41-tag-arcade.js)
   for (const d of devs) {
     if (A.phase !== 'pick' && A.dev && d.dev !== A.dev) continue;   // ONE PLAYER: once a run starts, only the device that started it counts
     if (A.phase === 'pick') {
@@ -272,6 +280,7 @@ function arcadeUpdate(dt) {
         if (d.dev === 'keyboard' ? tapped('KeyM') : d.tap.r1) cycleArcadeKit('melee');
       }
       if (d.dev === 'keyboard' ? tapped('KeyU') : d.tap.turbo) toggleArcadeRules();   // U / controller X = ULT BALL <-> ANIME
+      if (!A.practice && (d.dev === 'keyboard' ? tapped('KeyT') : d.tap.leave)) { tagToggle(A, d.dev); return; }   // T / SELECT = TAG TEAM
       if (d.tap.ok || d.tap.start) { arcadeBegin(A, d.dev); return; }
       if (d.tap.back || d.tap.esc) { arcadeLeavePick(A); return; }
     } else if (A.phase === 'vs') {
@@ -290,6 +299,7 @@ function arcadeUpdate(dt) {
   if (mouse.click && A.phase === 'pick') {
     picks.forEach((c, k) => { if (inRect(mouse, arcadeTileRect(k))) { if (A.sel === k) arcadeBegin(A, 'keyboard'); else { A.sel = k; menuSfx('move'); } } });
     ARCADE_DIFFS.forEach((_, k) => { if (inRect(mouse, arcadeDiffRect(k))) { A.diff = k; menuSfx('move'); } });
+    if (!A.practice && inRect(mouse, TAG_MODE_RECT)) { tagToggle(A); mouse.click = false; return; }
     if (inRect(mouse, ARCADE_WATCH_RECT)) { A.watch = !A.watch; menuSfx('move'); }
     if (inRect(mouse, ARCADE_RULES_RECT)) toggleArcadeRules();
     if (picks[A.sel] === 'COLTEN') ['gun', 'melee'].forEach((slot, k) => { if (inRect(mouse, arcadeKitRect(k))) cycleArcadeKit(slot); });
@@ -345,7 +355,8 @@ function drawArcade() {
     // top = y of the first box, sp = the gap between the first-round boxes
     const bracket = (top, sp) => {
       // (THE ROUND OF 64 is packed in at half the spacing - from the round of 32 on, everything sits where it always did)
-      const br = A.br, bw = 90, bh = Math.min(22, sp - 2), colX = [6, 104, 202, 300, 398, 496], half = ARCADE_SIZE / 2, u = sp / 2;
+      const tag = !!A.tag, r0 = tag ? 1 : 0;                        // (TAG TEAM: two names to a box - wider boxes, no round of 64)
+      const br = A.br, bw = tag ? 112 : 90, bh = Math.min(22, sp - 2), colX = tag ? [0, 6, 122, 238, 354, 486] : [6, 104, 202, 300, 398, 496], half = ARCADE_SIZE / 2, u = sp / 2;
       const bhOf = r => r === 0 ? Math.max(6, u - 1.5) : bh;
       const R = r => (br && br.rounds[r]) || null;
       const yOf = (r, i) => { const n = half >> r, k = i % n, span = (1 << r); return top + (k * span + (span - 1) / 2) * u - (r === 0 ? 0 : (bh - bhOf(0)) / 2); };   // (each box sits midway between the two it came from)
@@ -353,7 +364,7 @@ function drawArcade() {
       const cur = A.round, live = A.phase === 'vs' || A.phase === 'pick';
       // the connector lines first
       sctx.lineWidth = 2; sctx.lineCap = 'round';
-      for (let r = 0; r < ARCADE_FINAL; r++) {
+      for (let r = r0; r < ARCADE_FINAL; r++) {
         const n = ARCADE_SIZE >> r;
         for (let i = 0; i < n; i++) {
           const x = xOf(r, i), y = yOf(r, i) + bhOf(r) / 2, left = i < n / 2, j = i >> 1;
@@ -381,14 +392,14 @@ function drawArcade() {
           doodleRect(x, y, bw, bh, Math.floor(x + y), INK, now ? 2.5 : 1.3);
         }
         if (!e) return;
-        const name = (me ? (A.watch ? 'CPU - ' : 'YOU - ') : '') + charName(e.c);
-        sctx.textAlign = 'left'; sctx.font = F(bh > 18 ? 12 : bh > 10 ? 10 : 7, true);
+        const name = e.c2 ? charName(e.c) + ' + ' + charName(e.c2) : (me ? (A.watch ? 'CPU - ' : 'YOU - ') : '') + charName(e.c);
+        sctx.textAlign = 'left'; if (e.c2) fitFont(sctx, name, bw - 10, 11, s => F(s, true)); else sctx.font = F(bh > 18 ? 12 : bh > 10 ? 10 : 7, true);
         sctx.fillStyle = out ? (sk ? 'rgba(29,27,42,0.35)' : 'rgba(255,255,255,0.3)') : me ? (sk ? INK : '#ffffff') : opts.boss ? (sk ? MARKERS[0] : '#ff8a8a') : (sk ? INK : '#e8e0e4');
         let txt = name; while (sctx.measureText(txt).width > bw - 10 && txt.length > 3) txt = txt.slice(0, -1);
         sctx.fillText(txt, x + 5, y + bh / 2 + 4);
         if (out) { const tw = sctx.measureText(txt).width; sctx.strokeStyle = sctx.fillStyle; sctx.lineWidth = 1.2; sctx.beginPath(); sctx.moveTo(x + 5, y + bh / 2); sctx.lineTo(x + 5 + tw, y + bh / 2); sctx.stroke(); }   // (knocked out)
       };
-      for (let r = 0; r <= ARCADE_FINAL; r++) {
+      for (let r = r0; r <= ARCADE_FINAL; r++) {
         const n = ARCADE_SIZE >> r, ent = R(r), nxt = R(r + 1);
         for (let i = 0; i < n; i++) {
           const e = ent && ent[i], out = !!(e && nxt && nxt[i >> 1] !== e);
@@ -398,7 +409,7 @@ function drawArcade() {
       }
       // round names over the columns
       sctx.textAlign = 'center'; sctx.font = F(10, true); sctx.fillStyle = dim;
-      ARCADE_COL_NAMES.forEach((nm, r) => { sctx.fillText(nm, colX[r] + bw / 2, top - 8); sctx.fillText(nm, W - colX[r] - bw / 2, top - 8); });
+      ARCADE_COL_NAMES.forEach((nm, r) => { if (r < r0) return; sctx.fillText(nm, colX[r] + bw / 2, top - 8); sctx.fillText(nm, W - colX[r] - bw / 2, top - 8); });
       // the CHAMPION's box + the trophy, and the BONUS ROUND beside it
       const cy = yOf(ARCADE_FINAL, 0) - sp * 2.2 - bh, cx = W / 2 - bw / 2, champ = R(ARCADE_FINAL + 1) && R(ARCADE_FINAL + 1)[0];
       drawBox(cx, cy, champ, { now: false });
@@ -407,13 +418,15 @@ function drawArcade() {
         sctx.fillStyle = champ ? '#ffd23f' : faint;
         sctx.beginPath(); sctx.moveTo(tx - 12, ty - 12); sctx.lineTo(tx + 12, ty - 12); sctx.quadraticCurveTo(tx + 10, ty + 5, tx, ty + 7); sctx.quadraticCurveTo(tx - 10, ty + 5, tx - 12, ty - 12); sctx.fill();
         sctx.fillRect(tx - 2.5, ty + 7, 5, 7); sctx.fillRect(tx - 8, ty + 14, 16, 4); }
-      { const bx = cx + bw + 50, bonusNow = A.round >= ARCADE_BONUS;
+      { const bx = cx + bw + (tag ? 5 : 50), bonusNow = A.round >= ARCADE_BONUS;
         sctx.strokeStyle = bonusNow ? '#ff2a2a' : faint; sctx.lineWidth = 2; sctx.setLineDash([5, 5]);
         sctx.beginPath(); sctx.moveTo(cx + bw, cy + bh / 2); sctx.lineTo(bx, cy + bh / 2); sctx.stroke(); sctx.setLineDash([]);
-        drawBox(bx, cy, { c: 'COLBALIAS', me: false }, { boss: true, now: bonusNow && A.phase === 'vs', out: A.phase === 'win' && !A.bonusLost });
+        drawBox(bx, cy, { c: 'COLBALIAS', c2: tag ? 'BROLY' : undefined, me: false }, { boss: true, now: bonusNow && A.phase === 'vs', out: A.phase === 'win' && !A.bonusLost });
         sctx.textAlign = 'center'; sctx.font = F(10, true); sctx.fillStyle = sk ? MARKERS[0] : '#ff6a6a'; sctx.fillText('BONUS ROUND', bx + bw / 2, cy - 6); }
       sctx.textAlign = 'center';
     };
+    if (A.tag) { drawTagArcade({ F, ink, dim, accent, gold, sk, picks, belt, title, bracket }); return; }   // TAG TEAM
+    if (A.phase === 'pick' && !A.practice) tagButton({ F, sk }, TAG_MODE_RECT, 71, 'MODE: SOLO', 'T / SELECT = TAG TEAM + ONLINE', '#a8261e');
     if (A.phase === 'pick' && A.practice) {                        // BOSS PRACTICE: the header + the boss waiting
       title('BOSS PRACTICE', 70, 54, '#ff2a2a');
       sctx.font = F(16); sctx.fillStyle = dim; sctx.textAlign = 'center';

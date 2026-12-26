@@ -550,10 +550,13 @@ const WHO = {
   },
   // ---------------- HUNTER: the biggest man in the game. All muscle, gold at his wrists and waist, and hair that grows with his rage ----------------
   hunter(g) {
-    const { cap, main, legA, legB, hip, chest, up, fw, head, look, fig } = g, GOLD = '#e0b030', GD = '#9a7414', W = '#f2efe6', dk = shade(main, 0.62), n = clamp(fig.hForm || 0, 0, 3);
-    for (const L of [legB, legA]) { cap(L.root, L.knee, 8.2, 7.4, W); cap(L.knee, L.P(0.5), 7.4, 7.6, W); cap(L.P(0.56), L.P(0.56), 7.9, 7.9, '#d6d1c2', L.sh, 0.4, 0.7); cap(L.P(0.6), L.P(0.92), 5.4, 5, '#17171a'); cap(L.P(0.74), L.P(0.74), 5.7, 5.7, GOLD, L.sh, 0.16, 0); shoe(g, L, '#17171a', GOLD, 4.6, 8.5); }
+    const { cap, main, legA, legB, hip, chest, up, fw, head, look, fig } = g, GOLD = '#e0b030', GD = '#9a7414', BR = !!look.broly, W = BR ? '#2b2338' : '#f2efe6', dk = shade(main, 0.62), n = clamp(fig.hForm || look.formShown || 0, 0, 3);
+    for (const L of [legB, legA]) { cap(L.root, L.knee, 8.2, 7.4, W); cap(L.knee, L.P(0.5), 7.4, 7.6, W); cap(L.P(0.56), L.P(0.56), 7.9, 7.9, BR ? '#453a58' : '#d6d1c2', L.sh, 0.4, 0.7); cap(L.P(0.6), L.P(0.92), 5.4, 5, '#17171a'); cap(L.P(0.74), L.P(0.74), 5.7, 5.7, GOLD, L.sh, 0.16, 0); shoe(g, L, '#17171a', GOLD, 4.6, 8.5); }
     cap(hip, add(hip, up, 2), 8.4, 8.2, W, Z, 1.25); beef(g, main, dk, 17);
-    belt(g, 4, 10, GOLD, 0.36); g.onT(EMB('champ', q => {                                         // THE CHAMPIONSHIP BELT
+    if (BR) {                                                     // BROLY: no belt - the green pelt tied round his waist, and the scar down his chest
+      const B = belt(g, 3, 10.6, '#3f7a35', 0.4); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, h = 13 + 5 * hash(k * 7), o = add(B, [Math.cos(a) * 9.4, -1, Math.sin(a) * 10.6]); g.lock([o, add(o, [Math.cos(a) * 2.6, h * 0.35, Math.sin(a) * 2.6]), add(o, [Math.cos(a) * 3, h * 0.7, Math.sin(a) * 3]), add(o, [Math.cos(a) * 2, h, Math.sin(a) * 2])], u => 4.2 * Math.pow(1 - u, 0.7) + 0.1, k % 2 ? '#4f9242' : '#35692c', { C: 6, R: 6, ol: 0.6 }); }
+      { const q = (u, f, z) => add(add(add(hip, up, u), fw, f), Z, z); cap(q(24, 9.4, -7), q(12, 9.6, 3), 0.9, 0.7, '#a8505a', null, 1, 0); }
+    } else belt(g, 4, 10, GOLD, 0.36), g.onT(EMB('champ', q => {                                         // THE CHAMPIONSHIP BELT
       const pl = (r, rz, ry, z, c, o) => { const a = z / 11.5; plate(q, oval(rz, ry, 20), [Math.cos(a) * r, -4, Math.sin(a) * r * 1.05], nrm([-Math.sin(a), 0, Math.cos(a)]), [0, 1, 0], 1.6, c, { mode: 3, ...o }); }; pl(11, 8.4, 6.6, 0, GOLD); pl(12, 6.2, 4.7, 0, GD, { ol: 0 }); pl(12.7, 5.4, 4, 0, GOLD, { ol: 0 }); ball(q, [13.7, -4, 0], [1.4, 2.4, 2.8], '#d8261e', { C: 12, R: 8, mode: 3, ol: 0.3 }); for (const s of [-1, 1]) { pl(10.8, 3.6, 4.2, s * 11.5, GOLD); pl(11.7, 1.7, 2.1, s * 11.5, '#d8261e', { ol: 0 }); } }));
     for (const J of g.arms) { bigArm(g, J, main, 7); const D = nrm(sub(J.el, J.root)), c = add(J.root, D, 1.5); cap(c, add(c, D, 2.5), 9.6, 9, main, null, 1, 1); const q = t => mix(J.el, J.hand, t), V = sub(J.hand, J.el); cap(q(0.28), q(0.86), 6.9, 6.5, GOLD); cap(q(0.26), q(0.26), 7.6, 7.6, GD, V, 0.22, 0.4); cap(q(0.88), q(0.88), 7.2, 7.2, GD, V, 0.22, 0.4); cap(q(0.57), q(0.57), 7.3, 7.3, '#fff0a8', V, 0.1, 0); }   // delts and BRACERS
     neck(g, main, 6.6); cap(head, head, 12, 12, main);
