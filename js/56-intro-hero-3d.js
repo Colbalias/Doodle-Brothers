@@ -17,7 +17,7 @@ const HOT = { dk: '#7a2a2a', fog: '#8a2408', from: 900, to: 4200, thick: 0.85, r
 const sq = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
 const block = (K, c, h, col, o = {}) => grid(K, 20, 12, (i, r) => { const a = i / 20 * PI2, b = r / 12 * Math.PI, n = o.p || 0.45, s = sq(Math.sin(b), n); return [c[0] + s * sq(Math.cos(a), n) * h[0], c[1] - sq(Math.cos(b), n) * h[1], c[2] + s * sq(Math.sin(a), n) * h[2]]; }, col, { wrap: true, ctr: c, ...o });
 function gauntlet(K, curl, o = {}) {
-  const A = lookFor('COLTEN', 0).astartes || {}, G = A.green || '#2e9a3e', L = A.light || '#55c763', D = A.dark || '#1d6b28', B = '#1c1e22', S = '#aeb6bd', Y = A.gold || '#c98f4a';
+  const A = o.A || lookFor('COLTEN', 0).astartes || {}, G = A.green || '#2e9a3e', L = A.light || '#55c763', D = A.dark || '#1d6b28', B = '#1c1e22', S = '#aeb6bd', Y = A.gold || '#c98f4a';
   block(K, [0, 0, 0], [13, 12, 20], G); block(K, [-1, -9, 0], [11, 6, 16], L); tube(K, [[-2, -13, 0], [-2, -17, 0]], 6, Y, { C: 14, R: 2, round: 1, mode: 3 });                 // the back of the hand, and the bronze boss on it
   for (let k = 0; k < 4; k++) { const z = -15 + k * 10, a1 = 0.08 + 0.12 * curl, a2 = a1 + 0.12 + 1.42 * curl, a3 = a2 + 0.1 + 1.45 * curl, st = (p, a, l) => add(p, [Math.cos(a) * l, Math.sin(a) * l, 0]), p0 = [9, -5, z], p1 = st(p0, a1, 13), p2 = st(p1, a2, 12), p3 = st(p2, a3, 9), c = k % 2 ? D : G;
     tube(K, [p0, p1], 5.6, c, { C: 8, R: 3, round: 1 }); tube(K, [p1, p2], 5.5, k % 2 ? G : D, { C: 8, R: 3, round: 1 }); tube(K, [p2, p3], 4.8, c, { C: 8, R: 3, round: 1 }); block(K, add(p1, [1.5, -2, 0]), [5.2, 5, 4.7], S, { mode: 3 }); block(K, add(mix(p1, p2, 0.6), [Math.cos(a2 - QT) * 3.2, Math.sin(a2 - QT) * 3.2, 0]), [3.6, 3.6, 3.8], S, { mode: 3, ol: 0.5 }); }   // four fingers, a steel knuckle on each
@@ -27,6 +27,7 @@ function gauntlet(K, curl, o = {}) {
   tube(K, [[-27, 0, 0], [-80, 0, 0]], u => 18 - 5 * u, G, { C: 18, R: 5, round: 1 }); tube(K, [[-32, 0, 0], [-37, 0, 0]], 19, Y, { C: 20, R: 1, mode: 3, round: 1 }); block(K, [-54, -10, 0], [18, 6, 9], L); for (const z of [-1, 1]) tube(K, [[-12, 6, z * 17], [-66, 6, z * 15]], 2.6, S, { C: 7, R: 2, mode: 3, round: 1 });   // pistons
   ball(K, [-86, 0, 0], [13, 13, 13], B); tube(K, [[-88, 0, 0], [-132, 8, 0]], 13, D, { C: 14, R: 4, round: 1 }); ball(K, [-146, 2, 0], [30, 32, 32], G, { C: 24, R: 16 }); tube(K, [[-122, 2, 0], [-127, 2, 0]], 26, Y, { C: 24, R: 1, mode: 3, round: 1 });
 }
+IK3.gauntlet = gauntlet;   // (his ONE PUNCH ultimate uses it too: 75-colten-ults-3d.js)
 const fist = () => IK3.mesh('hrFist', K => gauntlet(K, 1));
 // ---- worlds: the planet, the moon ----
 const globe = () => IK3.tex('hrGlobe', 768, 384, c => { const I = c.createImageData(768, 384), D = I.data, S = Math.sin, col = ['#164a9c', '#1f63bd', '#2f86d8', '#dcc88c', '#58a85c', '#3c8a4c', '#7a7a58', '#f4f9ff'].map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));

@@ -608,7 +608,8 @@ function drawChamberBackground() {
 }   // (the palace itself stands on the floor, far back - drawn with the stage, see drawChamberStage)
 // the TIME CHAMBER's floor: dead flat and white, faint tiles, all the way across - past both KO lines
 function drawChamberStage() {
-  { const mid = STAGE_HOME.x + STAGE_HOME.w / 2, cx = mid + (cam.x - mid) * 0.55, K = 1.55;   // THE PALACE, far back (it slides a little slower than the floor)
+  const b3 = (typeof BG3 !== 'undefined' && BG3.drew);                      // (the 3D background has its own palace)
+  if (!b3) { const mid = STAGE_HOME.x + STAGE_HOME.w / 2, cx = mid + (cam.x - mid) * 0.55, K = 1.55;   // THE PALACE, far back (it slides a little slower than the floor)
     ctx.save(); ctx.translate(cx, STAGE.y - 6); ctx.scale(K, K); drawChamberPalace(0, 0); ctx.restore(); }
   const s = STAGE, vb = viewBounds(), x0 = Math.max(s.x, Math.floor(vb.l / 64) * 64 - 64), x1 = Math.min(s.x + s.w, vb.r + 64), bot = Math.max(s.y + s.h, vb.b + 20);
   const g = ctx.createLinearGradient(0, s.y, 0, s.y + 260);
@@ -617,7 +618,7 @@ function drawChamberStage() {
   ctx.strokeStyle = 'rgba(170,190,215,0.45)'; ctx.lineWidth = 1;
   for (let x = Math.floor(x0 / 64) * 64; x < x1; x += 64) { ctx.beginPath(); ctx.moveTo(x, s.y); ctx.lineTo(x, s.y + 40); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(x0, s.y + 40); ctx.lineTo(x1, s.y + 40); ctx.stroke();
-  { const mid = STAGE_HOME.x + STAGE_HOME.w / 2, cx = mid + (cam.x - mid) * 0.55, K = 1.55;   // (its reflection in the glossy floor)
+  if (!b3) { const mid = STAGE_HOME.x + STAGE_HOME.w / 2, cx = mid + (cam.x - mid) * 0.55, K = 1.55;   // (its reflection in the glossy floor)
     ctx.save(); ctx.globalAlpha = 0.12; ctx.translate(cx, s.y + 20 * K); ctx.scale(K, -K); drawChamberPalace(0, 0); ctx.restore(); }
   ctx.fillStyle = '#ffffff'; ctx.fillRect(x0, s.y - 1, x1 - x0, 3);                       // (the bright top edge)
   ctx.fillStyle = 'rgba(120,150,190,0.12)'; ctx.fillRect(x0, s.y + 2, x1 - x0, 6);

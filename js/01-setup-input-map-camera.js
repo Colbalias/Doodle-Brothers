@@ -711,10 +711,10 @@ const STAGE_LIST = [
   // green sand and the pink-roofed wings.
   { name: 'TIME CHAMBER', platforms: [], walkoff: true, chamber: true },
   // CASTLE ROOFTOPS (an homage to the classic castle-roof stages): the fight's on the rooftops of a grey stone castle at dusk.
-  // The middle of it is the KEEP - a raised SOLID block (walls you can't walk through - jump up onto it) - with the great
+  // The middle of it is the KEEP - three big archways you walk straight through, with a platform along the top - and the great
   // TOWER going up out of it: three stone ledges stepping up its face and its flat top. A turret either side.
-  { name: 'CASTLE ROOFTOPS', castle: true, boxes: true, scale: 1.125, platforms: [
-    { x: 420, y: 432, w: 440, solid: true, box: true, tag: 'keep' },
+  { name: 'CASTLE ROOFTOPS', castle: true, scale: 1.125, platforms: [
+    { x: 420, y: 432, w: 440, tag: 'keep' },
     { x: 538, y: 345, w: 108, tag: 'ledge' }, { x: 634, y: 258, w: 108, tag: 'ledge' }, { x: 538, y: 170, w: 108, tag: 'ledge' },
     { x: 584, y: 76, w: 112, tag: 'top' },
     { x: 130, y: 392, w: 130, tag: 'turret' }, { x: 1020, y: 372, w: 130, tag: 'turret' } ] },

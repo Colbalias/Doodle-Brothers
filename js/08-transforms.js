@@ -1238,7 +1238,7 @@ const CG_POSE = {
   charge: CG_P(-0.1, -12, [0.65, 0.5], [-0.65, 0.5], [0.45, -1.3], [-0.45, -1.3]),
   crouch: CG_P(0.9, -26, [1.2, 2.0], [-0.9, 1.6], [-0.8, 0.4], [0.6, -0.6]),
   run:    CG_P(0.95, -6, [1.3, 0.4], [-1.3, 0.2], [-1.2, 0.2], [-1.0, 0.3]),
-  push:   CG_P(0.55, -10, [1.0, 0.5], [-1.0, 0.3], [1.55, 0.15], [1.25, 0.5]),
+  push:   CG_P(0.55, -10, [1.0, 0.5], [-1.0, 0.3], [1.15, -0.7], [0.75, -0.9]),
   jab:    CG_P(0.5, -6, [0.9, 0.4], [-0.8, 0.3], [1.6, 0], [-0.6, -0.8]),
   cross:  CG_P(0.6, -8, [1.0, 0.5], [-0.9, 0.4], [-0.5, -0.6], [1.6, 0]),
   guard:  CG_P(0.2, -10, [0.8, 0.6], [-0.7, 0.4], [1.1, -1.6], [0.7, -1.8]),
@@ -1667,6 +1667,36 @@ function stepCgComeback(f, a, dt) {
     else { v.action = null; put(v, X(-340), gy); }
   }
 }
+// THE FACE-OFF's arms: the [upper arm, elbow] angles that put a fist `dx` ahead of the shoulder and `dy` below it - the elbow
+// always hanging DOWN, the way an elbow bends (the old fixed pose folded them backwards, and the fists never met)
+function cgArmTo(dx, dy) {
+  const l1 = 16, l2 = 15, D = clamp(Math.hypot(dx, dy), 4, l1 + l2 - 0.3), to = Math.atan2(dx, dy);
+  const up = Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1)), lo = Math.acos(clamp((l2 * l2 + D * D - l1 * l1) / (2 * l2 * D), -1, 1));
+  return [to - up, -(up + lo)];
+}
+// ...and the same for a LEG (a foot `dx` ahead of the hip, `dy` below it): the knee bends up and forward
+function cgLegTo(dx, dy) {
+  const l1 = LEG_UP, l2 = LEG_LOW, D = clamp(Math.hypot(dx, dy), 8, l1 + l2 - 0.4), to = Math.atan2(dx, dy);
+  const up = Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1)), lo = Math.acos(clamp((l2 * l2 + D * D - l1 * l1) / (2 * l2 * D), -1, 1));
+  return [to + up, up + lo];
+}
+// `ps` with its fists / feet put AT points on the screen (goal: any of hA / hB / fA / fB), for a figure standing at st, drawn at
+// size S. The 3D bodies stand turned toward the camera - so it looks at where each one really ended up, and corrects for it
+function cgTips(fig, ps, st, S) {                                // (null: he's not drawn in 3D)
+  const k0 = sketch; sketch = false; try {                       // (the cut's figures are never drawn as sketches - see rgFig)
+    return d3Can(fig) ? d3Build({ ...fig, pose: ps, x: st.x, y: st.y, vx: 0, vy: 0, squash: 0, noScythe: true, sizeMul: S / ((fig.look && fig.look.scale) || 1) }, { noHair: true }, 0).tips : null;
+  } finally { sketch = k0; }
+}
+function cgReach(fig, ps, st, S, goal) {
+  const F = fig.face, hipY = st.y - (LEG_UP + LEG_LOW - 1 + ps.bob * LEG_SCALE) * S, at = {}, keys = Object.keys(goal);
+  for (const h of keys) { const arm = h[0] === 'h'; at[h] = [(goal[h].x - st.x) * F / S - (arm ? Math.sin(ps.lean) * TORSO : 0), (goal[h].y - hipY) / S + (arm ? Math.cos(ps.lean) * TORSO : 0)]; }
+  for (let i = 0; ; i++) {
+    ps = { ...ps }; for (const h of keys) ps[(h[0] === 'h' ? 'arm' : 'leg') + h[1]] = (h[0] === 'h' ? cgArmTo : cgLegTo)(...at[h]);
+    const got = i < 4 && cgTips(fig, ps, st, S); if (!got) break;
+    for (const h of keys) if (got[h]) { const m = h[0] === 'h' ? 30.7 : LEG_UP + LEG_LOW - 0.4, q = [at[h][0] + (goal[h].x - got[h].x) * F / S, at[h][1] + (goal[h].y - got[h].y) / S], l = Math.min(1, m / Math.hypot(q[0], q[1])); at[h] = [q[0] * l, q[1] * l]; }   // (never past what the limb can reach)
+  }
+  return ps;
+}
 // (drawing - over the world)
 function drawCgCut(f) {
   const a = f.action, C = CG_CB, T = a.songT || 0, Z = camZ(), sc = sctx, v = a.victim, now = performance.now() / 1000;
@@ -1697,19 +1727,43 @@ function drawCgCut(f) {
   }
   if (v) {
     const pf = toScreen(f.x, f.y - 55), pv = toScreen(v.x, v.y - 55), sdS = Math.sign(pf.x - pv.x) || 1;
-    // THE FACE-OFF: right up close, fist against fist, eyes lit
+    // THE FACE-OFF: right up close, fist against fist, eyes lit (LANCE throws a KICK instead - and Colby CATCHES it in both hands)
     if (T >= C.face - 0.04 && T < C.burst) {
       const k = clamp((T - C.face) / (C.burst - C.face), 0, 1), jit = () => (Math.random() - 0.5) * (2 + 6 * k);
       const g = sc.createLinearGradient(0, -OY, 0, H + OY); g.addColorStop(0, '#0d0b0c'); g.addColorStop(0.55, '#2a211d'); g.addColorStop(1, '#4a3a2e'); full(g);
       sc.strokeStyle = 'rgba(255,255,255,0.12)'; sc.lineWidth = 3;
       for (let i = 0; i < 40; i++) { const an = hash(i * 7.1) * Math.PI * 2, r0 = 160 + hash(i) * 80, r1 = r0 + 300 + 400 * hash(i * 3.3); sc.beginPath(); sc.moveTo(W / 2 + Math.cos(an) * r0, H / 2 + Math.sin(an) * r0); sc.lineTo(W / 2 + Math.cos(an) * r1, H / 2 + Math.sin(an) * r1); sc.stroke(); }
-      const SC = 5.2 + 0.7 * k, hy = H * 0.36;
+      const kick = !!(v.look && v.look.oneArm), SC = kick ? 4.8 + 0.4 * k : 5.2 + 0.7 * k, hy = H * 0.36;   // (kick: LANCE - pulled back a little, to fit the whole kick in)
+      // both pairs of fists LOCKED together in the middle - and the two of them straining, shoving each other back and forth
+      const shove = Math.sin(T * 7.5) * (5 + 9 * k) + Math.sin(T * 19) * 2.5, mx = W / 2 + (kick ? sdS * 75 : 0) + shove + jit() * 0.5, my = hy + (kick ? 3 : NECK + 3) * SC + Math.sin(T * 11) * 4;
+      const floor = hy + (NECK + TORSO * Math.cos(0.44) + LEG_UP + LEG_LOW - 1 - 9 * LEG_SCALE) * SC;   // (where Colby's feet are, in the kick)
       for (const [g2, d, white] of [[v, -sdS, true], [f, sdS, false]]) {
-        const fig = { ...figureOf(g2), noScythe: true }, face = -d, hx = W / 2 + d * 150, st = rgHeadAt(fig, CG_POSE.push, face, SC, hx + jit(), hy + jit());
-        rgFig({ ...fig, face, pose: CG_POSE.push }, st.x, st.y, SC, {});
+        const face = -d, win = face * shove / 14;                     // (win: + = he's the one driving forward right now)
+        const fig = { ...figureOf(g2), noScythe: true, rifle: false, face }, lean = 0.55 + 0.07 * win, mid = W / 2 + (kick ? sdS * 75 : 0);
+        const hx1 = mid + d * (kick ? 18.5 : 20.5 - k) * SC + shove * 1.5 + jit(), hy1 = hy - 3 * win + jit();
+        if (fig.d3) fig.d3 = { ...fig.d3, f: face, th: face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, up: 0, sty: 0, gr: !(kick && g2 === v) && fig.d3.gr };   // (squared up from the first frame - they may still be turning round out of the fight)
+        let ps = { ...CG_POSE.push, lean, legA: [1.0 + 0.08 * win, 0.5 + 0.12 * win], legB: [-1.0 - 0.06 * win, 0.3 - 0.1 * win] };
+        if (kick && g2 === f) ps = { ...ps, lean: 0.44 + 0.07 * win, bob: -9 };   // (Colby: up taller, to take it at head height)
+        const st = rgHeadAt(fig, ps, face, SC, hx1, hy1), fx = mx + d * 4 * SC;   // (4: half a fist - they meet knuckle to knuckle)
+        if (kick && g2 === v) {                                       // LANCE'S KICK: a HIGH one - the leg on Colby's side driven up into his hands, the other dead straight under him, his body SIDE-ON (chest to the camera) and tipped right back off it
+          const near = face > 0 ? 'B' : 'A', far = face > 0 ? 'A' : 'B', w = Math.sin(T * 7.5 - 0.6);
+          ps = { ...CG_POSE.kick, side: 1, lean: -1.12 + 0.07 * win, bob: -0.6 - 0.8 * Math.max(0, -win), armA: face > 0 ? [1.65 + 0.05 * w + 0.02 * Math.sin(T * 47), -1.95 - 0.07 * w + 0.03 * Math.sin(T * 53)] : [1.5 + 0.1 * w, -0.55 - 0.15 * w], ['leg' + far]: [0.1 - 0.04 * win, 0.16 - 0.08 * win] };
+          st.x = mid + d * 49.5 * SC + shove; st.y = floor;
+          const K = 'leg' + near, LEN = (LEG_UP + LEG_LOW) * SC, gx = mx + d * 4 * SC, gy = my + 4 * SC, plant = { x: mid + d * 49.5 * SC, y: floor + 2.5 * SC }; let th = 1.95;
+          for (let i = 0; i < 5; i++) {                                // the kicking knee LOCKED OUT: only the leg's angle and where he stands can bring that foot into Colby's hands
+            ps = { ...ps, [K]: [th, 0] };
+            const got = (cgTips(fig, ps, st, SC) || {})['f' + near] || { x: st.x + Math.sin(th) * LEN * face, y: st.y - (LEG_UP + LEG_LOW - 1 + ps.bob * LEG_SCALE) * SC + Math.cos(th) * LEN };
+            st.x += gx - got.x; th = clamp(th + (got.y - gy) / (LEN * Math.sin(th)), 1.6, 2.5);
+          }
+          ps = cgReach(fig, ps, st, SC, { ['f' + far]: plant });        // (the other foot stays put on the floor while he's shoved back and forth over it)
+        } else {
+          const hi = { x: kick ? mx + d * SC : fx, y: my - (kick ? 4 * SC : 0) }, lo = { x: kick ? mx + d * SC : fx, y: my + (kick ? 9 : 11) * SC };   // (the kick: both hands flat on the sole of his foot, one above the other)
+          ps = cgReach(fig, ps, st, SC, g2 === f && (!kick || face > 0) ? { hA: lo, hB: hi } : { hA: hi, hB: lo });            // (near fist to near fist, far to far - and in the kick his far hand's the high one: it reaches further)
+        }
+        rgFig({ ...fig, pose: ps }, st.x, st.y, SC, {});
         const r = 2.4 * SC;
-        for (const dd of [-1, 1]) {
-          const ex = hx + face * (3.5 + dd * 3.2) * SC, ey = hy - 1.5 * SC;
+        if (!(kick && g2 === v)) for (const dd of [-1, 1]) {            // (not Lance in his kick: his head's turned another way from the rest)
+          const ex = hx1 + face * (3.5 + dd * 3.2) * SC, ey = hy1 - 1.5 * SC;
           sc.globalCompositeOperation = 'lighter';
           const eg = sc.createRadialGradient(ex, ey, 0, ex, ey, r * 4); eg.addColorStop(0, 'rgba(255,255,255,0.95)'); eg.addColorStop(0.4, white ? 'rgba(255,255,255,0.45)' : 'rgba(95,227,255,0.6)'); eg.addColorStop(1, 'rgba(0,0,0,0)');
           sc.fillStyle = eg; sc.beginPath(); sc.arc(ex, ey, r * 4, 0, Math.PI * 2); sc.fill(); sc.globalCompositeOperation = 'source-over';
@@ -1717,7 +1771,7 @@ function drawCgCut(f) {
         }
       }
       sc.globalCompositeOperation = 'lighter';                        // the power crackling between their fists
-      for (let i = 0; i < 5; i++) { sc.strokeStyle = i % 2 ? 'rgba(95,227,255,0.8)' : 'rgba(255,255,255,0.8)'; sc.lineWidth = 2 + 2 * hash(i); sc.beginPath(); let x = W / 2, y = H * 0.6; sc.moveTo(x, y); for (let s = 0; s < 4; s++) { x += (Math.random() - 0.5) * 90; y += (Math.random() - 0.5) * 90; sc.lineTo(x, y); } sc.stroke(); }
+      for (let i = 0; i < 5; i++) { sc.strokeStyle = i % 2 ? 'rgba(95,227,255,0.8)' : 'rgba(255,255,255,0.8)'; sc.lineWidth = 2 + 2 * hash(i); sc.beginPath(); let x = mx, y = my + (i % 2 ? 11 * SC : 0); sc.moveTo(x, y); for (let s = 0; s < 4; s++) { x += (Math.random() - 0.5) * 90; y += (Math.random() - 0.5) * 90; sc.lineTo(x, y); } sc.stroke(); }
       sc.globalCompositeOperation = 'source-over';
       if (T < C.face + 0.08) full(`rgba(255,255,255,${clamp(1 - (T - C.face) / 0.08, 0, 1)})`);
     }

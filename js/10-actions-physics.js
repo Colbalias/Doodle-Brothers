@@ -598,8 +598,11 @@ function reviveFighter(f) {
 // THE PIRATE SHIP's SEA: knocked overboard, you FLOAT. The ship sails on, so the water carries you BACK along her side
 // (and off the stern - she sails away without you: get out, or you're gone off the KO line). Fall in ahead of the BOW and she
 // RAMS you, again and again, till you get yourself out. Hold DOWN to DIVE - deep enough to swim right under her keel.
-const SHIP_SEA = { off: 120, current: 170, swim: 0.55, dive: 240, ram: { every: 0.4, hit: { dmg: 2.5, base: 210, growth: 0.3, angle: 24 } } };
-function shipWater(f, inp, dt) {
+// The water's a real moving surface (SEA.h, 77-pirate-ship-3d.js): you bob on its waves, a hard fall plunges you under before you come back up, and
+// everybody's splash sends rings out that rock and nudge whoever else is in it.
+const SHIP_SEA = { off: 120, float: 62, lift: 26, drag: 4.5, diveDrag: 9, plunge: 620, slope: 260, current: 170, swim: 0.55, dive: 240, ram: { every: 0.4, hit: { dmg: 2.5, base: 210, growth: 0.3, angle: 24 } } };
+function shipWater(f, inp, dt, vy0) {                                 // (vy0: how fast they were going up / down before gravity had its say)
+  if (f.seaT > time) f.seaT = undefined;                               // (a splash from the match before)
   if (!stageDef.ship || f.respawnTimer > 0) { f.swimming = false; return; }
   const sea = STAGE.y + SHIP_SEA.off, x0 = STAGE.x, x1 = STAGE.x + STAGE.w;
   const a = f.action;
@@ -608,15 +611,18 @@ function shipWater(f, inp, dt) {
   const under = f.x > x0 - 14 && f.x < x1 + 14;                          // (right underneath her)
   if (f.y < sea - 2 && !under) { f.swimming = false; return; }          // (jumped back out)
   if (!f.swimming) {                                                   // SPLASH
-    f.swimming = true; f.vx *= 0.4;
+    f.swimming = true; f.vx *= 0.4; f.vy = vy0 = Math.min(vy0, SHIP_SEA.plunge);
+    f.seaT = time; f.seaX = f.x; f.seaS = clamp(vy0 / 50, 5, 17);       // (the faster you hit it, the bigger the splash)
     burst(f.x, sea, ['#ffffff', '#cfe8ff', '#7fb6e8'], 18, -Math.PI / 2, 0.7, 420, { grav: 900 });
     if (Math.random() < 0.5) sfx.whoosh(false);
   }
   f.airJumps = Math.max(f.airJumps || 0, 1);                            // (a kick off the water: you can always jump out)
   const diving = !!inp.down || under;
   if (f.vy < -250 && !under) return;                                    // (just jumped out - let them go)
-  const ty = diving ? sea + SHIP_SEA.dive : sea + 62 + Math.sin(time * 3 + f.x * 0.01) * 4;   // (floating chest-deep)
-  f.vy = clamp((ty - f.y) * 6, -420, 420);                              // (bobbing at the surface / sinking down)
+  const Q = SHIP_SEA, h = SEA.h(f.x, time, f), rise = diving ? 0 : (SEA.h(f.x, time - dt, f) - h) / dt;                           // (the water's height here, and how fast it's moving)
+  const ty = diving ? sea + Q.dive : sea - h + Q.float;                 // (floating chest-deep / sinking down)
+  f.vy = clamp(vy0 + ((ty - f.y) * Q.lift - (vy0 - rise) * (diving ? Q.diveDrag : Q.drag)) * dt, -240, vy0 > 420 ? vy0 : 420);     // it holds you UP: deeper = harder, and it drags
+  if (!diving) f.x += (SEA.h(f.x - 8, time, f) - SEA.h(f.x + 8, time, f)) / 16 * Q.slope * dt;                                    // (sliding down the face of a wave)
   if (!(a && a.type === 'hitstun')) f.vx = approach(f.vx, (inp.dir || 0) * f.stats.airSpeed * SHIP_SEA.swim, 2200 * dt);
   if (!diving) f.x -= SHIP_SEA.current * dt;                            // the current (at the surface): back along her, and off the stern
   if (Math.random() < dt * 6) burst(f.x, diving ? f.y - 70 : sea, ['#cfe8ff', '#ffffff'], 1, -Math.PI / 2, 0.5, 120, { grav: diving ? -300 : 400 });   // (bubbles / ripples)
@@ -637,10 +643,10 @@ function drawShipSeaFront() {
   const vb = viewBounds(), sea = STAGE.y + SHIP_SEA.off, L = vb.l - 100, R = vb.r + 100;
   ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = '#18294a';
   ctx.beginPath(); ctx.moveTo(L, sea + 900);
-  for (let x = L; x <= R; x += 24) ctx.lineTo(x, sea + 6 + Math.sin((x + time * 170) * 0.02) * 4);
+  for (let x = L; x <= R; x += 24) ctx.lineTo(x, sea - SEA.h(x, time));
   ctx.lineTo(R, sea + 900); ctx.closePath(); ctx.fill();
   ctx.globalAlpha = 0.6; ctx.strokeStyle = 'rgba(200,230,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath();
-  for (let x = L; x <= R; x += 24) ctx.lineTo(x, sea + 6 + Math.sin((x + time * 170) * 0.02) * 4); ctx.stroke();
+  for (let x = L; x <= R; x += 24) ctx.lineTo(x, sea - SEA.h(x, time)); ctx.stroke();
   ctx.restore();
 }
 function updateFighter(f, inp, dt) {
@@ -841,6 +847,7 @@ function updateFighter(f, inp, dt) {
     a.type === 'odmReel' || a.type === 'odmSpin' || a.type === 'odmLedge' ||   // Sevon flying on his ODM gear
     (a.type === 'attack' && a.phase === 'active' && a.move.hover && !f.ground) ||      // Shuriken Kick holds its height
     (a.type === 'attack' && a.phase === 'active' && (a.move.rapid || a.move.beam) && !f.ground));   // hovers while firing ki
+  const vyAir = f.vy;
   if (!floating) {
     const inHitstun = a && a.type === 'hitstun';
     // Softer gravity right at the top of a jump: a short "hang" so aerial timing is the same every jump
@@ -855,7 +862,7 @@ function updateFighter(f, inp, dt) {
     if (a && a.type === 'attack' && a.air && a.move.spike && !a.move.fastFall && a.phase !== 'end') f.vy = Math.min(f.vy, SPIKE_HANG);   // (not a full-send dive)
   }
 
-  shipWater(f, inp, dt);                                            // (the PIRATE SHIP's sea)
+  shipWater(f, inp, dt, vyAir);                                            // (the PIRATE SHIP's sea)
   const wasGround = f.ground;
   const prevFeet = f.y;
   if (inMadScene(f)) { f.grassT = 0; return; }                 // (Colbalias's comeback: scripted, far off the stage - nothing on it can move them)

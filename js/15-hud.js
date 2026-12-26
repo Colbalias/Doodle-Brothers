@@ -533,7 +533,7 @@ function render() {
     if (!sketch && !arc && !stageDef.arctic && !stageDef.ship && !stageDef.chamber) {   // (the TIME CHAMBER stays pure white)
       // ATMOSPHERIC HAZE: knock the backdrop back (darker, flatter, less contrast) so the fighters pop off
       // it - like the soft, muted backgrounds behind the figures in an animated stick fight
-      ctx.fillStyle = stageDef.walkoff || stageDef.sanctum ? 'rgba(20,40,60,0.12)' : stageDef.lookout ? 'rgba(70,45,80,0.1)' : stageDef.wasteland ? 'rgba(70,40,30,0.08)' : stageDef.diner ? 'rgba(10,10,20,0.1)' : stageDef.castle ? 'rgba(40,30,55,0.16)' : stageDef.hell ? 'rgba(26,4,3,0.36)' : 'rgba(34,29,27,0.42)';
+      ctx.fillStyle = typeof BG3 !== 'undefined' && BG3.drew ? 'rgba(0,0,0,0)' /* (the 3D one does its own) */ : stageDef.walkoff || stageDef.sanctum ? 'rgba(20,40,60,0.12)' : stageDef.lookout ? 'rgba(70,45,80,0.1)' : stageDef.wasteland ? 'rgba(70,40,30,0.08)' : stageDef.diner ? 'rgba(10,10,20,0.1)' : stageDef.castle ? 'rgba(40,30,55,0.16)' : stageDef.hell ? 'rgba(26,4,3,0.36)' : 'rgba(34,29,27,0.42)';
       ctx.fillRect(-OX - 60, -OY - 60, SW + 120, SH + 120);
     }
     if (ult) {

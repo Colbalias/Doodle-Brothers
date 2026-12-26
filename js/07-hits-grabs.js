@@ -2370,15 +2370,16 @@ const arcticCut = () => fighters.find(f => f.action && f.action.type === 'hGrind
 // THE GLACIER STAGE: the arctic (sky, clouds, mountains) - then a cold sea rolling below, and the ICEBERG itself: a snowy
 // top, glassy blue cliffs going down into the water (narrowing as they go), and floating ICE FLOES for platforms
 function drawGlacierStage() {
-  drawArctic(false);
+  const b3 = (typeof BG3 !== 'undefined' && BG3.drew);                      // (the 3D background has its own sky, ranges, sea and bergs)
+  if (!b3) drawArctic(false);
   const vb = viewBounds(), L = vb.l - 400, R = vb.r + 400, now = performance.now() / 1000, sea = STAGE.y + 70;
   const g = ctx.createLinearGradient(0, sea, 0, sea + 900);         // the ARCTIC SEA
   g.addColorStop(0, '#3f7fb8'); g.addColorStop(0.25, '#1f4f86'); g.addColorStop(1, '#0a1f3e');
-  ctx.fillStyle = g; ctx.fillRect(L, sea, R - L, 1400);
+  if (!b3) { ctx.fillStyle = g; ctx.fillRect(L, sea, R - L, 1400); }
   ctx.strokeStyle = 'rgba(220,240,255,0.35)'; ctx.lineWidth = 2;
-  for (let i = 0; i < 8; i++) { const y = sea + 10 + i * i * 9; ctx.beginPath();
+  if (!b3) for (let i = 0; i < 8; i++) { const y = sea + 10 + i * i * 9; ctx.beginPath();
     for (let x = L; x < R; x += 40) ctx.lineTo(x, y + Math.sin(x * 0.012 + now * 1.4 + i) * (3 + i)); ctx.stroke(); }
-  for (let i = 0; i < 6; i++) {                                       // (little bergs drifting out at sea)
+  if (!b3) for (let i = 0; i < 6; i++) {                              // (little bergs drifting out at sea)
     const bx = L + ((i * 571 + now * 6) % (R - L + 400)) - 200, by = sea + 30 + (i % 3) * 40, bw = 50 + hash(i) * 70;
     ctx.fillStyle = '#e8f4ff'; ctx.beginPath(); ctx.moveTo(bx - bw / 2, by); ctx.lineTo(bx - bw * 0.2, by - bw * 0.35); ctx.lineTo(bx + bw * 0.25, by - bw * 0.22); ctx.lineTo(bx + bw / 2, by); ctx.closePath(); ctx.fill();
   }

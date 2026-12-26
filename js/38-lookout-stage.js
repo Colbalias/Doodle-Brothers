@@ -112,8 +112,13 @@ function drawLookoutStage() {
   if (tr) drawLookoutGate(tr, s.y);
   // THE CLOUD SEA swallowing the mountain's foot, and MIST wrapping round it under the rim
   { const cy = s.y + 330, cg = ctx.createLinearGradient(0, cy - 60, 0, cy + 200); cg.addColorStop(0, 'rgba(226,206,226,0)'); cg.addColorStop(0.4, 'rgba(226,206,226,0.85)'); cg.addColorStop(1, '#d8c3e2');
-    ctx.fillStyle = cg; ctx.fillRect(BLAST.left - 800, cy - 60, BLAST.right - BLAST.left + 1600, 1200); }
-  for (let k = 0; k < 14; k++) {
+    ctx.fillStyle = cg; if (!(typeof BG3 !== 'undefined' && BG3.drew)) ctx.fillRect(BLAST.left - 800, cy - 60, BLAST.right - BLAST.left + 1600, 1200); }
+  if (typeof BG3 !== 'undefined' && BG3.drew) {                      // (over the 3D cloud sea: soft banks of it, piled round the foot of the mountain)
+    for (let k = 0; k < 26; k++) {
+      const low = k > 9, w = s.w + 620, r = low ? 210 + hash(k * 5.1) * 110 : 120 + hash(k * 5.1) * 80, x = L - 310 + ((hash(k * 3.9) * w + time * (6 + k % 4 * 3)) % w), y = s.y + (low ? 430 + hash(k * 2.7) * 230 : 230 + hash(k * 2.7) * 120), e = clamp(Math.min(x - L + 310, L - 310 + w - x) / 160, 0, 1);
+      ctx.save(); ctx.globalAlpha *= e * (low ? 0.95 : 0.5); ctx.translate(x, y); ctx.scale(1.5, low ? 0.72 : 0.42); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r), c = k % 3 ? '255,226,222' : '240,208,232'; g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(0.5, `rgba(${c},0.8)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
+    }
+  } else for (let k = 0; k < 14; k++) {
     const x = L - 260 + ((hash(k * 3.9) * (s.w + 520) + time * (8 + k % 4 * 3)) % (s.w + 520)), y = s.y + 150 + hash(k * 2.7) * 260;
     ctx.fillStyle = `rgba(240,226,236,${0.35 + hash(k) * 0.3})`;
     ctx.beginPath(); ctx.ellipse(x, y, 110 + hash(k * 5.1) * 120, 30 + hash(k * 1.1) * 20, 0, 0, Math.PI * 2); ctx.fill();

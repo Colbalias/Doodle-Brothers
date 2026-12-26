@@ -91,26 +91,33 @@ function drawShipBackground() {
 function drawShipStage() {
   const vb = viewBounds(), L = vb.l - 400, R = vb.r + 400, x0 = STAGE.x, x1 = STAGE.x + STAGE.w, gy = STAGE.y;
   const rock = Math.sin(time * 1.1) * 3, sea = gy + 120;
-  ctx.fillStyle = '#18294a'; ctx.fillRect(L, sea, R - L, 1500);      // the sea
+  const b3 = (typeof BG3 !== 'undefined' && BG3.drew);                      // (the 3D background has its own sea)
+  if (!b3) { ctx.fillStyle = '#18294a'; ctx.fillRect(L, sea, R - L, 1500); }      // the sea
   ctx.strokeStyle = 'rgba(160,200,240,0.35)'; ctx.lineWidth = 3;
-  for (let r = 0; r < 6; r++) { const y = sea + 14 + r * r * 10; ctx.beginPath();
+  if (!b3) for (let r = 0; r < 6; r++) { const y = sea + 14 + r * r * 10; ctx.beginPath();
     for (let x = L; x <= R; x += 30) ctx.lineTo(x, y + Math.sin((x + time * (160 + r * 30)) * 0.018 + r) * (4 + r)); ctx.stroke(); }
   ctx.save(); ctx.translate(0, rock);
+  const ink = '#140c06', masts = SEA.masts.map(M => ({ x: x0 + (x1 - x0) * M.u, h: M.top, w: M.w }));
+  if (b3) {                                                          // (3D: the ship herself is in the background scene - only the foot of each mast is drawn here, stepped into the deck)
+    for (const { x } of masts) {
+      ctx.fillStyle = 'rgba(20,10,6,0.35)'; ctx.beginPath(); ctx.ellipse(x + 6, gy - 2, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
+      for (const [w, y, h, c0, c1] of [[24, gy - 34, 34, '#8a5a34', '#4a2c18'], [38, gy - 14, 14, '#94633a', '#4e2f1a'], [27, gy - 20, 6, '#54464a', '#221a1c']]) { const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, c1); g.addColorStop(0.62, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fillRect(x - w / 2, y, w, h); ctx.strokeStyle = ink; ctx.lineWidth = 1.6; ctx.strokeRect(x - w / 2, y, w, h); }
+      ctx.strokeStyle = '#c8a870'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(x + 34, gy - 3 - k * 4, 15 - k, 4, 0, 0, Math.PI * 2); ctx.stroke(); }   // a coil of rope
+    }
+    ctx.restore(); if (Math.random() < 0.7) burst(x1 + 60, sea - 6, ['#ffffff', '#cfe8ff'], 2, -Math.PI * 0.75, 0.6, 300, { grav: 900 }); return;
+  }
   // masts + sails (behind the deck), billowing
-  const ink = '#140c06';
-  for (const [mx, mh, w] of [[x0 + (x1 - x0) * 0.3, 620, 300], [x0 + (x1 - x0) * 0.68, 560, 270]]) {
-    ctx.fillStyle = ink; ctx.fillRect(mx - 9, gy - mh, 18, mh);
+  for (const { x: mx, h: mh, w } of masts) {
+    ctx.fillStyle = ink; ctx.fillRect(mx - 9, gy - mh, 18, mh); ctx.fillRect(mx - 3, gy - mh - 74, 6, 76);   // (the flag's own staff, on top)
     const bill = 14 + Math.sin(time * 1.6 + mx) * 6;
-    for (const [top, hh, ww] of [[mh * 0.92, 160, w], [mh * 0.55, 150, w * 0.85]]) {
+    for (const [top, hh, ww] of [[mh - 48, mh - 534, w], [342, 194, w * 0.94]]) {   // (the topsail: all of it above the top yardarm)
       ctx.fillStyle = '#efe4c8'; ctx.beginPath(); ctx.moveTo(mx - ww / 2, gy - top); ctx.lineTo(mx + ww / 2, gy - top);
       ctx.quadraticCurveTo(mx + ww / 2 + bill, gy - top + hh * 0.5, mx + ww / 2 - 6, gy - top + hh); ctx.lineTo(mx - ww / 2 + 6, gy - top + hh);
       ctx.quadraticCurveTo(mx - ww / 2 + bill, gy - top + hh * 0.5, mx - ww / 2, gy - top); ctx.fill();
       ctx.strokeStyle = 'rgba(80,60,40,0.4)'; ctx.lineWidth = 2; ctx.stroke();
     }
-    const sy = gy - mh * 0.92 + 80;                                   // skull and crossbones
-    ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(mx, sy, 18, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(mx - 10, sy + 10, 20, 11);
-    ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(mx - 32, sy + 40); ctx.lineTo(mx + 32, sy + 16); ctx.moveTo(mx - 32, sy + 16); ctx.lineTo(mx + 32, sy + 40); ctx.stroke();
-    ctx.fillStyle = '#c4271f'; ctx.beginPath(); ctx.moveTo(mx, gy - mh); ctx.lineTo(mx + 60 + Math.sin(time * 6) * 8, gy - mh + 12); ctx.lineTo(mx, gy - mh + 26); ctx.fill();   // (the flag, flapping)
+    SEA.skull(ctx, mx + bill * 0.4, gy - (mh + 486) / 2, (mh - 534) / 215);   // skull and crossbones, in the middle of the topsail
+    ctx.fillStyle = '#c4271f'; ctx.beginPath(); ctx.moveTo(mx + 3, gy - mh - 70); ctx.quadraticCurveTo(mx + 60, gy - mh - 58 + Math.sin(time * 6) * 8, mx + 122, gy - mh - 42 + Math.sin(time * 6 - 2) * 9); ctx.quadraticCurveTo(mx + 60, gy - mh - 26 + Math.sin(time * 6) * 8, mx + 3, gy - mh - 14); ctx.fill();   // (the flag, flying from the very top)
   }
   // the HULL: stern on the left, the bow (and bowsprit) on the right
   ctx.fillStyle = '#6b3d1f';
@@ -124,7 +131,7 @@ function drawShipStage() {
   ctx.strokeStyle = '#4e2b14'; ctx.lineWidth = 1.5; for (let x = x0 - 20; x < x1 + 20; x += 50) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy + 20); ctx.stroke(); }
   for (const pl of PLATFORMS) {                                       // the YARDARMS + the crow's nest
     ctx.fillStyle = '#4e2b14'; ctx.fillRect(pl.x, pl.y, pl.w, 10);
-    ctx.strokeStyle = 'rgba(30,20,10,0.6)'; ctx.lineWidth = 1.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(pl.x + k * pl.w / 3, pl.y + 10); ctx.lineTo(pl.x + pl.w / 2, gy); ctx.stroke(); }   // (rigging)
+    ctx.strokeStyle = 'rgba(30,20,10,0.6)'; ctx.lineWidth = 1.5; const M = masts.find(q => Math.abs(q.x - pl.x - pl.w / 2) < 60); if (M) for (let k = 0; k < 4; k++) { const x = pl.x + k * pl.w / 3; ctx.beginPath(); ctx.moveTo(x, pl.y); ctx.lineTo(M.x + Math.sign(x - M.x) * 8, gy - M.h + 14); ctx.stroke(); }   // (the lines it hangs from: UP to the top of its mast)
   }
   ctx.restore();
   // SPRAY off the bow and the WAKE behind
@@ -132,9 +139,9 @@ function drawShipStage() {
   ctx.fillStyle = 'rgba(255,255,255,0.5)'; for (let k = 0; k < 8; k++) { const wx = x0 + 40 - ((time * 160 + k * 70) % 600); ctx.fillRect(wx, sea + 4 + (k % 3) * 6, 40, 3); }
 }
 function drawValleyStage() {
-  const s = STAGE, wy = s.y + 58;
+  const s = STAGE, wy = s.y + 58, b3 = (typeof BG3 !== 'undefined' && BG3.drew);   // (b3: the 3D background has its own river)
   const wg = ctx.createLinearGradient(0, wy, 0, wy + 700); wg.addColorStop(0, '#4f98cf'); wg.addColorStop(1, '#0f2f4f');
-  ctx.fillStyle = wg; ctx.fillRect(BLAST.left - 800, wy, BLAST.right - BLAST.left + 1600, 1400);   // the river (behind the rock)
+  if (!b3) { ctx.fillStyle = wg; ctx.fillRect(BLAST.left - 800, wy, BLAST.right - BLAST.left + 1600, 1400); }   // the river (behind the rock)
   for (let y = 0; y < s.h; y += 3) {                                // the rock
     const inset = snap((y / s.h) * 26);
     ctx.fillStyle = y < 14 ? '#9a9382' : y < 50 ? '#7a7466' : y < 95 ? '#615c50' : '#4a463c';
@@ -145,7 +152,7 @@ function drawValleyStage() {
   for (let k = 0; k < 9; k++) { const x = s.x + 20 + k * (s.w - 40) / 8; ctx.beginPath(); ctx.ellipse(x, s.y + 3, 22 + (k % 3) * 8, 5, 0, 0, Math.PI * 2); ctx.fill(); }
   ctx.strokeStyle = '#3e3a31'; ctx.lineWidth = 3;                   // cracks
   for (let k = 0; k < 6; k++) { const x = s.x + 90 + k * (s.w - 180) / 5; ctx.beginPath(); ctx.moveTo(x, s.y + 12); ctx.lineTo(x + 12, s.y + 40); ctx.lineTo(x + 2, s.y + 64); ctx.stroke(); }
-  ctx.fillStyle = 'rgba(79,152,207,0.55)'; ctx.fillRect(BLAST.left - 800, wy, BLAST.right - BLAST.left + 1600, s.h);   // (the water over the bottom of it)
+  ctx.fillStyle = 'rgba(79,152,207,0.55)'; if (b3) ctx.fillRect(s.x, wy, s.w, s.y + s.h - wy); else ctx.fillRect(BLAST.left - 800, wy, BLAST.right - BLAST.left + 1600, s.h);   // (the water over the bottom of it)
   ctx.fillStyle = 'rgba(255,255,255,0.7)';                          // foam where the water laps the rock
   for (let k = 0; k < 24; k++) { const x = s.x - 30 + ((k * 61 + time * 40) % (s.w + 60)); ctx.fillRect(x, wy - 2 + Math.sin(time * 4 + k) * 2, 26, 3); }
   for (const p of PLATFORMS) {                                      // the stepping stones
@@ -250,13 +257,16 @@ function drawCastleStage() {
   { const gx = s.x + 10, gw = 230;                                    // the green slate roof over the left wing (in front)
     ctx.fillStyle = '#3f6b4f'; ctx.beginPath(); ctx.moveTo(gx, s.y + 12); ctx.lineTo(gx + gw, s.y + 12); ctx.lineTo(gx + gw - 30, s.y + 44); ctx.lineTo(gx + 20, s.y + 44); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(20,40,28,0.4)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = gx + 14; x < gx + gw; x += 12) { ctx.moveTo(x, s.y + 13); ctx.lineTo(x + 4, s.y + 43); } ctx.stroke(); }
-  // THE KEEP: the raised solid block in the middle, with spires on its front corners
+  // THE KEEP: the raised gatehouse in the middle (its top is a platform; you walk through under it)
   if (keep) {
     const kh = s.y - keep.y;
     stoneBricks(keep.x, keep.y, keep.w, kh + 2, '#b0a59f', MO);
     ctx.fillStyle = 'rgba(0,0,0,0.1)'; ctx.fillRect(keep.x, keep.y + kh - 10, keep.w, 12);
     cornice(keep.x, keep.y, keep.w, 11);
-    barredWindow(keep.x + keep.w * 0.22, keep.y + kh * 0.6, 18, 22); barredWindow(keep.x + keep.w * 0.78, keep.y + kh * 0.6, 18, 22);
+    for (const u of [0.18, 0.5, 0.82]) {                              // (three great ARCHWAYS: you walk straight through the keep along the bottom)
+      const ax = keep.x + keep.w * u, aw = 104, r = 20, y0 = keep.y + 16, arch = (g, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(ax - aw / 2 - g, s.y + 2); ctx.lineTo(ax - aw / 2 - g, y0 + r); ctx.quadraticCurveTo(ax - aw / 2 - g, y0 - g, ax, y0 - g); ctx.quadraticCurveTo(ax + aw / 2 + g, y0 - g, ax + aw / 2 + g, y0 + r); ctx.lineTo(ax + aw / 2 + g, s.y + 2); ctx.closePath(); ctx.fill(); };
+      arch(6, '#d3bda8'); arch(0, '#4a4048'); const sh = ctx.createLinearGradient(0, y0, 0, s.y); sh.addColorStop(0, 'rgba(18,12,22,0.75)'); sh.addColorStop(1, 'rgba(120,96,92,0.35)'); arch(0, sh);
+    }
   }
   // the platforms' own edges are already drawn (the ledges, the turret tops, the keep)
 }
@@ -862,6 +872,7 @@ const ringFans = Array.from({ length: 60 }, (_, i) => ({ x: i * 26 + (i % 3) * 7
 function drawRingStage() {
   const s = STAGE, L = ringL(), R = ringR(), T = ringTop(), mid = (L + R) / 2;
   // --- the ENTRANCE (left): the stage set + big screen, and the ramp down to the floor ---
+  if (!(typeof BG3 !== 'undefined' && BG3.drew)) {                 // (the 3D background has its own entrance and crowd)
   const eX0 = L - 900, eX1 = L - 520, eY = s.y - 120;                 // the entrance stage
   ctx.fillStyle = '#0c0c16'; ctx.fillRect(eX0 - 40, eY - 260, eX1 - eX0 + 80, 260);   // the set behind it
   ctx.fillStyle = '#1a1a30'; ctx.fillRect(eX0, eY - 230, eX1 - eX0, 150);              // the big screen
@@ -893,6 +904,7 @@ function drawRingStage() {
   }
   ctx.fillStyle = '#0d0c18'; ctx.fillRect(bX0, s.y - 26, 2400, 26);                    // the barricade
   ctx.fillStyle = '#4a4a66'; ctx.fillRect(bX0, s.y - 26, 2400, 4);
+  }
   // --- the ARENA FLOOR (it goes on past the KO lines) ---
   ctx.fillStyle = '#16161f'; ctx.fillRect(s.x, s.y, s.w, s.h + 400);
   ctx.fillStyle = '#22222e'; for (let y = s.y + 22; y < s.y + s.h + 400; y += 30) ctx.fillRect(s.x, y, s.w, 3);

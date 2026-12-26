@@ -182,20 +182,20 @@ function s3Ring() {                                                          // 
     ctx.fillStyle = '#9aa0ab'; ctx.fillRect(p - 6, f0 - 108, 12, 112); for (const [c, h] of [['#d8262a', 34], ['#f2f2f2', 62], ['#2a5bd8', 90]]) { ctx.fillStyle = c; ctx.fillRect(p - 9, f0 - h - 9, 18, 18); } }
 }
 function s3Any(art) {
-  const D = s3Def(), s = STAGE, B = D.B || S3.BACK, F = D.F || S3.FRONT, vb = viewBounds(), oy = D.rock ? Math.sin(time * 1.1) * 3 : 0, y = s.y + oy, L = s.x, R = s.x + s.w, f0 = s3Y(y, F);
+  const D = s3Def(), s = STAGE, B = D.B || S3.BACK, F = D.F || S3.FRONT, vb = viewBounds(), oy = D.rock ? Math.sin(time * 1.1) * 3 : 0, under = D.under || !!stageDef.ship && typeof BG3 !== 'undefined' && BG3.drew, y = s.y + oy, L = s.x, R = s.x + s.w, f0 = s3Y(y, F);
   let segs = [[L, R]];
   if (stageDef.sanctum) { segs = []; let x = L; for (const h of stageHoles().slice().sort((a, b) => a[0] - b[0])) { segs.push([x, h[0]]); x = h[1]; } segs.push([x, R]); }
   const strip = (z0, z1) => { for (const [a, b] of segs) s3Surface(a, b, y, z0, z1, D, B, F); };
   ctx.save(); ctx.lineJoin = 'round';
-  if (D.side) for (const x of [L, R]) s3Poly([[s3X(x, B), s3Y(y, B)], [s3X(x, F), f0], [s3X(x, F), f0 + 60], [s3X(x, B), s3Y(y, B) + 50]], D.side);
-  if (D.under) strip(B, 0);
+  if (D.side && !(under && !D.under)) for (const x of [L, R]) s3Poly([[s3X(x, B), s3Y(y, B)], [s3X(x, F), f0], [s3X(x, F), f0 + 60], [s3X(x, B), s3Y(y, B) + 50]], D.side);
+  if (under) strip(B, 0);
   const solid = PLATFORMS.filter(p => D.pl && !p.ramp && !['fill', 'fork', 'cavewall'].includes(p.tag)).sort((a, b) => b.y - a.y), ramps = D.flat ? PLATFORMS.filter(p => p.ramp) : [];
-  if (D.flat) art(); else { s3Art(art, D.back ? B : 0, -1e5, D.under ? y : f0); s3Art(art, F, f0, 1e6); }
+  if (D.flat) art(); else { s3Art(art, D.back ? B : 0, -1e5, under ? y : f0); s3Art(art, F, f0, 1e6); }
   if (stageDef.tourney) {                                                    // the GRASS round the ring has a top too (it's the ring-out floor)
     const gy = grassY(), G = { top: ['#3f9a38', '#5cc452'], row: 3, col: 80, alt: '#4aa741', art: s3Grass }; s3Surface(BLAST.left - 600, L + (s3X(L, F) < L ? s3X(L, F) - L : 0), gy, B, F, G, B, F); s3Surface(R + (s3X(R, F) > R ? s3X(R, F) - R : 0), BLAST.right + 600, gy, B, F, G, B, F);
   }
   for (const p of ramps) s3Surface(p.x, p.x + p.w, p.ramp[0], 0, 20, D.pl, -40, 20, p.ramp[1]);
-  strip(D.under ? 0 : B, F);
+  strip(under ? 0 : B, F);
   for (const [a, b] of segs) { ctx.fillStyle = D.edge; ctx.fillRect(s3X(a, F), f0 - 1.5, s3X(b, F) - s3X(a, F), 3); if (D.flat) { ctx.fillStyle = '#4f8f38'; for (let x = a; x < b; x += 14) { ctx.beginPath(); ctx.arc(s3X(x + 7, F), f0 + 1, 7.5, 0, Math.PI); ctx.fill(); } } }
   if (stageDef.ring) s3Ring();
   for (const p of solid) s3Platform(p, p.tag === 'isle' || p.tag === 'gate' && stageDef.sanctum ? { pl: { ...D.pl, top: D.top, lip: '#4f8f38', line: null, art: s3Grass } } : D, p.y + oy);

@@ -355,20 +355,27 @@ function d3Build(fig, opts, extra) {
   const tips = {}, tip = (k, p) => { const q = rot([p[0], p[1] - hipY, p[2]]), S = (look.scale || 1) * (fig.sizeMul || 1); tips[k] = { x: fig.x + q[0] * S, y: fig.y + (q[1] + hipY + q[2] * D3.TILT) * S }; };
   const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
   const main = fig.color, skin = look.headColor || main, C = LEE;
-  const hip = [0, hipY, 0], sl = Math.sin(pz.lean), cl = Math.cos(pz.lean), up = [sl, -cl, 0], fw = [cl, sl, 0], Z = [0, 0, 1];
+  const hip = [0, hipY, 0], sl = Math.sin(pz.lean), cl = Math.cos(pz.lean), up = [sl, -cl, 0]; let fw = [cl, sl, 0], Z = [0, 0, 1];
+  if (fig.pose.side) {                                                               // SIDE-ON (Lance's kick): his body turned about his spine till his chest (1) or his back (-1) is square to the camera - his head still looks where he's facing
+    const a = Math.atan2(ct * fig.pose.side, st * cl * fig.pose.side), c = Math.cos(a), s = Math.sin(a), f0 = fw; fw = [f0[0] * c, f0[1] * c, s]; Z = [-f0[0] * s, -f0[1] * s, c];
+  }
   const chest = add(hip, up, TORSO), head = [chest[0] + sl * NECK, chest[1] - NECK, 0];
 
   const gi = look.lee ? null : look.gi;                                              // (LANCE: his gi)
   // LEGS: jumpsuit thighs, the ribbed leg warmers, then a sandal with a real foot on it
   const foot = (z, L, near) => {
-    const root = add(hip, Z, z), dir = (t, k) => [Math.sin(t) * k, Math.cos(t) * k, z > 0 ? k * 0.07 : -k * 0.07], a2 = L[0] - L[1];
+    const root = add(hip, fig.pose.side ? [Z[0], 0, Z[2]] : Z, z), dir = (t, k) => [Math.sin(t) * k, Math.cos(t) * k, z > 0 ? k * 0.07 : -k * 0.07], a2 = L[0] - L[1];
     const knee = add(root, dir(L[0], LEG_UP)), end = add(knee, dir(a2, LEG_LOW)), P = k => mix(knee, end, k);
     if (gi) {                                                                        // LANCE: baggy trousers tucked into tall boots
       const sh = [Math.sin(a2), Math.cos(a2), 0], on = Math.abs(pz.spin || 0) < 0.3 && end[1] > -10; tip(near ? 'fA' : 'fB', end);
       cap(root, knee, 6, 5.1, gi.main); cap(knee, P(0.42), 5.1, 5.4, gi.main); cap(P(0.44), P(0.44), 5.5, 5.5, gi.dark, sh, 0.3, 0.6);
       cap(P(0.5), P(0.92), 4.5, 3.9, gi.blue); cap(P(0.52), P(0.52), 5.1, 5.1, shade(gi.blue, 1.35), sh, 0.22, 0.3);
       let toe = on ? [1, clamp(-Math.sin(a2), -0.35, 0.35) * 0.6, 0] : [Math.cos(a2), -Math.sin(a2), 0]; const l = Math.hypot(toe[0], toe[1]); toe = [toe[0] / l, toe[1] / l, z > 0 ? 0.16 : -0.16];
-      const sole = [-toe[1], toe[0], 0], H = add(P(0.92), sole, 0.6), so = shade(gi.blue, 0.55);
+      let sole = [-toe[1], toe[0], 0];
+      if (fig.pose.side) {                                                           // SIDE-ON: the foot he stands on turned out with his body (toward the camera, and off away from the kick) - the kicking one flat out, toes up
+        const v = on ? [st * 0.75 - 0.75, 0, ct * 0.75] : [Math.cos(a2), -Math.sin(a2), Math.sign(ct) * 0.3], q = Math.hypot(...v); toe = v.map(k => k / q); sole = on ? [0, 1, 0] : sh;
+      }
+      const H = add(P(0.92), sole, 0.6), so = shade(gi.blue, 0.55);
       cap(add(H, toe, -1.5), add(H, toe, 7.5), 3.7, 3.4, gi.blue); cap(add(add(H, toe, -2), sole, 2.9), add(add(H, toe, 9), sole, 2.6), 3.7, 3.5, so, sole, 0.35, 0.6);
       return;
     }
@@ -420,8 +427,9 @@ function d3Build(fig, opts, extra) {
       } else cap(hand, hand, 4.2, 4.2, main);
       return; }   // (a short sleeve, a wristband, his fist)
     cap(root, el, 4.7, 4, main); cap(el, mix(el, hand, 0.8), 4, 3.7, main); cap(hand, hand, 4.3, 4.3, skin); };
+  const sideZ = fig.pose.side ? Math.sign(ct) : 0;                                  // (side-on: his arm's on the camera's side of him, not lost behind his body)
   const arm = (root, [t, b], sd) => { if (pz.wide) { const c = Math.cos(pz.wide), n = Math.sin(pz.wide) * sd, at = (p, a, l) => [p[0] + Math.sin(a) * l * c, p[1] + Math.cos(a) * l, p[2] + Math.abs(Math.sin(a)) * l * n], e = at(root, t, 16); drawArm(root, e, at(e, t - b, 15), sd); return; }   // (wide: an intro pose with the arms swung out to the sides, this far round)
-    const el = [root[0] + Math.sin(t) * 16, root[1] + Math.cos(t) * 16, root[2] + sd * 3.2], a2 = t - b; drawArm(root, el, [el[0] + Math.sin(a2) * 15, el[1] + Math.cos(a2) * 15, el[2] - sd * 1.6], sd); };
+    const el = [root[0] + Math.sin(t) * 16, root[1] + Math.cos(t) * 16, root[2] + sd * 3.2 + sideZ * 5], a2 = t - b; drawArm(root, el, [el[0] + Math.sin(a2) * 15, el[1] + Math.cos(a2) * 15, el[2] - sd * 1.6 + sideZ * 6], sd); };
   const reach = (root, T, sd) => {                                                  // two bones to a point, the elbow hanging down and out
     let v = [T[0] - root[0], T[1] - root[1], T[2] - root[2]], D = Math.hypot(...v) || 0.01; const st2 = clamp(D / 30.5, 1, 1.18), l1 = 16 * st2, l2 = 15 * st2;
     v = v.map(q => q / D); D = clamp(D, 3, l1 + l2 - 0.05);

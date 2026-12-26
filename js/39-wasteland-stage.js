@@ -95,7 +95,7 @@ function drawWastelandStage() {
   const mL = wlPlat('mesaL'), mR = wlPlat('mesaR'), bal = wlPlat('balance');
   // THE CANYON far below: dusty depths under the butte
   { const cg = ctx.createLinearGradient(0, s.y + 120, 0, s.y + 900); cg.addColorStop(0, 'rgba(170,110,80,0)'); cg.addColorStop(0.45, 'rgba(150,96,72,0.75)'); cg.addColorStop(1, '#7e5444');
-    ctx.fillStyle = cg; ctx.fillRect(BLAST.left - 800, s.y + 120, BLAST.right - BLAST.left + 1600, 1400); }
+    ctx.fillStyle = cg; if (!(typeof BG3 !== 'undefined' && BG3.drew)) ctx.fillRect(BLAST.left - 800, s.y + 120, BLAST.right - BLAST.left + 1600, 1400); }
   // THE BUTTE: sheer sandstone cliffs falling away under both edges, narrowing as they go down into the canyon
   { const mg = ctx.createLinearGradient(0, s.y, 0, s.y + D); mg.addColorStop(0, '#d9a46a'); mg.addColorStop(0.5, '#bf8552'); mg.addColorStop(1, '#a87a62');
     ctx.fillStyle = mg; ctx.beginPath(); ctx.moveTo(L - 4, s.y);
