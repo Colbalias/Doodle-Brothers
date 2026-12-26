@@ -893,13 +893,14 @@ function updateCamera(dt) {
   if (alive.length) {
     const xs = alive.map(f => clamp(f.x, BLAST.left + 200, BLAST.right - 200));
     const ys = alive.map(f => clamp(f.y - 45, stageDef.tower ? TOWER.ceil : CAM_CEIL, CAM_FLOOR));
+    const kicked = alive.find(f => f.action && f.action.stage && f.action.kick); if (kicked) xs.push(kicked.action.kick.x0, kicked.action.kick.x1);   // (HALL OF PORTALS: the portal she's kicking them into stays in shot)
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     tx = lerp(STAGE.x + STAGE.w / 2, (minX + maxX) / 2, steady ? STEADY_CAM.follow : 0.8);        // follow the action (stage stays in view)
     ty = lerp(STAGE.y - 90, (minY + maxY) / 2, stageDef.tower ? (steady ? TOWER.steadyFollow : TOWER.follow) : steady ? STEADY_CAM.followY : 0.6);
     tz = clamp(Math.min(W / (maxX - minX + CAM_PAD.x), H / (maxY - minY + CAM_PAD.y)), stageDef.tower ? TOWER.zMin : stageDef.chamber ? CHAMBER.zMin : steady ? STEADY_CAM.zMin : CAM_ZOOM_MIN, steady ? STEADY_CAM.zMax : CAM_ZOOM_MAX);
     if (steady && wideFloor()) tx = clamp(tx, stageL() + 300, stageR() - 300);   // (the walk-off stage: stays over the playable part)
   }
-  let speed = steady ? STEADY_CAM.speed : 4;
+  let speed = alive.some(f => f.action && f.action.stage && f.action.kick) ? 10 : steady ? STEADY_CAM.speed : 4;
   if (stageDef.sanctum && alive.length) { const S = sanctumCam(alive, steady); tx = S.x; ty = S.y; tz = S.z; if (steady) speed = SANCTUM_CAM.speed; }
   // CLASH teleports: pull out to the whole arena (floor to sky) so you can see them zip all over it - and WIDE enough to keep
   // EVERYONE else in view too (multiplayer: a fight going on up on the skyscraper's roof doesn't drop out of shot)

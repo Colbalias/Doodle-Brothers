@@ -5052,12 +5052,12 @@ for (const k of ['jab', 'jab2', 'sideGround', 'upGround', 'downGround', 'runAtta
 // HAILIE: TORNADO SPIN (Kunimitsu) - she spins into them, and every press of J spins her again (a hit each turn). Up to SIX
 // is perfect - the last turn throws them. Press a SEVENTH time and she's spun herself silly: she falls over, dizzy.
 const H_SPIN = { seg: 0.16, max: 7, speed: 260, hit: { dmg: 2.4, base: 90, growth: 0, angle: 70, noStop: true }, fin: { dmg: 6, base: 430, growth: 5.4, angle: 40 }, dizzy: 1.3 };
-HAILIE_MOVES.runAttack = { name: 'Tornado Spin', startup: 0.05, active: 9, endlag: 0.2, landLag: 0.12,
+HAILIE_MOVES.runAttack = { name: 'Tornado Spin', knife: 'own', startup: 0.05, active: 9, endlag: 0.2, landLag: 0.12,
   wind: pose({ lean: 0.3, bob: -10, legA: [1.0, 1.0], legB: [-0.6, 0.4], armA: [-1.2, -0.4], armB: [0.6, -1.4] }),
   strike: pose({ lean: 0.05, bob: -6, legA: [0.3, 0.3], legB: [-0.3, 0.3], armA: [1.57, 0], armB: [-1.57, 0] }),
   step(f, a, dt, inp) {
     if (a.phase !== 'active') return false;
-    if (a.n === undefined) { a.n = 1; a.segT = 0; a.face0 = f.face; sfx.whoosh(true); }
+    if (a.n === undefined) { a.n = 1; a.segT = 0; a.face0 = f.face; sfx.knife(); }
     if (inp && (inp.atkTap || f.atkBuf > 0 || inp.atkHeld)) { if (a.segT > 0.02 || inp.atkHeld) a.queued = true; f.atkBuf = 0; }   // (TAP it or HOLD it - either keeps her spinning)
     a.segT += dt;
     f.vx = a.face0 * H_SPIN.speed; if (!f.ground) f.vy = Math.min(f.vy, 120);
@@ -5070,7 +5070,7 @@ HAILIE_MOVES.runAttack = { name: 'Tornado Spin', startup: 0.05, active: 9, endla
       if (a.hitG && a.hitG[g] && a.hitG[g].size) sfx.hit(0.4);
     }
     if (a.segT >= H_SPIN.seg) {
-      if (a.queued && a.n < H_SPIN.max) { a.n++; a.segT = 0; a.queued = false; sfx.whoosh(false); return true; }
+      if (a.queued && a.n < H_SPIN.max) { a.n++; a.segT = 0; a.queued = false; sfx.knife(); return true; }
       a.poseOverride = null; f.face = a.face0;
       if (a.n >= H_SPIN.max) {                                            // SEVEN: dizzy - she falls over
         f.action = { type: 'dizzy', t: 0, dur: H_SPIN.dizzy, fell: true }; f.vx *= 0.3;
@@ -5699,7 +5699,9 @@ CHARACTERS.OLDMAN.ult = { name: 'MAX POWER BLITZ',
 CHARACTERS.HUNTER.altUlt = { name: 'GIGANTIC ROAR', hunterMove: HUNTER_ROAR };
 // HAILIE: FLYING RAIJIN - she rings them with kunai, then teleports between them, cutting through them from every side (anyone
 // close by gets caught in it too) - and finishes with the knife through their chest: a launch that's PURELY HORIZONTAL
-CHARACTERS.HAILIE.ult = { name: 'KUNAI BARRAGE', hKunaiUlt: true };       // (I, transformed: a tracking kunai at everyone, then a Rasengan each)
+CHARACTERS.HAILIE.ult = { name: 'RAIJIN ZERO', hDome: true, hZero: true };   // (I, transformed: marked kunai, a clone, a golden cloak and a Rasengan from both sides at once. 74-raijin-zero-3d.js)
+CHARACTERS.HAILIE.altUlt = { name: 'HALL OF PORTALS', hDome: true };      // (DOWN + I: one very fast kunai; if it lands she's there, and kicks them across the stage into a portal - out into a dome of them, where she cuts through them out of every one. 73-portal-dome-3d.js)
+// (KUNAI BARRAGE - a tracking kunai at everyone, then a Rasengan each - has no button for now: { name: 'KUNAI BARRAGE', hKunaiUlt: true } puts it back on one)
 CHARACTERS.HAILIE.sideUlt = { name: 'RASENGAN DROP', hRasenDrop: true };   // (SIDE + I: one kunai - she teleports above them and drives a Rasengan down through them)
 CHARACTERS.HAILIE.upUlt = { name: 'FLYING RAIJIN', raijin: true, finalWind: H_POSE.stab, finalStrike: H_POSE.chest, final: { dmg: 6, base: 780, growth: 7, angle: 0 } };
 CHARACTERS.HAILIE.transformName = 'THE VOICES';
@@ -5738,7 +5740,7 @@ function updateRaijinUlt(U, dt) {
       hit(v); U.jolt = 0.06;
       for (const o of U.near) if (fighters.includes(o) && o.respawnTimer <= 0) hit(o);
       slashLine(v.x, v.y - 55, Math.atan2((v.y - 55) - k.y, v.x - k.x), 240, 0.12);
-      sfx.hit(0.5); sfx.vanish(0.4); shake = Math.max(shake, 6); hitstop = Math.max(hitstop, 0.015);
+      sfx.hit(0.5); sfx.knife(0.8); sfx.vanish(0.4); shake = Math.max(shake, 6); hitstop = Math.max(hitstop, 0.015);
       U.victimPose = U.n % 2 ? LV.hurtA : LV.hurtB; U.n++;
     }
     if (U.n >= RAIJIN.strikes && U.next <= 0) { U.phase = 'final'; U.t = 0; }
@@ -5749,7 +5751,7 @@ function updateRaijinUlt(U, dt) {
     U.userPose = U.t < RAIJIN.final * 0.6 ? H_POSE.stab2 : H_POSE.chest;
     if (U.t >= RAIJIN.final) {
       impactFrame = Math.max(impactFrame, 0.14); impactAt = { x: v.x, y: v.y - 60, ang: 0, all: true, focus: true };
-      burst(v.x, v.y - 60, [HL.gold, '#ffffff', HL.red], 40, U.dir > 0 ? 0 : Math.PI, 0.5, 900, { grav: 0 }); shake = Math.max(shake, 20); sfx.huge ? sfx.huge() : sfx.slam();
+      burst(v.x, v.y - 60, [HL.gold, '#ffffff', HL.red], 40, U.dir > 0 ? 0 : Math.PI, 0.5, 900, { grav: 0 }); shake = Math.max(shake, 20); sfx.knife(); sfx.huge ? sfx.huge() : sfx.slam();
       endRaijinUlt(U);
     }
   }

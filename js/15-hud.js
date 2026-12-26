@@ -90,6 +90,8 @@ function drawHUD() {
   if (leeF) { drawLeeCut(leeF); if (ultBanner) drawUltHUD(); return; }   // Colby's Primary Lotus
   const amaF = fighters.find(f => f.action && f.action.type === 'amaterasu' && f.action.freeze);
   if (amaF) { drawAmaCut(amaF); if (ultBanner) drawUltHUD(); return; }   // Flame King's Amaterasu: the eye
+  const domF = fighters.find(f => f.action && f.action.type === 'hDome' && f.action.freeze && !f.action.stage);
+  if (domF) { drawHailieDome(domF); return; }                        // Hailie's Hall of Portals (its own scene: nothing of the HUD over it)
   const tsuF = fighters.find(f => f.action && f.action.type === 'tsukuyomi');
   if (tsuF) { drawTsukuyomi(tsuF); if (ultBanner) drawUltHUD(); return; }   // Colbalias's Tsukuyomi: the sharingan, then the genjutsu world
    // Lance's Super Saiyan moment: the blue + the golden beams                       // Hunter's Legendary 3 cutscene: letterbox + the green glow

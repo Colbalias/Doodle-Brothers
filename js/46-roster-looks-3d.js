@@ -192,6 +192,7 @@ const KUNAI3 = () => mesh('kunai', K => {
   for (let k = 0; k < 4; k++) { const a = P[1 + k], b = P[1 + (k + 1) % 4]; q(P[5], a, b, k === 0 || k === 3 ? '#8a97aa' : '#4a5566'); q(P[0], a, b, k === 0 || k === 3 ? '#6f7b8e' : '#3a4352'); }
   tube(K, [[-9, 0, 0], [4, 0, 0]], 2.1, u => Math.floor(u * 12) % 2 ? '#f2efe6' : '#d5cfbf', { R: 24, round: 1 }); tube(K, u => [-12.5 + Math.cos(u * PI2) * 3.4, Math.sin(u * PI2) * 3.4, 0], 1.1, '#3a4352', { R: 18, C: 6, ref: Z });
 });
+R3.kunai = KUNAI3;                                                                                // (74 draws the thrown ones with it)
 const JRBLADE3 = () => mesh('jrblade', K => {
   grid(K, 16, 10, (i, r) => { const u = r / 10, x = lerp(8, 70, u), a = i / 16 * PI2, w = u > 0.88 ? lerp(3.2, 0.1, (u - 0.88) / 0.12) : 3.2; return [x, Math.cos(a) * w, Math.sin(a) * 1.1]; }, i => { const k = Math.abs(Math.sin(i / 16 * PI2)); return k > 0.9 ? '#ffffff' : '#ccd5e0'; }, { wrap: true, ol: 0.8 });
   tube(K, [[-11, 0, 0], [5, 0, 0]], 2.5, u => Math.floor(u * 9) % 2 ? '#7a2d24' : '#5e2019', { R: 18, round: 1 }); tube(K, [[6, -8.5, 0], [6, 8.5, 0]], 2.1, '#9aa6b4', { R: 2, round: 1, mode: 3 }); ball(K, [-12.5, 0, 0], [3, 3.3, 3], '#9aa6b4', { C: 10, R: 6, mode: 3 });
@@ -261,14 +262,45 @@ const FMANE = () => mesh('fmane', K => {
 });
 
 // ---------------- HEADGEAR ----------------
-const HOOD = col => mesh('hood' + col, K => {
-  const T = [-1, 0, 0], U = [0, -1, 0], edge = a => { const k = Math.cos(a); return (k > 0 ? lerp(116, 127, k) : lerp(116, 101, -k)) * RAD; };
-  dome(K, T, U, 44, 18, edge, (a, k, ph) => 13.7 + 1 * smo(0.75, 1, k) + 0.8 * Math.max(0, Math.cos(a)) * Math.sin(ph), (i, r) => r > 16 ? col : '#17171a', { uv: () => [0.5, 0.5, 0] });
-  for (const s of [-1, 1]) { tube(K, [[-0.5, -10.5, s * 6.5], [-1, -14, s * 7.6], [-1.6, -17, s * 8.4], [-2.4, -21, s * 9]], u => 4.4 * (1 - u) + 0.05, '#17171a', { flat: 0.6, C: 10, R: 8 }); tube(K, [[1.1, -11.6, s * 6.8], [1, -14.5, s * 7.8], [0.4, -16.5, s * 8.3], [-0.8, -18.6, s * 8.7]], u => 2.3 * (1 - u) + 0.03, col, { flat: 0.5, C: 8, R: 6, ol: 0 }); }   // (two little ears, lined)
+const HK = { ink: '#17171b', gold: '#f0c62e', goldD: '#9a7414', strap: '#2b2220', cyan: '#6fe6ff' };   // HAILIE's kit (after Wraith's anniversary suit)
+// a sleeve round a bone, from y0 to y1 along it: one clean colour
+const sleeve = (K, y0, y1, r0, r1, col, o = {}) => grid(K, 20, 6, (i, r) => { const a = i / 20 * PI2, u = r / 6, q = lerp(r0, r1, u) + (o.puff || 0) * Math.sin(u * Math.PI); return [Math.cos(a) * q, lerp(y0, y1, u), Math.sin(a) * q * (o.w || 1)]; }, col, { wrap: true });
+const HOOD = col => mesh('hood' + col, K => {                                                     // loose cloth: a peak over her brow, a soft point hanging off the back, creases, and a thick rolled edge standing clear of the mask
+  const T = nrm([-0.95, -0.3, 0]), U = nrm([0.3, -0.95, 0]), C = 72, R = 22, dk = shade(col, 0.72), g2 = (x, w) => Math.exp(-x * x / (w * w));
+  const edge = a => { const k = Math.cos(a); return (k > 0 ? lerp(112, 121, k) + 9 * g2(Math.sin(a), 0.3) : lerp(112, 116, -k)) * RAD; }, fold = (a, k) => Math.sin(Math.abs(d3Wrap(a)) * 8 + k * 3.4);
+  const pt = (a, k) => { const ph = Math.max(0.0005, edge(a) * k), s = Math.sin(ph), c = Math.cos(ph), up = Math.max(0, Math.cos(a)), q = 14 + 5.5 * g2(ph, 0.5) + 2.3 * smo(0.72, 1, k) + 2.6 * g2(d3Wrap(a), 0.42) * smo(0.55, 1, k) + 0.6 * fold(a, k) * smo(0.2, 0.55, k) * (1 - 0.75 * up); return [(T[0] * c + U[0] * Math.cos(a) * s) * q, (T[1] * c + U[1] * Math.cos(a) * s) * q + 2.2 * g2(ph, 0.5), Math.sin(a) * s * q]; };
+  grid(K, C, R, (i, r) => pt(i / C * PI2, r / R), col, { wrap: true, ctr: [0, 0, 0] });
+  for (const s of [-1, 1]) for (const [a0, a1, k0, k1] of [[1.0, 1.3, 0.3, 0.8], [1.75, 1.95, 0.22, 0.88], [2.5, 2.45, 0.35, 0.9]]) tube(K, u => mul(pt(s * lerp(a0, a1, u), lerp(k0, k1, u)), 1.005), u => 0.12 + 0.6 * Math.sin(u * Math.PI), dk, { R: 14, C: 6, ol: 0 });   // creases
+  tube(K, u => pt(u * PI2 * 0.9999, 1), 1.5, dk, { R: 60, C: 8, ol: 0.7 });                        // the rolled edge
+  for (const s of [-1, 1]) { const O = pt(s * 0.52, 0.86), n = nrm(O), A = nrm(crs(n, [1, 0, 0]).map(v => v * -s)), B = crs(A, n).map(v => v * -s), tri3 = k => [[-3.4 * k, 2.2 * k], [3.8 * k, 1.4 * k], [1.4 * k, -3.6 * k]];
+    plate(K, tri3(1.05), add(O, n, 0.5), A, B, 1.5, HK.gold, { mode: 3, ol: 0.7 }); plate(K, tri3(0.45), add(O, n, 1), A, B, 1.5, HK.ink, { ol: 0 }); }
 });
-const MASK = () => mesh('mask', K => {
-  dome(K, [1, 0, 0], [0, -1, 0], 48, 14, a => (Math.cos(a) > 0 ? 56 : 74) * RAD, (a, k, ph) => { const z = Math.sin(a) * Math.sin(ph), y = -Math.cos(a) * Math.sin(ph); return 12.9 + 1.5 * Math.exp(-z * z * 34) * smo(-0.7, 0.1, -Math.abs(y - 0.1) + 0.3) + 0.5 * smo(0.35, 0.8, y) - 0.4 * k; }, (i, r) => { const s = Math.sin(i / 48 * PI2); return Math.abs(s) < 0.13 && r > 1 ? '#fff1b8' : '#e8b23a'; }, { mode: 3, uv: () => [0.5, 0.5, 3] });
-  for (const s of [-1, 1]) { const V = k => [[14.4, -0.8, s * 1.3], [13.4, -2.1, s * 4.6], [11.6, -3.3, s * 7.6], [9, -4.4, s * 10]].map(p => [p[0] * k, p[1], p[2] * k]); tube(K, V(1.02), 1.5, '#7fe0ff', { mode: 1, ol: 0, C: 8, ref: [0, 1, 0], flat: 0.7 }); tube(K, V(1.07), 0.6, '#e8fbff', { mode: 1, ol: 0, C: 6 }); tube(K, V(0.97), 2.4, '#5a3d0c', { ol: 0, flat: 0.6, C: 8, ref: [0, 1, 0] }); tube(K, [[13, 4, s * 1.4], [11, 5.4, s * 6]], 0.45, '#7a5612', { ol: 0, R: 3, line: 1 }); }
+const MASK = () => mesh('mask', K => {                                                            // a sharp gold faceplate down to a point over black, two slim glowing eyes - no mouth
+  dome(K, [1, 0, 0], [0, -1, 0], 40, 10, () => 72 * RAD, () => 12.9, HK.ink, { ol: 0 });
+  const on = (az, y, out = 0) => { const q = Math.sqrt(Math.max(1, 13.5 * 13.5 - y * y)) + 1.7 * Math.max(0, 1 - Math.abs(az) / 0.42) * smo(-10, -1, y) * (1 - 0.6 * smo(3, 10, y)) + out; return [Math.cos(az) * q, y, Math.sin(az) * q * 0.97]; };
+  grid(K, 28, 14, (i, r) => { const u = i / 14 - 1, k = Math.abs(u); return on(u * 1.02, lerp(-9.6 + 2.2 * k, 10.2 - 7.4 * Math.pow(k, 0.8), r / 14)); }, HK.gold, { ctr: [0, 0, 0], solid: 1, mode: 3, ol: 0.7 });
+  for (const s of [-1, 1]) {
+    const eye = (a0, a1, y0, y1, o) => [0, 1, 2, 3].map(n => on(s * lerp(a0, a1, n / 3), lerp(y0, y1, n / 3), o));
+    tube(K, eye(0.2, 0.74, -1.1, -2.7, -0.3), 1.9, HK.ink, { ol: 0, flat: 0.55, C: 8, R: 10, line: 1, ref: [0, 1, 0], round: 1 }); tube(K, eye(0.27, 0.66, -1.3, -2.45, 0.35), u => 1.05 * (1 - 0.35 * u), HK.cyan, { mode: 1, ol: 0, C: 8, R: 10, line: 1, ref: [0, 1, 0], flat: 0.6, round: 1 });
+  }
+});
+const HSHIN = col => mesh('hshin' + col, K => { sleeve(K, 10, 22.5, 4.8, 4.2, col); sleeve(K, 8.4, 10.4, 5.1, 5.1, HK.ink); });                // the boots, with a black cuff
+const HTHIGH = () => mesh('hthigh', K => grid(K, 18, 6, (i, r) => { const a = i / 18 * PI2, u = r / 6, q = lerp(5.9, 4.7, u); return [Math.cos(a) * q, lerp(1, 25, u), Math.sin(a) * q]; }, '#222228', { wrap: true, mode: 3 }));   // (shiny black leather)
+const HKNEE = col => mesh('hknee' + col, K => { for (const [a0, y0, y1, q, c] of [[1.1, -4.4, 4.8, 5.6, col], [0.8, -3.1, 3.5, 6.3, '#26262b']]) grid(K, 12, 6, (i, r) => { const a = lerp(-a0, a0, i / 12), v = r / 6 * 2 - 1, R0 = q + 0.7 * (1 - v * v); return [Math.cos(a) * R0, lerp(y0, y1, r / 6), Math.sin(a) * R0]; }, c, { ctr: [0, 0, 0], solid: 1, ol: 0.7 }); });
+const HPOUCH = (col, s) => mesh('hpouch' + col + s, K => { for (const x of [-3, 2.9]) { const at = (y0, y1, w, t, c) => plate(K, [[x - w, y0], [x + w, y0], [x + w, y1], [x - w, y1]], [0, 0, s * 6.6], [1, 0, 0], [0, 1, 0], t, c); at(-3.6, 5.6, 2.5, 3.4, '#26262b'); at(-4.2, -0.6, 2.75, 4.2, col); } });   // (two on the outside of each thigh, with coloured flaps)
+const HARMUP = () => mesh('harmup', K => { sleeve(K, 4.5, 13, 4.8, 4.4, HK.gold); sleeve(K, 3.4, 5, 5.1, 5.1, HK.ink); });     // (gold sleeves)
+const HARMLO = col => mesh('harmlo' + col, K => { sleeve(K, 0.5, 11, 4.5, 4.1, HK.ink); sleeve(K, 10.2, 12.4, 4.5, 4.5, col); });  // (black gauntlets, the glove's cuff)
+const HCHEST = col => mesh('hchest' + col, K => sleeve(K, -5.5, -20.5, 5.6, 6.7, col, { w: 1.3 }));
+const HCOWL = col => mesh('hcowl' + col, K => {                                                   // the hood's cloth, draped in folds over her shoulders and down to a point on her chest
+  const dk = shade(col, 0.72), f = (a, u) => Math.sin(Math.abs(d3Wrap(a)) * 5 + u * 4);
+  const at = (a, u) => { const k = Math.cos(a), q = lerp(6.4, 9.6, Math.sqrt(u)) + 0.6 * f(a, u) * u; return [k * q, lerp(-8, 3.6 + 5 * Math.pow(Math.max(0, k), 3) + 1.5 * Math.max(0, -k), u), Math.sin(a) * q * 1.3]; };
+  grid(K, 48, 10, (i, r) => at(i / 48 * PI2, r / 10), col, { wrap: true }); tube(K, u => at(u * PI2 * 0.9999, 1), 0.7, dk, { R: 48, C: 6, ol: 0.5 });
+  for (const a of [-2.5, -1.2, -0.45, 0.45, 1.2, 2.5]) tube(K, u => { const p = at(a * lerp(1.12, 0.92, u), lerp(0.4, 0.92, u)); return [p[0] * 1.01, p[1], p[2] * 1.01]; }, u => 0.12 + 0.5 * Math.sin(u * Math.PI), dk, { R: 8, C: 6, ol: 0 });
+});
+const HBELT = col => mesh('hbelt' + col, K => {                                                   // the big gold buckle, the white lettering, and the little device with its light at the back
+  plate(K, [[-3.6, -2.6], [3.6, -2.6], [3.6, 2.6], [-3.6, 2.6]], [8.3, 0, 0], Z, [0, 1, 0], 1.7, HK.gold, { mode: 3 }); plate(K, [[-1.7, -1], [1.7, -1], [1.7, 1], [-1.7, 1]], [9.2, 0, 0], Z, [0, 1, 0], 0.6, HK.goldD, { ol: 0 });
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = s * (0.74 + i * 0.25), n = [Math.cos(a), 0, Math.sin(a)], t = [-n[2], 0, n[0]], bit = (x, y, w, h) => plate(K, [[x - w, y - h], [x + w, y - h], [x + w, y + h], [x - w, y + h]], mul(n, 7.95), t, [0, 1, 0], 0.7, '#f4f0ea', { ol: 0 }); bit(0, i % 2 ? -0.75 : 0.05, 0.62, 0.2); bit(i % 2 ? 0.2 : -0.3, 0, 0.2, 0.95); }
+  boxy(K, -8.6, -5.6, -5.4, 0.4, 6.4, '#26262b'); tube(K, [[-8.8, -4, -2], [-8.8, -4, 2]], 0.7, HK.cyan, { mode: 1, ol: 0, R: 3 });
 });
 const HELM = (g, d2, lt, k) => mesh('helm' + g + lt, K => {                                        // an ASTARTES helm: a round dome, a black faceplate, two red lenses and the grille
   ball(K, [-0.4, -1, 0], [14.6, 14.8, 14.2], g, { C: 26, R: 16 }); tube(K, u => { const a = lerp(-0.5, 2.4, u); return [-0.4 + Math.cos(a) * 15, -1 - Math.sin(a) * 15.1, 0]; }, 1.5, lt, { R: 18, round: 1, ol: 0.4 });
@@ -317,20 +349,22 @@ const WHO = {
     const { cap, main, legA, legB } = g; for (const L of [legB, legA]) { cap(L.root, L.knee, 5.4, 4.7, main); cap(L.knee, L.P(0.94), 4.7, 4.2, main); const H = add(L.P(0.92), L.sole, 0.2); cap(add(H, L.toe, -1), add(H, L.toe, 6.5), 3.9, 3.5, main); }
     torso(g, main, 5.8, 6.4, 1.3); neck(g, main, 3.9); for (const J of g.arms) arm(g, J, main, main, 4.6, main, 4.7); cap(g.head, g.head, 12.4, 12.4, main);
   },
-  // ---------------- HAILIE: quick, light, low. A black hood, a gold mask, boots that burn gold to orange, a kunai held backwards ----------------
+  // ---------------- HAILIE: quick, light, low. A red hood and a sharp gold mask, red over black, gold sleeves, a long cape-tail, a kunai held backwards ----------------
   hailie(g) {
-    const { cap, main, legA, legB, hip, chest, up, fw, head } = g, K = HL.black, body = main;
+    const { cap, main, legA, legB, hip, chest, up, fw, head } = g, K = HK.ink, body = main;
     for (const L of [legB, legA]) {
-      cap(L.root, L.knee, 5.6, 4.4, '#19191c'); cap(L.knee, L.P(0.45), 4.4, 4.3, '#19191c'); const o = [0.2, 0, L.sd]; cap(add(L.T(0.05), o, 5.2), add(L.knee, o, 4.1), 0.75, 0.75, body, null, 1, 0); cap(add(L.knee, o, 4.1), add(L.P(0.4), o, 4), 0.75, 0.75, body, null, 1, 0);
-      cap(L.P(0.42), L.P(0.66), 5.2, 4.8, HL.gold); cap(L.P(0.4), L.P(0.4), 5.7, 5.7, '#fbd56a', L.sh, 0.28, 0.5); cap(L.P(0.68), L.P(0.9), 4.9, 4.2, HL.orange); shoe(g, L, HL.orange, '#a8400a', 3.6, 7);
+      cap(L.root, L.knee, 5.6, 4.5, K); cap(L.knee, L.P(0.5), 4.4, 4.3, K); cap(L.P(0.5), L.P(0.92), 4.1, 3.8, body); g.onB(HTHIGH(), L.root, L.td); g.onB(HSHIN(body), L.knee, L.sh); g.onB(HKNEE(body), L.knee, nrm(add(L.td, L.sh)));
+      cap(L.T(0.36), L.T(0.36), 6.3, 6.3, HK.strap, L.td, 0.2, 0.4); g.onB(HPOUCH(body, L.sd), L.T(0.36), L.td); shoe(g, L, body, K, 3.7, 7);
     }
-    cap(hip, add(hip, up, 5), 6.1, 5.2, '#19191c', Z, 1.2); cap(add(hip, up, 6), add(chest, up, -2.5), 5, 6.3, body, Z, 1.28);   // (slim through the waist)
-    const S = (u, f, z) => add(add(add(hip, up, u), fw, f), Z, z); for (const s of [-1, 1]) { cap(S(22, 2.8, s * 6), S(13, 6.6, s * 0.6), 1.5, 1.5, K, null, 1, 0.3); cap(S(22, -2.5, s * 6), S(12, -6.2, s * 1), 1.5, 1.5, K, null, 1, 0.3); cap(S(23.4, 0, s * 6.4), S(23.4, 0, s * 6.4), 2.4, 2.4, K, null, 1, 0.4); }
-    cap(S(13, 6.4, 0), S(4.5, 5.8, 0), 1.6, 1.5, K, null, 1, 0.3); belt(g, 4, 7.2, K, 0.36); g.onT(EMB('hbuckle', q => plate(q, [[-2.8, -2.8], [2.8, -2.8], [2.8, 2.8], [-2.8, 2.8]], [7.4, 0, 0], Z, [0, 1, 0], 1.6, HL.gold, { mode: 3 })), S(4, 0, 0));
-    cap(S(23, 0, 0), S(23, 0, 0), 7.2, 7.2, K, up, 0.55); cap(add(chest, up, 2), add(head, up, -8), 4.6, 4.8, K);                   // the scarf
-    const w = g.wx * (g.fig.face), t = Math.sin(time * 3); for (const s of [-1, 1]) g.lock([add(chest, [-5, -1, s * 1.5]), add(chest, [-11 + w * 0.4, 4, s * 3]), add(chest, [-15 + w + t, 12 - g.wy * 0.5, s * 4.5]), add(chest, [-17 + w * 1.6 - t, 22 - g.wy, s * 6])], u => 3.6 * (1 - u * 0.75), u => u > 0.86 ? body : '#17171a', { flat: 0.3, ref: Z, R: 14 });   // the hood's tail
-    for (const J of g.arms) { arm(g, J, body, body, 4.2, body, 4.1); cap(mix(J.el, J.hand, 0.55), mix(J.el, J.hand, 0.88), 4, 3.7, K); }
-    cap(head, head, 12, 12, '#17171a'); g.put3(HOOD(body), head); g.put3(MASK(), head);
+    cap(hip, add(hip, up, 5), 6.1, 5.4, K, Z, 1.2); cap(add(hip, up, 6), add(chest, up, -2.5), 5, 6.3, body, Z, 1.28); g.onT(HCHEST(body));   // (slim through the waist)
+    const S = (u, f, z) => add(add(add(hip, up, u), fw, f), Z, z); for (const s of [-1, 1]) { cap(S(21, 4.4, s * 6), S(13.5, 7.2, s * 0.8), 1.7, 1.7, HK.strap, null, 1, 0.4); cap(S(21, -4.4, s * 6), S(12, -7, s * 1), 1.7, 1.7, HK.strap, null, 1, 0.4); }
+    cap(S(12.4, 7.2, -5), S(12.4, 7.2, 5), 1.7, 1.7, HK.strap, null, 1, 0.4); cap(S(12.4, 5, 5.4), S(12.4, -5, 5.4), 1.6, 1.6, HK.strap, null, 1, 0.3); cap(S(12.4, 5, -5.4), S(12.4, -5, -5.4), 1.6, 1.6, HK.strap, null, 1, 0.3);   // the harness
+    belt(g, 1, 7.6, HK.strap, 0.24); belt(g, 4.6, 7.9, body, 0.32); g.onT(HBELT(body), S(4.6, 0, 0));
+    cap(add(chest, up, 1), add(head, up, -8), 4.8, 5, K); g.onT(HCOWL(body), chest);                                            // the hood's collar, over her shoulders
+    const w = g.wx * g.fig.face, t = Math.sin(time * 3), flat = Math.abs(d3Wrap(g.spin)) < 0.3;                                   // the CAPE: one long tail off the back of the hood, over her right shoulder blade
+    g.cloth(8, 15, (i, r) => { const u = (r > 10 ? r - 1 : r) / 14, q = u * u, z = (i / 8 - 0.5) * lerp(9, 12, u), y = chest[1] - 2 + 41 * u - g.wy * 0.9 * q - Math.abs(w) * 0.5 * q; return [chest[0] - 7.2 - 5.5 * Math.sqrt(u) + w * 1.5 * q + (t * 1.4 + Math.sin(time * 4 + i * 0.8) * 0.7) * q + 0.8 * Math.sin(i / 8 * PI2) * u, flat ? Math.min(y, -2.5) : y, 2.5 + z]; }, (i, r) => r > 10 ? body : K);   // (rows 10 and 11 sit together: a clean edge where the red end starts)
+    for (const J of g.arms) { cap(J.root, J.el, 4.2, 3.6, body); cap(J.el, J.hand, 4, 3.3, K); cap(J.hand, J.hand, 4.2, 4.2, body); g.onB(HARMUP(), J.root, nrm(sub(J.el, J.root))); g.onB(HARMLO(body), J.el, nrm(sub(J.hand, J.el))); }
+    cap(head, head, 12, 12, K); g.put3(HOOD(body), head); g.put3(MASK(), head);
   },
   // ---------------- COLBALIAS: Colby from somewhere worse. Red war plate, ash hair to his shoulder blades, red eyes, always smoking ----------------
   colbalias(g) {

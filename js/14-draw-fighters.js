@@ -126,7 +126,7 @@ function basePose(p) {
   if (a && a.type === 'cruelSun' && a.pose) return { ...a.pose };   // Colten: THE SUN
   if (a && (a.type === 'madCb' || a.type === 'madPup' || a.type === 'madVictim') && a.pose) return { ...a.pose };    // Colbalias: his comeback
   if (a && a.type === 'amaterasu' && a.pose) return { ...a.pose };  // Flame King: Amaterasu
-  if (a && (a.type === 'hL3Cut' || a.type === 'ss1Cut' || a.type === 'ssj2Cut' || a.type === 'tsukuyomi' || a.type === 'tsukuVictim' || a.type === 'sgCut' || a.type === 'sgVictim' || a.type === 'fxSac' || a.type === 'leeUlt' || a.type === 'leeVictim' || a.type === 'hGrindCut') && a.pose) return { ...a.pose };   // Hunter powering up into Legendary 3
+  if (a && (a.type === 'hL3Cut' || a.type === 'ss1Cut' || a.type === 'ssj2Cut' || a.type === 'tsukuyomi' || a.type === 'tsukuVictim' || a.type === 'hDome' || a.type === 'hDomeVictim' || a.type === 'sgCut' || a.type === 'sgVictim' || a.type === 'fxSac' || a.type === 'leeUlt' || a.type === 'leeVictim' || a.type === 'hGrindCut') && a.pose) return { ...a.pose };   // Hunter powering up into Legendary 3
   if (a && a.type === 'beamClash') { const q = { ...a.pose }; q.lean += Math.sin(p.anim * 70) * 0.04; return q; }   // pushing his beam, shaking
   if (a && a.type === 'attack') {
     const m = a.move;
@@ -2236,7 +2236,7 @@ function drawFighter(p) {
     if (a.bones) { drawBonePile(p, a); return; }
   }
   const tired = a && a.level > 0;
-  const intangible = isIntangible(p) && p.invuln <= 0 && !sceneHeld(p) && !(a && ['shipUlt', 'broadside', 'sunFrozen', 'clash', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'uiTransform', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut'].includes(a.type)) && !(a && a.move && (a.move.dragonFist || a.move.finalExp));   // not dodging
+  const intangible = isIntangible(p) && p.invuln <= 0 && !sceneHeld(p) && !(a && ['shipUlt', 'broadside', 'sunFrozen', 'clash', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'uiTransform', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'hDome', 'tsukuVictim', 'hDomeVictim', 'sgCut', 'sgVictim', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut'].includes(a.type)) && !(a && a.move && (a.move.dragonFist || a.move.finalExp));   // not dodging
   const blink = p.invuln > 0 && Math.floor(p.invuln * 12) % 2 === 0;
   const charging = a && a.type === 'attack' && a.phase === 'charge';
   const chargeFlash = charging && Math.floor(p.anim * 16) % 2 === 0;

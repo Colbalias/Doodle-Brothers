@@ -495,7 +495,8 @@ const MOVESETS = {
     { title: 'TRANSFORM + ULTIMATE (I)', rows: [
       ['I (FULL METER)', 'THE VOICES', 'Harder, faster - and three AUTOMATIC phase-outs when a hit is coming.'],
       ['UP + I (TRANSFORMED)', 'Flying Raijin', 'A lunge - whoever it catches is ringed with kunai and cut from every side as she teleports between them (anyone close gets caught too), then the knife through the chest: a purely horizontal launch.'],
-      ['I (TRANSFORMED)', 'Kunai Barrage', 'A TRACKING kunai at every enemy on the stage. Perfect block it to knock it away (or dodge it) - otherwise it sticks, and she teleports to each of them in turn with a fully charged RASENGAN.'],
+      ['I (TRANSFORMED)', 'Raijin Zero', 'Three marked kunai at the nearest enemy. If one lands, she is already there: a kick, a clone, cuts from every kunai at once - then a golden cloak goes up round her and she drives a RASENGAN into them from the front while the clone strikes from behind. Dodge or perfect block the kunai to get away.'],
+      ['DOWN + I (TRANSFORMED)', 'Hall of Portals', 'One very fast kunai, thrown straight ahead. If it lands she is already there, kicking them across the stage into a portal - and out into a DOME OF PORTALS with her waiting in every one. She comes out of them one after another, cutting straight through them, faster and faster, before it all bursts. Jump or dodge the kunai, or perfect block it, to get away.'],
       ['SIDE + I (TRANSFORMED)', 'Rasengan Drop', 'One kunai. If it sticks, she teleports right above them and drops a fully charged RASENGAN on them - driven into the floor, then they bounce off it and fly STRAIGHT UP (off the stage: spiked down). Perfect block or dodge the kunai to stop it.'] ] } ] },
   FLAMEKING: { blurb: 'A wandering swordsman wreathed in living fire. Trap them in fire, bounce their shots back, and bury them in the floor.', sections: [
     { title: 'J', rows: [

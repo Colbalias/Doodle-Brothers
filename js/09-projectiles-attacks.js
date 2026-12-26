@@ -1341,6 +1341,7 @@ function beginActive(f, a) {
   const sawSwing = f.char === 'COLTEN' && !f.minion && !coltenFist(f) && f.weapon === 'sword' && moveUsesScythe(m) && !['runAttack', 'jab3', 'downGround', 'neutralRanged'].includes(a.key);   // (not his kicks, shots or the counter)
   if (sawSwing && coltenAxeSfx(f)) {}                                // (the POWER AXE: Colby's scythe sounds, for now)
   else if (sawSwing) coltenSwing(f, a.key === 'jab' ? 'swipe' : a.key === 'jabB' ? 'swipe2' : a.key === 'jab2' ? 'follow' : 'vary');   // COLTEN: the CHAINSWORD (the 2nd hit of his J string: the follow-through)
+  else if (m.knife) { if (m.knife !== 'own') sfx.knife(); }          // HAILIE's knife ('own': the move times its cuts itself)
   else sfx.whoosh(!!(m.sweep || m.spinScythe || a.mult > 1.3));      // swing sound
   // AIDEN releasing a CHARGED move: a burst of fire blasts out the way he swings (bigger the longer he held it)
   const cf0 = a.cfrac ?? (a.mult - 1) / CHARGE_BONUS;

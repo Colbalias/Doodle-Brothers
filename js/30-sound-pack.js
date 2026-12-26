@@ -12,6 +12,7 @@ const SPACK = {
   fireS: { src: 'sounds/battle/sfx-fire-s.wav', vol: 0.55 },
   fireSDmg: { src: 'sounds/battle/sfx-fire-s-damage.wav', vol: 0.6 },
   fireL: { src: 'sounds/battle/sfx-fire-l.wav', vol: 0.65 },
+  hailieKnife: { src: 'sounds/battle/hailie-slash.wav', vol: 0.85 },   // (every cut HAILIE makes with her knife: sfx.knife)
   fireLLDmg: { src: 'sounds/battle/sfx-fire-ll-damage.wav', vol: 0.7 },
 };
 const spackEls = {};

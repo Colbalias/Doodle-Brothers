@@ -955,7 +955,7 @@ function hailieStrike(f, t) {
   hTeleport(f, t.x - dir * 44, t.y); f.face = dir;
   if ((f.rasen || 0) > 0) { rasenHit(f, t); f.action = { type: 'land', t: 0, dur: 0.2 }; return; }
   hHit(f, t, { dmg: 6, base: 90, growth: 0, angle: 40 }, t.x - dir * 10, t.y - 60);
-  slashLine(t.x, t.y - 60, dir > 0 ? 0.3 : Math.PI - 0.3, 120, 0.12);
+  slashLine(t.x, t.y - 60, dir > 0 ? 0.3 : Math.PI - 0.3, 120, 0.12); sfx.knife();
   f.action = { type: 'attack', key: 'hStrike', move: H_STRIKE, btn: 'spc', phase: 'active', t: 0, charge: 0, mult: 1, hit: new Set(), air: !f.ground, started: time, startupMul: 1, target: t };
 }
 // throws them AT her nearest portal (they come out the other side) - no portal out: straight down into the ground
@@ -1417,24 +1417,24 @@ const HAILIE_MOVES = {
   counter: STICKMAN_MOVES.counter,
   // NEUTRAL J: a 3-hit string - a DOWN strike, a SIDE slash, an UP slash that pops them up the same little bit at ANY percent
   // (so she can always follow it). Every hit carries her forward.
-  jab: { name: 'Knife Drop', startup: 0.04, active: 0.06, endlag: 0.12, combo: 'jab2', lunge: 680, lungeFriction: 0.32,
+  jab: { name: 'Knife Drop', knife: true, startup: 0.04, active: 0.06, endlag: 0.12, combo: 'jab2', lunge: 680, lungeFriction: 0.32,
     hitboxes: [{ x: 34, y: -46, r: 26, dmg: 4, base: 110, growth: 0.3, angle: 55 }],
     wind: pose({ lean: -0.1, armA: [2.6, 0.4], armB: [0.4, -1.6], legA: [0.5, 0.4], legB: [-0.5, 0.2] }),
     strike: pose({ lean: 0.45, bob: -6, armA: [1.0, 0.1], armB: [0.2, -1.5], legA: [0.8, 0.5], legB: [-0.7, 0.2] }) },
-  jab2: { name: 'Side Slash', startup: 0.04, active: 0.07, endlag: 0.13, combo: 'jab3', lunge: 720, lungeFriction: 0.32,
+  jab2: { name: 'Side Slash', knife: true, startup: 0.04, active: 0.07, endlag: 0.13, combo: 'jab3', lunge: 720, lungeFriction: 0.32,
     hitboxes: [{ x: 42, y: -62, r: 28, dmg: 4, base: 130, growth: 0.3, angle: 45 }],
     wind: pose({ lean: 0.1, armA: [-1.2, -0.6], armB: [0.5, -1.6], legA: [0.6, 0.4], legB: [-0.6, 0.2] }),
     strike: pose({ lean: 0.4, armA: [1.7, 0.05], armB: [-0.6, -1.0], legA: [0.9, 0.5], legB: [-0.8, 0.1] }) },
-  jab3: { name: 'Rising Slash', startup: 0.05, active: 0.08, endlag: 0.2, lunge: 700, lungeFriction: 0.32,
+  jab3: { name: 'Rising Slash', knife: true, startup: 0.05, active: 0.08, endlag: 0.2, lunge: 700, lungeFriction: 0.32,
     hitboxes: [{ x: 34, y: -88, r: 32, dmg: 6, base: 560, growth: 0, angle: 84 }],
     wind: pose({ lean: 0.4, bob: -10, armA: [0.4, 0.1], armB: [-0.8, -1.0], legA: [0.9, 0.9], legB: [-0.6, 0.3] }),
     strike: pose({ lean: -0.2, bob: 2, armA: [2.9, 0.05], armB: [-1.0, -0.8], legA: [0.4, 0.2], legB: [-0.5, 0.3] }) },
-  dashAttack: { name: 'Slide Cut', startup: 0.06, active: 0.14, endlag: 0.24, lunge: 720, lungeFriction: 0.35,
+  dashAttack: { name: 'Slide Cut', knife: true, startup: 0.06, active: 0.14, endlag: 0.24, lunge: 720, lungeFriction: 0.35,
     hitboxes: [{ x: 30, y: -22, r: 30, dmg: 8, base: 380, growth: 5, angle: 70 }],
     wind: pose({ lean: 0.3, bob: -10, armA: [0.4, -1.4], legA: [0.9, 0.9], legB: [-0.6, 0.3] }),
     strike: pose({ lean: -0.7, bob: -30, legA: [1.5, 0.05], legB: [0.4, 1.6], armA: [1.2, 0.05], armB: [-0.9, -0.2] }) },
   // SIDE J: PHASE DASH (Mythra) - she streaks across the stage, wide slashing arcs as she goes
-  sideGround: { name: 'Phase Dash', startup: 0.08, active: 0.42, endlag: 0.38, whiffLag: 0.12, landLag: 0.12, travel: 1150, hover: true,   // (whiffLag: miss it = 0.5s endlag)
+  sideGround: { name: 'Phase Dash', knife: 'own', startup: 0.08, active: 0.42, endlag: 0.38, whiffLag: 0.12, landLag: 0.12, travel: 1150, hover: true,   // (whiffLag: miss it = 0.5s endlag)
     hitboxes: [{ x: 30, y: -60, r: 48, dmg: 3.5, base: 140, growth: 0, angle: 40, from: 0, to: 0.1, group: 0 },
                { x: 30, y: -60, r: 48, dmg: 3.5, base: 140, growth: 0, angle: 40, from: 0.14, to: 0.24, group: 1 },
                { x: 34, y: -60, r: 52, dmg: 7, base: 360, growth: 5.1, angle: 38, from: 0.28, to: 0.42, group: 2 }],   // (finisher 420/6 -> 360/5.1: -15% knockback)
@@ -1448,14 +1448,14 @@ const HAILIE_MOVES = {
           if (t.action && t.action.type === 'hitstun') a.landed = true;
         }
         const k = Math.floor(a.t / 0.14);
-        if (k !== a.lastArc) { a.lastArc = k; const up = k % 2 ? 0.7 : -0.7; slashLine(f.x + f.face * 46, f.y - 60, f.face > 0 ? up : Math.PI - up, 220, 0.16); sfx.whoosh(false); }
+        if (k !== a.lastArc) { a.lastArc = k; const up = k % 2 ? 0.7 : -0.7; slashLine(f.x + f.face * 46, f.y - 60, f.face > 0 ? up : Math.PI - up, 220, 0.16); sfx.knife(); }
         if (Math.random() < dt * 50) ghosts.push({ fig: figureOf(f), life: 0.15, max: 0.15, color: HL.red });
       }
       return false;
     } },
   // UP J (ground): SPIN SLASH - a spinning cyclone of flat SIDE SLASHES with the knife held straight out: three cuts that keep
   // them in it (both sides), then a last big one that launches them up
-  upGround: { name: 'Spin Slash', startup: 0.06, active: 0.42, endlag: 0.2, mirrorSpin: 0.045,
+  upGround: { name: 'Spin Slash', knife: 'own', startup: 0.06, active: 0.42, endlag: 0.2, mirrorSpin: 0.045,
     hitboxes: [0, 1, 2].flatMap(i => [{ x: 40, y: -56, r: 40, dmg: 3, base: 90, growth: 0, angle: 80, noStop: true, from: i * 0.1, to: i * 0.1 + 0.08, group: i },
                                        { x: -40, y: -56, r: 40, dmg: 3, base: 90, growth: 0, angle: 100, noStop: true, from: i * 0.1, to: i * 0.1 + 0.08, group: i }])
       .concat([{ x: 42, y: -60, r: 46, dmg: 9, base: 400, growth: 5.45, angle: 78, from: 0.32, to: 0.42, group: 3 },     // (launcher 470/6.4 -> 400/5.45: -15% knockback)
@@ -1467,14 +1467,14 @@ const HAILIE_MOVES = {
       const k = Math.floor(a.t / 0.1);
       if (k !== a.lastCut) {                                       // a fresh flat slash each turn round
         a.lastCut = k; const side = k % 2 ? -1 : 1;
-        slashLine(f.x + side * 44, f.y - 58, side > 0 ? 0.08 : Math.PI - 0.08, 190, 0.14); sfx.whoosh(false);
+        slashLine(f.x + side * 44, f.y - 58, side > 0 ? 0.08 : Math.PI - 0.08, 190, 0.14); sfx.knife();
       }
       if (Math.random() < dt * 40) ghosts.push({ fig: figureOf(f), life: 0.12, max: 0.12, color: HL.red });
       return false;
     } },
   // DOWN J (ground): BACK-AND-FORTH - still facing forward, a reverse-grip BACK SLASH behind her... straight into a quick
   // FORWARD SLASH in front (the back cut sends them past her, into the front one)
-  downGround: { name: 'Back-and-Forth', startup: 0.06, active: 0.22, endlag: 0.2,
+  downGround: { name: 'Back-and-Forth', knife: 'own', startup: 0.06, active: 0.22, endlag: 0.2,
     hitboxes: [{ x: -44, y: -40, r: 32, dmg: 5, base: 240, growth: 1.5, angle: 60, from: 0, to: 0.09, group: 0 },
                { x: 46, y: -46, r: 34, dmg: 8, base: 380, growth: 5.4, angle: 38, from: 0.11, to: 0.22, group: 1 }],
     wind: pose({ bob: -10, lean: 0.2, legA: [0.9, 0.8], legB: [-0.6, 0.4], armA: [0.8, -0.3], armB: [0.4, -1.5] }),
@@ -1484,12 +1484,12 @@ const HAILIE_MOVES = {
       const back = a.t < 0.1;
       a.poseOverride = back ? pose({ bob: -10, lean: -0.15, legA: [0.8, 0.6], legB: [-0.7, 0.3], armA: [-1.75, 0.15], armB: [0.6, -1.4] })   // the knife swept BEHIND her
                             : pose({ bob: -12, lean: 0.5, legA: [1.05, 0.6], legB: [-0.85, 0.2], armA: [1.6, 0.05], armB: [-0.9, -0.6] });   // ...and through in front
-      if (back && !a.cut1) { a.cut1 = true; slashLine(f.x - f.face * 46, f.y - 42, f.face > 0 ? Math.PI - 0.3 : 0.3, 150, 0.12); sfx.whoosh(false); }
-      if (!back && !a.cut2) { a.cut2 = true; slashLine(f.x + f.face * 48, f.y - 48, f.face > 0 ? 0.25 : Math.PI - 0.25, 170, 0.12); sfx.whoosh(true); }
+      if (back && !a.cut1) { a.cut1 = true; slashLine(f.x - f.face * 46, f.y - 42, f.face > 0 ? Math.PI - 0.3 : 0.3, 150, 0.12); sfx.knife(); }
+      if (!back && !a.cut2) { a.cut2 = true; slashLine(f.x + f.face * 48, f.y - 48, f.face > 0 ? 0.25 : Math.PI - 0.25, 170, 0.12); sfx.knife(); }
       return false;
     } },
   // AIR J: a full FLIP with the knife round her
-  nair: { name: 'Flip Slash', startup: 0.05, active: 0.18, endlag: 0.14, landLag: 0.08, flip: true,
+  nair: { name: 'Flip Slash', knife: true, startup: 0.05, active: 0.18, endlag: 0.14, landLag: 0.08, flip: true,
     hitboxes: [{ x: 0, y: -50, r: 48, dmg: 7, base: 330, growth: 4.5, angle: 45 }],
     wind: pose({ legA: [1.0, 1.8], legB: [0.6, 1.6], armA: [1, -1.8], armB: [0.5, -1.8], lean: 0.2 }),
     strike: pose({ legA: [1.2, 1.6], legB: [0.8, 1.4], armA: [2.6, 0.05], armB: [-1.2, -0.4], lean: 0.3 }) },
@@ -1499,12 +1499,12 @@ const HAILIE_MOVES = {
                { x: 46, y: -54, r: 28, dmg: 6, base: 390, growth: 5.6, angle: 40, from: 0.12, to: 0.22, group: 1 }],
     wind: pose({ lean: 0.2, legA: [1.2, 1.8], legB: [0.4, 1.0], armA: [-1.2, -0.6], armB: [0.8, -1.4] }),
     strike: pose({ lean: -0.55, legA: [1.95, 0.05], legB: [-0.2, 0.3], armA: [-0.7, -0.5], armB: [0.9, -1.0] }) },
-  bair: { name: 'Back Slash', startup: 0.07, active: 0.08, endlag: 0.18, landLag: 0.1,
+  bair: { name: 'Back Slash', knife: true, startup: 0.07, active: 0.08, endlag: 0.18, landLag: 0.1,
     hitboxes: [{ x: -42, y: -56, r: 28, dmg: 9, base: 400, growth: 6, angle: 145 }],
     wind: pose({ armA: [1.4, -1.2], armB: [0.6, -1.6], lean: 0.2, legA: [0.8, 1.7], legB: [0.4, 1.4] }),
     strike: pose({ armA: [-1.6, 0.05], armB: [-0.8, -1.2], lean: 0.35, legA: [0.6, 1.4], legB: [0.2, 1.1] }) },
   // AIR UP J: a RISING spin (it lifts her - once a jump, like Link's) that finishes with a slash right above her
-  uair: { name: 'Rising Spin', startup: 0.05, active: 0.3, endlag: 0.18, landLag: 0.12, mirrorSpin: 0.04,
+  uair: { name: 'Rising Spin', knife: true, startup: 0.05, active: 0.3, endlag: 0.18, landLag: 0.12, mirrorSpin: 0.04,
     hitboxes: [{ x: 30, y: -54, r: 34, dmg: 2.5, base: 160, growth: 0, angle: 80, from: 0, to: 0.2, group: 0 },
                { x: -30, y: -54, r: 34, dmg: 2.5, base: 160, growth: 0, angle: 100, from: 0, to: 0.2, group: 0 },
                { x: 6, y: -112, r: 34, dmg: 7, base: 410, growth: 5.2, angle: 88, from: 0.2, to: 0.3, group: 1 }],
@@ -1512,7 +1512,7 @@ const HAILIE_MOVES = {
     strike: pose({ lean: -0.1, legA: [0.4, 0.4], legB: [-0.3, 0.5], armA: [3.0, 0.05], armB: [-1.5, -0.3] }),
     fire(f, mult, c, a) { if (!f.upSpecialUsed) { f.upSpecialUsed = true; f.vy = -1250; f.ground = false; f.y -= 2; a.air = true; sfx.whoosh(true); } } },
   // AIR DOWN J: a slash from her side straight DOWN - it spikes
-  dair: { name: 'Edge Drop', startup: 0.14, active: 0.14, endlag: 0.2, landLag: 0.14, spike: true,
+  dair: { name: 'Edge Drop', knife: true, startup: 0.14, active: 0.14, endlag: 0.2, landLag: 0.14, spike: true,
     hitboxes: [{ x: 28, y: -34, r: 26, dmg: 4, base: 160, growth: 1, angle: -50, from: 0, to: 0.06, group: 0 },
                { x: 8, y: 6, r: 30, dmg: 9, base: 420, growth: 6, angle: -85, from: 0.05, to: 0.14, group: 1 }],
     wind: pose({ legA: [0.9, 1.8], legB: [0.5, 1.6], armA: [1.8, -0.3], armB: [0.4, -1.6], lean: -0.1 }),

@@ -1056,7 +1056,7 @@ let SHOW_FIGHT_TEXT = false;   // (on in SANDBOX: the controls list and the figh
 let sandbox = false;
 // ...plus these, which always show: CLASH text (the clash and its power-bar duel) and CRITICAL hits
 const KEEP_TEXTS = new Set(['CRITICAL!', 'WIN!', 'CLASH WON!', 'BROKEN!', 'YARRKO!']);
-const ultRunning = () => !!ult || fighters.some(f => f.action && ['fallSun', 'kiBlade', 'shipUlt', 'broadside', 'ultBeam', 'flameDragon', 'uiTransform', 'ssj2Cut', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'ultStart', 'ultSeq'].includes(f.action.type));
+const ultRunning = () => !!ult || fighters.some(f => f.action && ['fallSun', 'kiBlade', 'shipUlt', 'broadside', 'ultBeam', 'flameDragon', 'uiTransform', 'ssj2Cut', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'hDome', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'ultStart', 'ultSeq'].includes(f.action.type));
 painTexts.push = function (...items) { for (const p of items) if (p && p.ult === undefined) p.ult = ultRunning(); return Array.prototype.push.apply(this, items); };
 function drawCracks() {
   for (const c of cracks) {
@@ -1385,7 +1385,8 @@ function clashMoveOf(p, a, alt = false) {
 function clashBlowSfx(p) {
   const st = clashStyleOf(p); if (!st) return;
   if (st.sfx === 'colten') coltenSwing(p, 'vary', 0.55);
-  else if (st.sfx === 'scythe' || st.sfx === 'knife') sfx.cut(st.sfx === 'scythe' ? 0.5 : 0.4);
+  else if (st.sfx === 'knife') sfx.knife(0.6);
+  else if (st.sfx === 'scythe') sfx.cut(0.5);
 }
 function startClash(a, b, keyA, keyB) {
   // A SHADOW CLONE never gets a clash: whoever clashed with it just blows it away with one mighty hit,
@@ -1660,6 +1661,7 @@ function startUltimate(f, alt = false, up = false, side = false) {   // (side = 
   if (def.broadside) startBroadside(f);            // Captain Heel: Broadside Barrage (65-broadside.js)
   if (def.leeLotus) startLeeLotus(f);              // Colby: Primary Lotus (Rock Lee vs Gaara)
   if (def.hKunaiUlt) startHailieKunaiUlt(f);       // Hailie: Kunai Barrage
+  if (def.hDome) startHailieDome(f);               // Hailie: Hall of Portals (73-portal-dome-3d.js)
   if (def.hRasenDrop) startHailieRasenDrop(f);     // Hailie: Rasengan Drop
   if (def.cOnePunch) startColtenOnePunch(f);       // Colten: One Punch
   if (def.reaperGod) startReaperGod(f);            // Colby: God of Combat

@@ -1062,6 +1062,8 @@ const sfx_ = {
   },
   // Sword slash (Colby's neutral scythe swings)
   slash(vol = 1) { if (!playSlash(vol)) this.whoosh(true); },
+  // HAILIE's knife: every slash she makes with it, in moves and ultimates (sounds/battle/hailie-slash.wav)
+  knife(vol = 1) { if (!soundOn) return; if (typeof playSpack !== 'function' || !playSpack('hailieKnife', vol)) this.whoosh(true); },
   // Z vanish: a sharp rising "zip"
   vanish(vol) {
     if (!soundOn || !actx) return;
@@ -1110,7 +1112,7 @@ function powerUpLocked(f) {
 // LANCE / HUNTER TRANSFORMING: untouchable - EXCEPT by an ULTIMATE or a COMEBACK. ultHitCtx is on while one of those is
 // doing its hitting (set around each fighter's update / their hitboxes / each projectile / the ultimate sequence).
 let ultHitCtx = false;
-const ULT_SRC_TYPES = ['fallSun', 'kiBlade', 'cruelSun', 'ultStart', 'ultSeq', 'ultBeam', 'flameDragon', 'tsukuyomi', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'shipUlt', 'broadside', 'kiBarrage', 'uiTransform'];
+const ULT_SRC_TYPES = ['fallSun', 'kiBlade', 'cruelSun', 'ultStart', 'ultSeq', 'ultBeam', 'flameDragon', 'tsukuyomi', 'hDome', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'shipUlt', 'broadside', 'kiBarrage', 'uiTransform'];
 const isUltSource = f => !!(f && f.action && (ULT_SRC_TYPES.includes(f.action.type) ||
   (f.action.type === 'attack' && (f.action.key === 'ult' || (f.action.move && (f.action.move.hunterUlt || f.action.move.tigerUlt || f.action.move.finalExp))))));
 const ultProjectile = s => !!(s && (s.ult || s.ultHit || s.kind === 'dragon' || s.kind === 'tiger' || s.eraser || s.bigKi || (s.owner && isUltSource(s.owner))));
@@ -1134,7 +1136,7 @@ function isIntangible(f) {
   if (a && a.type === 'attack' && a.move && a.move.dragonFist && a.ph && a.ph !== 'wind' && a.ph !== 'dash') return true;   // (Hunter mid-Dragon Fist)
   if (a && a.type === 'attack' && a.move && a.move.finalExp) return true;   // (Lance's Final Explosion: NOTHING interrupts it - no hit, grab or throw)
   if (a && a.type === 'flameDragon' && a.phase === 'summon') return false;   // (SEVON's Ninth Form breath-in: he CAN be hit - see unstoppable)
-  if (a && ['sunFrozen', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'tsukuyomi', 'tsukuVictim', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut', 'shipUlt', 'broadside', 'gazeSwap', 'swapped', 'omKameCb'].includes(a.type)) return true;   // nothing else can hit you mid-throw / ultimate (a CLASH can be broken up, though)
+  if (a && ['sunFrozen', 'thrown', 'ultSeq', 'ultVictim', 'ultBeam', 'flameDragon', 'tsukuyomi', 'hDome', 'tsukuVictim', 'hDomeVictim', 'sgCut', 'sgVictim', 'sgWait', 'fxSac', 'fxFrozen', 'leeUlt', 'leeVictim', 'madVictim', 'hGrindCut', 'shipUlt', 'broadside', 'gazeSwap', 'swapped', 'omKameCb'].includes(a.type)) return true;   // nothing else can hit you mid-throw / ultimate (a CLASH can be broken up, though)
   return !!a && (a.type === 'spot' || a.type === 'roll' || a.type === 'air') && a.t >= a.iStart && a.t <= a.iEnd;
 }
 // CROUCHING: hold down on the ground to duck. Your hurtbox shrinks to ~60% height, so HIGH attacks

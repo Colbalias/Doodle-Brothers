@@ -2696,72 +2696,59 @@ function drawBuffLegs(hip, f, opts, pz, K) {
   ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(mid.x, mid.y, 4.5, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
-// HAILIE - WRAITH'S HELLCAT: black pants with red, boots fading GOLD to ORANGE, a black harness over a red top with a gold
-// buckle, a black hood with a red lining - and the GOLD mask with its visor
+// HAILIE - after Wraith's anniversary suit: a red hood and top, a gold mask with glowing eyes,
+// black leather pants with kneepads and thigh pouches, red boots, a red belt, a cape-tail (the 3D look: see WHO.hailie in 46)
+const HL_INK = '#17171b', HL_GOLD = '#f0c62e';
 function drawHellcat(hip, shoulder, f, fig, opts, layer, pz) {
-  const tint = opts.tint, sk = sketch, col = c => tint || (sk ? '#333333' : c);
+  const tint = opts.tint, sk = sketch, col = c => tint || (sk ? '#333333' : c), plain = tint || sk, body = fig.color;
   const w0 = ctx.lineWidth; ctx.save(); ctx.lineCap = 'round';
   if (layer === 'legs') {
     const th = pz[0], bend = pz[1], mid = { x: hip.x + Math.sin(th) * LEG_UP * f, y: hip.y + Math.cos(th) * LEG_UP }, a2 = th - bend;
     const end = { x: mid.x + Math.sin(a2) * LEG_LOW * f, y: mid.y + Math.cos(a2) * LEG_LOW };
-    const P = k => ({ x: lerp(mid.x, end.x, k), y: lerp(mid.y, end.y, k) });
-    ctx.strokeStyle = col(HL.black); ctx.lineWidth = 7.5;                                     // the pants
-    ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(mid.x, mid.y); ctx.lineTo(P(0.45).x, P(0.45).y); ctx.stroke();
-    ctx.strokeStyle = col(HL.gold); ctx.lineWidth = 8.5;                                     // the boots: gold...
-    ctx.beginPath(); ctx.moveTo(P(0.4).x, P(0.4).y); ctx.lineTo(P(0.72).x, P(0.72).y); ctx.stroke();
-    ctx.strokeStyle = col(HL.orange);                                                        // ...to orange at the foot
-    ctx.beginPath(); ctx.moveTo(P(0.72).x, P(0.72).y); ctx.lineTo(end.x, end.y); ctx.stroke();
+    const P = k => ({ x: lerp(mid.x, end.x, k), y: lerp(mid.y, end.y, k) }), T = k => ({ x: lerp(hip.x, mid.x, k), y: lerp(hip.y, mid.y, k) }), seg = (a, b, c, w) => { ctx.strokeStyle = col(c); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+    seg(P(0.4), end, body, 8.5);                                                             // the boots, in her colour...
+    seg(hip, mid, HL_INK, 8); seg(mid, P(0.4), HL_INK, 7.5);   // ...and the pants
+    if (!plain) { ctx.lineCap = 'butt'; seg(T(0.24), T(0.36), body, 10); seg(T(0.36), T(0.62), '#2c2c32', 9.5); seg(T(0.9), P(0.12), body, 10); seg(T(0.95), P(0.06), '#2c2c32', 10); }   // the thigh pouch, the kneepad
   } else {
     const ux = (shoulder.x - hip.x) / TORSO, uy = (shoulder.y - hip.y) / TORSO, px = -uy * f, py = ux * f;
     const at = (o, up, fw) => ({ x: o.x + ux * up + px * fw, y: o.y + uy * up + py * fw });
-    ctx.strokeStyle = col(HL.black); ctx.lineWidth = 4;                                     // the harness strap, across her chest
-    const s1 = at(hip, TORSO - 2, -5), s2 = at(hip, 3, 5); ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
-    ctx.strokeStyle = col(HL.black); ctx.lineWidth = 5; ctx.lineCap = 'butt';               // the belt...
-    const b1 = at(hip, 3, 6.5), b2 = at(hip, 3, -6.5); ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
-    const bk = at(hip, 3, 4); ctx.fillStyle = col(HL.gold); ctx.fillRect(bk.x - 2.5, bk.y - 2.5, 5, 5);   // ...and its gold buckle
-    const sc = at(shoulder, 2, 0); ctx.fillStyle = col(HL.black); ctx.beginPath(); ctx.arc(sc.x, sc.y, 6, 0, Math.PI * 2); ctx.fill();   // the scarf at her neck
+    ctx.strokeStyle = col('#2b2220'); ctx.lineWidth = 3.4;                                  // the harness strap, across her chest
+    const s1 = at(hip, TORSO - 2, -5), s2 = at(hip, 9, 5); ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+    ctx.lineCap = 'butt'; for (const [u, c, w] of [[0.5, '#2b2220', 3], [4, body, 4.5]]) { ctx.strokeStyle = col(c); ctx.lineWidth = w; const b1 = at(hip, u, 6.5), b2 = at(hip, u, -6.5); ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }   // the belts...
+    const bk = at(hip, 4, 4); ctx.fillStyle = col(HL_GOLD); ctx.fillRect(bk.x - 3, bk.y - 2.7, 6, 5.4);   // ...and the big gold buckle
+    const sc = at(shoulder, 2, 0); ctx.fillStyle = col(HL_INK); ctx.beginPath(); ctx.arc(sc.x, sc.y, 6, 0, Math.PI * 2); ctx.fill();   // the collar at her neck
   }
   ctx.restore(); ctx.lineWidth = w0;
 }
 function drawHellcatHead(head, f, opts, look = {}) {
-  const tint = opts.tint, sk = sketch, col = c => tint || (sk ? '#333333' : c);
+  const tint = opts.tint, sk = sketch, col = c => tint || (sk ? '#333333' : c), body = look.body || HL.red;
   const X = dx => head.x + f * dx, Y = dy => head.y + dy;
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  // THE HOOD: snug over the crown and the back of her head, two small cat-ear points on top, its tail hanging down her back
-  ctx.fillStyle = col(HL.black);
-  ctx.beginPath(); ctx.arc(head.x, head.y, 13.2, 0, Math.PI * 2); ctx.fill();   // (under it all: her whole head covered)
-  ctx.beginPath();
-  ctx.moveTo(X(7), Y(9));                                         // the opening's edge, at her jaw...
-  ctx.quadraticCurveTo(X(11.5), Y(0), X(8), Y(-9));               // ...up round her face
-  ctx.lineTo(X(6.5), Y(-17.5));                                   // front ear point
-  ctx.lineTo(X(1.5), Y(-13));
-  ctx.lineTo(X(-4.5), Y(-18.5));                                  // back ear point
-  ctx.lineTo(X(-8.5), Y(-11));
-  ctx.quadraticCurveTo(X(-15.5), Y(-4), X(-13.5), Y(8));          // round the back of her head
-  ctx.quadraticCurveTo(X(-16), Y(17), X(-20), Y(25));             // the tail, down her back
-  ctx.lineTo(X(-8), Y(16));
-  ctx.quadraticCurveTo(X(0), Y(15), X(7), Y(9));
-  ctx.closePath(); ctx.fill();
+  // THE CAPE: a long tail off the back of the hood, black, with its end in her colour
+  ctx.fillStyle = col(body); ctx.beginPath(); ctx.moveTo(X(-2), Y(12)); ctx.lineTo(X(-12), Y(10)); ctx.quadraticCurveTo(X(-19), Y(28), X(-21), Y(48)); ctx.lineTo(X(-11), Y(50)); ctx.quadraticCurveTo(X(-9), Y(30), X(-2), Y(12)); ctx.closePath(); ctx.fill();
   if (!tint && !sk) {
-    ctx.strokeStyle = look.body || HL.red; ctx.lineWidth = 1.8;   // the lining round the opening (her colour)
-    ctx.beginPath(); ctx.moveTo(X(-0.8), Y(11.5)); ctx.quadraticCurveTo(X(-3), Y(0), X(-0.8), Y(-10)); ctx.lineTo(X(8.8), Y(-10)); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.2; // a sheen across the crown
-    ctx.beginPath(); ctx.moveTo(X(-9), Y(-8)); ctx.quadraticCurveTo(X(-3), Y(-13), X(4), Y(-11)); ctx.stroke();
+    ctx.fillStyle = HL_INK; ctx.beginPath(); ctx.moveTo(X(-2), Y(12)); ctx.lineTo(X(-12), Y(10)); ctx.quadraticCurveTo(X(-16), Y(20), X(-18), Y(31)); ctx.lineTo(X(-8.5), Y(31)); ctx.quadraticCurveTo(X(-7), Y(22), X(-2), Y(12)); ctx.closePath(); ctx.fill();
   }
-  // THE MASK: a gold faceplate filling the opening - a flat brow, an angled nose line, a narrow chin
-  ctx.fillStyle = col(HL.gold);
-  ctx.beginPath();
-  ctx.moveTo(X(-0.5), Y(-9.5)); ctx.lineTo(X(8.5), Y(-9.5)); ctx.lineTo(X(13.4), Y(0.5)); ctx.lineTo(X(12), Y(6.5)); ctx.lineTo(X(7), Y(12.6)); ctx.lineTo(X(0), Y(11.8));
-  ctx.quadraticCurveTo(X(-2.5), Y(0), X(-0.5), Y(-9.5)); ctx.closePath(); ctx.fill();
+  // THE HOOD: snug over the crown and the back of her head, a second pair of gold eyes on its brow
+  ctx.fillStyle = col(body); ctx.beginPath(); ctx.arc(head.x, head.y, 13.2, 0, Math.PI * 2); ctx.fill();   // (under it all: her whole head covered)
+  const hood = () => { ctx.beginPath(); ctx.moveTo(X(8), Y(10)); ctx.quadraticCurveTo(X(10), Y(0), X(13), Y(-12)); ctx.quadraticCurveTo(X(5), Y(-18), X(-4), Y(-16)); ctx.quadraticCurveTo(X(-13), Y(-14), X(-22), Y(-3)); ctx.quadraticCurveTo(X(-15.5), Y(0), X(-14), Y(8)); ctx.lineTo(X(-15), Y(18)); ctx.lineTo(X(3), Y(20)); ctx.closePath(); };   // (a peak over her brow, a soft point off the back, draped onto her shoulders)
+  hood(); ctx.fill();
   if (!tint && !sk) {
-    ctx.fillStyle = '#a8761c';                                    // the far side of it in shadow
-    ctx.beginPath(); ctx.moveTo(X(-0.5), Y(-9.5)); ctx.lineTo(X(3), Y(-9.5)); ctx.lineTo(X(3.5), Y(12)); ctx.lineTo(X(0), Y(11.8)); ctx.quadraticCurveTo(X(-2.5), Y(0), X(-0.5), Y(-9.5)); ctx.fill();
-    ctx.strokeStyle = '#fff1b8'; ctx.lineWidth = 1;               // a highlight down the nose line
-    ctx.beginPath(); ctx.moveTo(X(9), Y(-8)); ctx.lineTo(X(12.6), Y(0.5)); ctx.stroke();
-    ctx.strokeStyle = HL.visor; ctx.lineWidth = 2.2; ctx.shadowColor = HL.visor; ctx.shadowBlur = 6;   // the VISOR: a glowing slit
-    ctx.beginPath(); ctx.moveTo(X(4), Y(-3.4)); ctx.lineTo(X(11.6), Y(-1.6)); ctx.stroke(); ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(90,55,0,0.55)'; ctx.lineWidth = 0.9; // a seam at the mouth
-    ctx.beginPath(); ctx.moveTo(X(11.8), Y(3.2)); ctx.lineTo(X(6), Y(5.6)); ctx.stroke();
+    ctx.strokeStyle = HL_INK; ctx.lineWidth = 2.2;                // the shadow inside the opening
+    ctx.beginPath(); ctx.moveTo(X(-0.8), Y(11.5)); ctx.quadraticCurveTo(X(-3), Y(0), X(-0.8), Y(-10)); ctx.lineTo(X(8.8), Y(-10)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1.3; for (const [x0, y0, x1, y1, x2, y2] of [[-18, -3, -8, -4, -3, 3], [-12, 3, -6, 5, -2, 11], [-13, 12, -6, 12, 0, 17]]) { ctx.beginPath(); ctx.moveTo(X(x0), Y(y0)); ctx.quadraticCurveTo(X(x1), Y(y1), X(x2), Y(y2)); ctx.stroke(); }   // creases
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.2; // a sheen across the crown
+    ctx.beginPath(); ctx.moveTo(X(-9), Y(-8)); ctx.quadraticCurveTo(X(-3), Y(-13), X(4), Y(-12.4)); ctx.stroke();
+  }
+  // THE MASK: a sharp gold faceplate, down to a point at her chin, over black
+  ctx.fillStyle = col(HL_INK); ctx.beginPath(); ctx.moveTo(X(-0.5), Y(-9.5)); ctx.lineTo(X(8.5), Y(-9.5)); ctx.lineTo(X(12), Y(0)); ctx.lineTo(X(10.6), Y(8)); ctx.lineTo(X(6), Y(12)); ctx.lineTo(X(0), Y(11.8)); ctx.quadraticCurveTo(X(-2.5), Y(0), X(-0.5), Y(-9.5)); ctx.closePath(); ctx.fill();
+  if (!tint && !sk) {
+    ctx.fillStyle = HL_GOLD; ctx.beginPath(); ctx.moveTo(X(0.6), Y(-8.6)); ctx.lineTo(X(8.5), Y(-9.5)); ctx.lineTo(X(13.6), Y(1)); ctx.lineTo(X(11.4), Y(10)); ctx.lineTo(X(1), Y(3)); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fff0a8'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X(9), Y(-8)); ctx.lineTo(X(12.8), Y(0.8)); ctx.stroke();   // a highlight down the nose line
+    ctx.fillStyle = HL_GOLD; ctx.strokeStyle = HL_INK; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X(1), Y(-10.4)); ctx.lineTo(X(3.2), Y(-16)); ctx.lineTo(X(8), Y(-10.8)); ctx.closePath(); ctx.fill(); ctx.stroke();   // the gold piece on the hood's brow
+    ctx.strokeStyle = HL_INK; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.moveTo(X(3.6), Y(-2.8)); ctx.lineTo(X(11), Y(-1.2)); ctx.stroke();
+    ctx.strokeStyle = HL.visor; ctx.lineWidth = 1.8; ctx.shadowColor = HL.visor; ctx.shadowBlur = 6;   // her eyes: a slim glow
+    ctx.beginPath(); ctx.moveTo(X(4.8), Y(-2.5)); ctx.lineTo(X(10.8), Y(-1.2)); ctx.stroke(); ctx.shadowBlur = 0;
   }
   ctx.restore();
 }

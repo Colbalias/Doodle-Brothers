@@ -1725,7 +1725,8 @@ function aiUltFits(f, def, o, adx, dy, oa) {
   if (def.ecw) return adx < 520 && Math.abs(dy) < 80 && !dodging && !o.jarred;   // (the wave rolls along the floor)
   if (def.godChidori) return adx < 520 && lined && !dodging;
   if (def.reaperGod) return adx < 320 && lined && !dodging;                                      // (a dash catch)
-  if (def.dragon || def.megazord || def.cAirStrike || def.hKunaiUlt || def.statue || def.legion) return adx < 1000;   // (reach them anywhere)
+  if (def.hDome && !def.hZero) return adx < 950 && Math.abs(dy) < 45 && !dodging;                // (HALL OF PORTALS: a kunai, straight ahead)
+  if (def.dragon || def.megazord || def.cAirStrike || def.hKunaiUlt || def.hDome || def.statue || def.legion) return adx < 1000;   // (reach them anywhere)
   if (def.broadside) return true;                                                                // (he shoots at them wherever they go)
   if (def.ship) return adx < 700 && Math.abs(dy) < 140;
   if (def.cOnePunch) return Math.hypot(adx, dy) < ONE_PUNCH.range - 60;
@@ -1741,7 +1742,7 @@ function aiUltGo(f, ai, o, adx, dy, toward, oa, sure) {
   if (f.hForm === 3 && C.l3Ult) { f.face = toward; ai.dir = 0; ai.up = ai.down = false; ai.tapUlt = true; return true; }   // (Hunter at Legendary 3: always the Dragon Fist)
   const opts = [['ult', C.ult], ['alt', C.altUlt], ['up', C.upUlt], ['side', C.sideUlt]].filter(([, d]) => d && aiUltFits(f, d, o, adx, dy, oa));
   if (!opts.length) return false;
-  const anywhere = d => d.dragon || d.megazord || d.cAirStrike || d.hKunaiUlt || d.broadside;
+  const anywhere = d => d.dragon || d.megazord || d.cAirStrike || d.hKunaiUlt || (d.hDome && d.hZero) || d.broadside;
   if (!sure && opts.every(([, d]) => anywhere(d)) && Math.random() > 0.05) return false;   // (only the reach-anywhere ones fit: not the moment he transforms)
   const [k, d] = opts[Math.floor(Math.random() * opts.length)];   // (an EVEN chance of each one that fits)
   f.face = toward;
