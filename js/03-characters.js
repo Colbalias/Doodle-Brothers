@@ -1735,7 +1735,7 @@ function coltenFuryTick(f, dt) {
 // his FURY meter, over his head: red-orange - flashing while it's set off
 function drawColtenFury() {
   for (const f of fighters) {
-    if (f.char !== 'COLTEN' || f.minion || f.respawnTimer > 0) continue;
+    if (f.char !== 'COLTEN' || f.minion || f.respawnTimer > 0 || clashIsLight(f.action)) continue;
     const sc = (figureOf(f).look.scale || 1), w = 54, h = 6, x = f.x - w / 2, y = f.y - 132 * sc - 18;
     const k = clamp((f.fury || 0) / COLTEN_FURY.max, 0, 1), on = f.furyT > 0, full = k >= 1 && !on;
     ctx.save();

@@ -241,6 +241,7 @@ function drawHUD() {
   for (const f of fighters) {
     if (f.respawnTimer > 0 || f.minion || brAboard(f)) continue;   // (Captain Heel out on his ship: nothing over the empty spot he left)
     // Where this fighter is on screen (the camera moves and zooms)
+    if (clashIsLight(f.action)) continue;                // (mid-clash he's a beam of light: no name tag hopping round after him)
     const S = toScreen(f.x, f.y), sx = Math.round(S.x), sy = Math.round(S.y), fh = f.h * cam.z;
     // Name tag
     const tx = sx, ty = Math.round(sy - fh - 26);
@@ -566,7 +567,7 @@ function render() {
     drawKiBladeBack();                                  // Lance's Endless Ki Blade: the beam of light into the heavens
     drawMadPillar();                                    // Colbalias's comeback: the red pillar his army pours out of (behind everyone)
     drawGhosts();
-    drawClashClones();                                  // Colbalias's clones, fighting his clashes for him
+    drawClashBack();                                    // a clash: the world goes dark, speed lines, after-images
     drawHunterDragons(false);                           // Hunter's golden dragon: the coils behind him
     if (ult && ult.phase === 'cutscene') drawUltCutscene();
     else {
@@ -602,6 +603,7 @@ function render() {
       drawMegazordFront();                                          // Sevon: the Megazord's slash across the stage
     }
     drawProjectiles();
+    drawClashLight();                                 // a clash: the two of them as beams of light
     drawBeamClashes();                                // a BEAM CLASH: the flare where the two attacks meet
     drawHunterBalls();                                // Hunter's Blaster Shell, charging in his palm
     drawHunterDragons(true);                          // Hunter's Dragon Fist: the golden dragon (in front - eating them)

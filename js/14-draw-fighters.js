@@ -258,6 +258,7 @@ function basePose(p) {
   if (a && a.type === 'clash') {
     // Trading blows: each fighter flips between wind-up and strike of the move they clashed with (or THEIR weapon's
     // swings - see CLASH_STYLE), offset by one beat from the other fighter, so the hits alternate back and forth.
+    if (clashIsFlurry(a)) return clashFlurryPose(p, a);           // (the last stretch: a new blow every blink)
     const m = clashMoveOf(p, a);
     const beat = (a.blowN || 0) + a.parity;                     // flips on every exchanged blow
     const s = { ...(beat % 2 ? m.wind : (m.strike2 || m.strike)) };
@@ -2271,6 +2272,7 @@ function drawFighter(p) {
   }
   if (p.transformed && p.ui) drawUiWisps(p);
   if (p.transformed && p.look && p.look.sage && !p.minion && !(p.sageCD > 0) && !sketch) drawSageWisps(p);   // Sage Mode: the auto dodge is ready                       // TRANSFORMED: big, constant aura (everyone)
+  if (clashIsLight(a)) return;                                     // (mid-clash: too fast to see, just a beam of light - drawClashLight)
   if (godSpeed(p) && !sketch) drawGodSpeedArcs(p);                          // Colby's GOD SPEED: electricity crackling all over him
   else if (powered) drawAura(p);
   else if (p.look && p.look.bossAura) {                                     // the final boss always smoulders
@@ -2541,27 +2543,6 @@ function drawAura(p, col = kiColor(p), big = false, scale = null, alphaMul = 1) 
   if (big && Math.random() < 0.06) bolt(cx + (Math.random() - 0.5) * 30, cy, Math.random() * Math.PI * 2, 35, 0.06, '#ffffff');   // crackling sparks
 }
 
-// COLBALIAS'S CLASH CLONES: two copies of him fight the clash where he'd be standing - one toe to toe, one coming over
-// the top in the air - each swinging on the opposite beat, popping out of smoke at every new spot
-function drawClashClones() {
-  for (const p of fighters) {
-    const a = p.action;
-    if (!a || a.type !== 'clash' || a.key === 'grab' || p.char !== 'COLBALIAS' || !clashStyleOf(p) || p.respawnTimer > 0) continue;
-    const sd = a.cur !== undefined ? a.cur : a.side, x0 = a.anchorX, y0 = a.anchorY, beat = (a.blowN || 0) + a.parity;
-    const within = a.t % CLASH_STOP;
-    const pop = clamp((a.t % CLASH_STOP) / 0.06, 0, 1);           // (fading in at each new spot)
-    const base = figureOf(p);
-    const clone = (x, y, m, ph, al) => {
-      const pz = { ...(ph % 2 ? m.wind : (m.strike2 || m.strike)) }; pz.bob = (pz.bob || 0) - 3; if (pz.sc) pz.sc = { ...pz.sc, raw: false };
-      const fig = { ...base, x, y, face: -sd, pose: pz };
-      if (!sketch && !pixelMode) drawFigure(fig, { alpha: al * 0.95, tint: FIG_OUTLINE_COLOR, outline: FIG_OUTLINE });
-      drawFigure(fig, { alpha: al });
-    };
-    clone(x0, y0, clashMoveOf(p, a), beat, 0.95 * pop);                                    // toe to toe
-    clone(x0 - sd * 6, y0 - 78 + Math.sin(within * 30) * 4, clashMoveOf(p, a, true), beat + 1, 0.9 * pop);   // over the top, on the other beat
-    if (pop < 1 && !sketch && Math.random() < 0.5) particles.push({ x: x0 + (Math.random() - 0.5) * 40, y: y0 - 40 - Math.random() * 60, vx: (Math.random() - 0.5) * 80, vy: -60, life: 0.3, max: 0.3, size: 4 + Math.random() * 4, color: '#3a2a3a', type: 'bit', grav: -100 });   // (the smoke they pop out of)
-  }
-}
 function drawGhosts() {
   // Colored after-images, like the motion smears in the animation. Each one is a whole figure to draw, so only the
   // newest 30 are drawn (PERFORMANCE quality: every other one, newest 14)

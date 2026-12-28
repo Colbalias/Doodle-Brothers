@@ -1360,7 +1360,7 @@ let clashText = null;
 //   HAILIE     - her KNIFE
 //   COLTEN     - whatever he's holding: chainsword / axe / power sword swings - his fists, if that's his loadout
 //   COLBALIAS  - he doesn't fight it at all: his CLONES do, while he stands back with his arms folded (and still zips
-//                round the map with the clash - they come with him). See drawClashClones.
+//                round the map with the clash - they come with him). See js/79-clash-light.js.
 const CLASH_STYLE = {
   COLBY:  { keys: ['neutralRanged', 'scythe3', 'scythe2', 'upGround', 'counter'], spark: ['#ffffff', '#c9b8ff', '#8a6bff'], sfx: 'scythe' },
   HAILIE: { keys: ['jab2', 'jab3', 'jab', 'bair'], spark: ['#ffffff', '#dff6ff', '#ff4d5e'], sfx: 'knife' },
@@ -1401,6 +1401,7 @@ function startClash(a, b, keyA, keyB) {
   const duel = { p: [a, b], stop: -1, stopStart: time, lock: [null, null], off: [0, 0.3], target: [0, 0], wins: [0, 0], done: new Set(), last: -1, flash: null };
   clashNewStop(duel, 0);
   for (const [f, other, key, s] of [[a, b, keyA, side], [b, a, keyB, -side]]) {
+  duel.path = clashPath({ x: mid, y: (a.y + b.y) / 2 });
     f.face = -s;                                      // face each other
     f.action = { type: 'clash', t: 0, dur: CLASH_TIME, key, other, anchorX: mid + s * 34, anchorY: f.y,
                  homeX: mid + s * 34, homeY: f.y, side: s,              // (where they come back to at the end)
@@ -1408,79 +1409,64 @@ function startClash(a, b, keyA, keyB) {
     f.vx = 0; f.vy = 0;
     f.comboTimer = 0; f.atkBuf = f.spcBuf = f.jumpBuf = f.dodgeBuf = 0;
   }
-  clashText = { x: mid, y: Math.min(a.y, b.y) - 120, t: CLASH_TIME };
+  clashText = { x: mid, y: Math.min(a.y, b.y) - 120, t: 0.6 };
   sfx.clash(true); sfx.vanish(1.3);                     // DBZ zip as they lock up
-  hitstop = Math.max(hitstop, 0.2);
+  hitstop = Math.max(hitstop, 0.09);                    // (one beat to see who it is - then they're gone)
   shake = Math.max(shake, 14);
   // Big impact frame as they lock up
-  impactFrame = 0.14;
+  impactFrame = 0.08;
   impactAt = { x: mid, y: Math.min(a.y, b.y) - 55, ang: 0, all: true, focus: true };
   burst(mid, Math.min(a.y, b.y) - 50, ['#ffffff', '#ffd23f'], 30, 0, Math.PI, 800, { grav: 100 });
 }
 
-// Both fighters vanish (after-images + a streak) and reappear together at a new spot: somewhere else on the
-// stage, on the floor or up in the air, swapping sides now and then. home = back to where it started.
-function clashTeleport(f, a, home) {
-  const o = a.other, oa = o.action;
-  if (!oa || oa.type !== 'clash') return;
-  const from = { x: (f.x + o.x) / 2, y: Math.min(f.y, o.y) - 50 };
-  for (const g of [f, o]) ghosts.push({ fig: figureOf(g), life: 0.22, max: 0.22, color: '#ffffff' });
-  let cx, cy, flip = false;
-  if (home) { cx = null; }
-  else {
-    // The map split into zones: left / middle / right x four heights (sky / high / low air / floor). Every jump
-    // goes to a DIFFERENT column and makes a BIG height change (at least two levels: floor -> high, sky -> low...),
-    // so they're always flying up and down across the screen, faster than you can follow.
-    const last = a.zone || oa.zone || [1, 3];             // the clash starts roughly middle, floor
-    const opts = [];                                      // (bigger height changes are much more likely)
-    for (let col = 0; col < 3; col++) for (let row = 0; row < 4; row++) {
-      const d = Math.abs(row - last[1]);
-      if (col !== last[0] && d >= 1) for (let k = 0; k < d * d; k++) opts.push([col, row]);
+// The places they'll slam together, one every CLASH_BLOW - where it started, then round the arena, and back home - and how the
+// two beams get to each one: they shoot off in OPPOSITE directions, turn round, and come back at each other to meet in the
+// middle. Rolled fresh every time: which way they split, how far each goes, how wide it turns and which way it curls.
+// (go: for each of the two, the curve's control points [x1, y1, x2, y2])
+function clashPath(home) {
+  const n = (CLASH_STOPS - 1) * CLASH_BLOWS, rnd = (a, b) => a + (b - a) * Math.random();
+  // (THE RING: the clash stays over the ring. TIME CHAMBER: inside its linked sides - past them it'd wrap them every frame)
+  const zL = stageDef.ring ? ringL() + 40 : stageDef.chamber ? CHAMBER.l + 150 : STAGE.x;
+  const zW = stageDef.ring ? RING.w - 80 : stageDef.chamber ? CHAMBER.r - CHAMBER.l - 300 : STAGE.w;
+  const path = [{ x: home.x, y: home.y - 55 }], far = Math.min(zW, 1300);
+  let lastAng = Math.random() * Math.PI;
+  for (let k = 1; k <= n; k++) {
+    const P = path[k - 1], Q = { x: home.x, y: home.y - 55 };
+    if (k < n) for (let i = 0; i < 6; i++) {                          // (somewhere clear of the last one)
+      Q.x = zL + zW * rnd(0.27, 0.73); Q.y = floorAt(Q.x) - rnd(75, 480);
+      if (Math.hypot(Q.x - P.x, Q.y - P.y) > 210) break;
     }
-    const z = opts[Math.floor(Math.random() * opts.length)];
-    a.zone = oa.zone = z;
-    const colX = [0.15, 0.5, 0.85][z[0]], rowY = [-440, -310, -170, 0][z[1]];
-    // (THE RING: the clash stays over the ring. TIME CHAMBER: inside its linked sides - past them it'd wrap them every frame)
-    const zL = stageDef.ring ? ringL() + 40 : stageDef.chamber ? CHAMBER.l + 150 : STAGE.x;
-    const zW = stageDef.ring ? RING.w - 80 : stageDef.chamber ? CHAMBER.r - CHAMBER.l - 300 : STAGE.w;
-    cx = zL + zW * colX + (Math.random() - 0.5) * 90;
-    cy = floorAt(cx) + rowY + (z[1] < 3 ? (Math.random() - 0.5) * 40 : 0);
-    flip = Math.random() < 0.4;                          // sometimes they come out on the other sides
+    const mx = (P.x + Q.x) / 2, my = (P.y + Q.y) / 2, floor = floorAt(mx) - 34, roof = floor - 590;
+    // which way they split: a line through the middle that both have room to fly along, and never near the last one
+    let best = null;
+    for (let i = 0; i < 9; i++) {
+      const ang = Math.random() * Math.PI, r = far * rnd(0.36, 0.52), skew = rnd(0.8, 1.2);
+      const T = [[1, skew], [-1, 2 - skew]].map(([s, m]) => ({ x: clamp(mx + Math.cos(ang) * r * m * s, zL - 40, zL + zW + 40), y: clamp(my + Math.sin(ang) * r * m * s, roof, floor) }));
+      const turn = Math.abs(Math.sin(ang - lastAng)), room = Math.min(...T.map(q => Math.hypot(q.x - mx, q.y - my)));
+      const score = Math.min(room, 330) + Math.min(turn, 0.5) * 260;
+      if (!best || score > best.score) best = { score, ang, T };
+    }
+    lastAng = best.ang;
+    if (Math.random() < 0.5) best.T.reverse();
+    const curl = Math.random() < 0.5 ? 1 : -1, mirror = Math.random() < 0.4 ? -1 : 1;   // (both curling the same way = a swirl; mirrored = a heart)
+    Q.go = best.T.map((q, i) => {                                     // (the curve that turns round at q)
+      const cx = (q.x * 8 - P.x - Q.x) / 6, cy = (q.y * 8 - P.y - Q.y) / 6, dx = q.x - mx, dy = q.y - my; let w = Math.max(rnd(0.35, 0.75), 220 / Math.max(60, Math.hypot(dx, dy))) * curl * (i ? mirror : 1);
+      if (Math.hypot(Q.x - P.x + 2 * dy * w, Q.y - P.y - 2 * dx * w) < 320) w = -w;   // (curling that way it'd stop dead at the turn - a sharp corner, not a curve)
+      return [cx - dy * w, cy + dx * w, cx + dy * w, cy - dx * w];
+    });
+    path.push(Q);
   }
+  return path;
+}
+// They SLAM together at meeting point k (both of them are put there; home and after: back in their own spots, face to face)
+function clashMeet(f, a, k) {
+  const o = a.other, oa = o.action, P = a.duel.path[k];
   for (const [g, ga] of [[f, a], [o, oa]]) {
-    if (home) { ga.anchorX = ga.homeX; ga.anchorY = ga.homeY; ga.cur = ga.side; }
-    else {
-      ga.cur = (ga.cur !== undefined ? ga.cur : ga.side) * (flip ? -1 : 1);
-      ga.anchorX = cx + ga.cur * 34; ga.anchorY = cy;
-    }
-    g.x = ga.anchorX; g.y = ga.anchorY; g.face = -ga.cur;
+    ga.cur = ga.side;
+    if (!P || k >= a.duel.path.length - 1) { ga.anchorX = ga.homeX; ga.anchorY = ga.homeY; }
+    else { ga.anchorX = P.x + ga.side * 34; ga.anchorY = P.y + 55; }
+    g.x = ga.anchorX; g.y = ga.anchorY; g.face = -ga.side;
   }
-  const to = { x: (f.x + o.x) / 2, y: Math.min(f.y, o.y) - 50 };
-  // the streak they leave crossing the map + a pop at each end
-  const n = 10;
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    particles.push({ x: lerp(from.x, to.x, u), y: lerp(from.y, to.y, u), vx: 0, vy: 0, life: 0.12 + u * 0.06, max: 0.18,
-                     size: 3, color: i % 2 ? '#ffffff' : '#ffd23f', type: 'bit', grav: 0 });
-  }
-  burst(from.x, from.y, ['#ffffff'], 8, 0, Math.PI, 300, { grav: 0 });
-  if (home) particles.push({ x: to.x, y: to.y, vx: 0, vy: 0, life: 0.1, max: 0.1, r: 22, type: 'impact' });
-  // arrival: a SHOCKWAVE where they slam back into view (and a smaller one where they left) + speed lines
-  // pointing back along the path
-  ring(to.x, to.y);
-  auraWaves.push({ x: to.x, y: to.y, t: 0, dur: 0.3, max: 170, color: '#ffd23f' });
-  auraWaves.push({ x: to.x, y: to.y, t: -0.04, dur: 0.3, max: 115, color: '#ffffff' });
-  auraWaves.push({ x: from.x, y: from.y, t: 0, dur: 0.2, max: 80, color: '#ffffff' });
-  if (to.y > STAGE.y - 120) dust(to.x, STAGE.y, 12, 1.8);     // landing on the floor kicks up a ring of dust
-  shake = Math.max(shake, 12);
-  const ang = Math.atan2(from.y - to.y, from.x - to.x);
-  for (let i = 0; i < 7; i++) {
-    const sp = (Math.random() - 0.5) * 0.5, d = 30 + Math.random() * 50;
-    particles.push({ x: to.x + Math.cos(ang + sp) * d, y: to.y + Math.sin(ang + sp) * d,
-                     vx: Math.cos(ang + sp) * 900, vy: Math.sin(ang + sp) * 900, life: 0.1, max: 0.1,
-                     size: 2, color: '#ffffff', type: 'bit', grav: 0 });
-  }
-  sfx.vanish(1.4);                                       // the Z vanish zip, loud enough to cut through the clash hits
 }
 // ---- the CLASH POWER BAR duel ----
 const clashBarVal = (D, i) => 100 * (((time - D.stopStart) / CLASH_BAR.period + D.off[i]) % 1);
@@ -1535,46 +1521,38 @@ function stepClash(f, a, dt, inp) {
   f.y = a.anchorY;
   f.vx = 0; f.vy = 0;
   clashLockInput(f, a, inp);                                        // press attack = lock in your power bar
-  // The leader runs the show: MINI CLASH at this spot (a burst of blows), then ZIP to the next spot (DBZ),
-  // and the last stop lands them back exactly where the clash started
+  // The leader runs the show: they SLAM together at one point after another, never stopping (no freezes: it has to flow),
+  // and the last stretch is the flurry back exactly where the clash started
   if (a.leader) {
     const D = a.duel;
     if (D && D.flash) { D.flash.t -= dt; if (D.flash.t <= 0) D.flash = null; }
     const stop = Math.floor(a.t / CLASH_STOP);
     if (stop !== a.stop && stop < CLASH_STOPS) {
       if (D && a.stop !== undefined) { clashResolve(D, a.stop); clashNewStop(D, stop); }   // that spot's duel is decided
-      a.stop = stop; a.blowsDone = 0;
-      if (stop > 0) clashTeleport(f, a, stop === CLASH_STOPS - 1);
+      a.stop = stop;
+      if (stop > 0 && stop % 2 === 0) sfx.vanish(1.1);              // the Z vanish zip
     }
     if (D && a.t >= a.dur - 0.02) clashResolve(D, CLASH_STOPS - 1);   // the final one
-    const within = a.t - a.stop * CLASH_STOP;
-    const blowIdx = within >= CLASH_FIRST ? Math.floor((within - CLASH_FIRST) / CLASH_BLOW) : -1;
-    if (a.stop < CLASH_STOPS && blowIdx >= a.blowsDone && blowIdx < CLASH_BLOWS && !(a.stop === 0 && blowIdx === 0)) {
-      a.blowsDone = blowIdx + 1;
-      a.blowN = oa.blowN = (a.blowN || 0) + 1;                // flips who's swinging (poses alternate)
-      const first = blowIdx === 0, n = a.blowN;
-      // the blows meet in the middle: sparks + lightning + a little shake
-      const ax = a.anchorX, bx = oa.anchorX !== undefined ? oa.anchorX : a.other.x;   // (where the two of them - or Colbalias's clones - meet)
-      const mx = (ax + bx) / 2, my = f.y - 55 + (n % 2 ? -18 : 12);
-      const swinger = (n + a.parity) % 2 === 0 ? f : a.other, sst = a.key === 'grab' ? null : clashStyleOf(swinger);   // (whoever's on the strike this blow)
-      burst(mx, my, sst ? sst.spark : ['#ffffff', '#ffd23f', '#fff3a8'], first ? 14 : 8, 0, Math.PI, 600, { grav: 200 });
-      if (sst && sst.sfx !== 'clone') { clashBlowSfx(swinger); if (sst.sfx !== 'colten' || (swinger.colMelee || 'chainsword') !== 'fist') slashLine(mx, my, (n % 3 - 1) * 0.7 + (swinger.face > 0 ? 0 : Math.PI), first ? 120 : 80, 0.08); }
-      bolt(mx, my, Math.random() * Math.PI * 2, 50 + Math.random() * 40, 0.1);
-      bolt(mx, my, Math.random() * Math.PI * 2, 40 + Math.random() * 30, 0.1, '#ffffff');
-      particles.push({ x: mx, y: my, vx: 0, vy: 0, life: 0.07, max: 0.07, r: first ? 18 : 12, type: 'impact' });
-      shake = Math.max(shake, first ? 10 : 6);
+    const n = Math.floor(a.t / CLASH_BLOW + 1e-6);
+    if (n > (a.blowN || 0) && n < CLASH_STOPS * CLASH_BLOWS) {
+      a.blowN = oa.blowN = n;
+      const first = n % CLASH_BLOWS === 0;
+      clashMeet(f, a, n);
+      const mx = (a.anchorX + oa.anchorX) / 2, my = (a.anchorY + oa.anchorY) / 2 - 55;
+      const swinger = (n + a.parity) % 2 === 0 ? f : a.other, sst = a.key === 'grab' ? null : clashStyleOf(swinger);   // (whose weapon it is this time)
+      burst(mx, my, sst ? sst.spark : ['#ffffff', '#ffd23f', '#fff3a8'], first ? 16 : 10, 0, Math.PI, 760, { grav: 60 });
+      if (sst && sst.sfx !== 'clone') clashBlowSfx(swinger);
+      shake = Math.max(shake, first ? 9 : 5);
       sfx.clash(false);
       // every exchanged blow chips BOTH fighters a little (a clash is worth something, ~4.5% each in total)
       for (const g of [f, a.other]) {
         g.damage += CLASH_CHIP; g.hitFlash = 0.05;
         if (!g.transformed) g.ult = Math.min(ULT_MAX, (g.ult || 0) + CLASH_CHIP);
       }
-      // the first blow at each spot gets an impact frame + a tiny freeze; the rest are quick follow-ups
-      if (first) {
-        impactFrame = 0.05;
-        impactAt = { x: mx, y: my, ang: n * 1.3, all: true, invert: a.stop % 2 === 1, focus: a.stop % 2 === 0 };
-        hitstop = Math.max(hitstop, 0.04);
-      } else hitstop = Math.max(hitstop, 0.015);
+    }
+    if (a.t >= CLASH_HOME) {                                        // the flurry: blows landing too fast to count (just the sound of them)
+      const q = Math.floor((a.t - CLASH_HOME) / 0.075);
+      if (q !== a.flurryN) { a.flurryN = q; if (q > 0) { sfx.clash(false); if (q % 2) clashBlowSfx(q % 4 === 1 ? f : a.other); } }
     }
   }
   if (a.t >= a.dur) {

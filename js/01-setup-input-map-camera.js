@@ -634,16 +634,16 @@ const cleanParryPress = (t, win = 0.12) => t.controller === 'dummy' ? parryRoll(
 const PARRY = { opening: 0.55, openStartup: 0.55, reWindow: 0.15, rePenalty: 0.12 };
 const CLASH_WINDOW = 0.06;  // both attacks (same button) started this close together = CLASH. Any earlier and
                             // whoever pressed first just hits (interrupts) the other - clashes happen, but not every time
-// A clash is a string of MINI CLASHES: they trade a quick burst of blows at one spot, ZIP somewhere else on the
-// map, trade blows there, zip again... and the last stop is back where it started.
-const CLASH_STOPS  = 5;     // spots: the start + 3 random places around the map + back home
-const CLASH_STOP   = 0.5;   // time spent at each spot (one POWER BAR duel each - see CLASH_BAR)
-const CLASH_BLOWS  = 4;     // blows traded at each spot
-const CLASH_BLOW   = 0.1;   // time between those blows
-const CLASH_FIRST  = 0.07;  // after arriving, the first blow (lets the Z vanish zip be heard first)
+// A clash is pure SPEED: too fast to see, the two of them are beams of light that whip apart and slam back together all
+// over the map without ever stopping (shooting off in OPPOSITE directions, turning round, meeting in the middle), then finish with a flurry back where it started. (drawn in js/79-clash-light.js)
+const CLASH_STOPS  = 5;     // power bar duels: 4 while they're beams of light + the flurry back home
+const CLASH_STOP   = 0.5;   // how long each one lasts (see CLASH_BAR)
+const CLASH_BLOWS  = 2;     // times they slam together during each
+const CLASH_BLOW   = CLASH_STOP / CLASH_BLOWS;   // time between those
+const CLASH_HOME   = CLASH_STOP * (CLASH_STOPS - 1);    // when they're back where it started (the flurry)
 const CLASH_TIME   = CLASH_STOPS * CLASH_STOP + 0.06;   // how long the whole clash lasts before both jump back
 const CLASH_BEAT   = 0.15;  // (grab clash: shove rhythm)
-const CLASH_CHIP   = 0.15;  // damage BOTH fighters take on each exchanged blow (~3% each over a whole clash)
+const CLASH_CHIP   = 0.31;  // damage BOTH fighters take on each exchanged blow (~3% each over a whole clash)
 // CLASH POWER BAR: at every spot each fighter has a bar that FILLS UP and SNAPS BACK TO ZERO over and over. Press
 // attack (J or K) to lock it in - the HIGHER bar wins that exchange and hits the loser for extra damage. Wait for the
 // top and you risk it resetting! Didn't press = only half of wherever it was. Whoever wins the LAST one breaks out of
@@ -904,14 +904,17 @@ function updateCamera(dt) {
   if (stageDef.sanctum && alive.length) { const S = sanctumCam(alive, steady); tx = S.x; ty = S.y; tz = S.z; if (steady) speed = SANCTUM_CAM.speed; }
   // CLASH teleports: pull out to the whole arena (floor to sky) so you can see them zip all over it - and WIDE enough to keep
   // EVERYONE else in view too (multiplayer: a fight going on up on the skyscraper's roof doesn't drop out of shot)
-  if (alive.some(f => f.action && f.action.type === 'clash' && f.action.t > 0.06)) {
+  const flurryF = steady || alive.some(f => !f.minion && !(f.action && f.action.type === 'clash')) ? null : alive.find(f => f.action && f.action.type === 'clash' && f.action.leader && f.action.t >= CLASH_HOME);
+  if (flurryF) {                                     // (the flurry at the end of it: right in close - not if somebody else is still fighting)
+    tx = flurryF.action.homeX - flurryF.action.side * 34; ty = flurryF.action.homeY - 60; tz = 1.6; speed = 13;
+  } else if (alive.some(f => f.action && f.action.type === 'clash')) {
     let x0 = stageDef.chamber ? CHAMBER.l : stageL(), x1 = stageDef.chamber ? CHAMBER.r : stageR(), y0 = STAGE.y - 620, y1 = STAGE.y + 40;   // (TIME CHAMBER: the whole room, pulled out)
     for (const f of alive) {
       const fx = clamp(f.x, BLAST.left + 120, BLAST.right - 120), fy = clamp(f.y, BLAST.top + 150, BLAST.bottom - 150);
       x0 = Math.min(x0, fx - 80); x1 = Math.max(x1, fx + 80); y0 = Math.min(y0, fy - 170); y1 = Math.max(y1, fy + 40);
     }
     tx = (x0 + x1) / 2; ty = (y0 + y1) / 2;
-    tz = clamp(Math.min(W / (x1 - x0 + 160), H / (y1 - y0 + 60)), 0.38, CAM_ZOOM_MAX); speed = 7;
+    tz = clamp(Math.min(W / (x1 - x0 + 160), H / (y1 - y0 + 60)), 0.38, CAM_ZOOM_MAX); speed = 11;
   }
   if (!steady && typeof xray !== 'undefined' && xray && xray.t > 0 && xray.v.respawnTimer <= 0) {   // X-RAY: zoom right in on the broken bones (not in multiplayer)
     tx = xray.v.x; ty = xray.v.y - 48; tz = 2.4; speed = 16;

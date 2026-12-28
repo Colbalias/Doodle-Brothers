@@ -324,7 +324,7 @@ const fkSelfPow = f => f && f.char === 'FLAMEKING' && f.fkStk && f.fkStk.length 
 // a little flame + stack count beside a burning fighter's head
 function drawFkStacks() {
   for (const f of fighters) {
-    if (!f.fkStk || !f.fkStk.length || f.respawnTimer > 0) continue;
+    if (!f.fkStk || !f.fkStk.length || f.respawnTimer > 0 || clashIsLight(f.action)) continue;
     const x = f.x + 24, y = f.y - hurtH(f) + 14;                     // (beside the head - clear of the name tag)
     ctx.save();
     ctx.fillStyle = FK_STACK.color;
@@ -339,7 +339,7 @@ function drawFkStacks() {
 // red drop + stack count over a bleeding fighter
 function drawBleed() {
   for (const f of fighters) {
-    if (!f.bleed || !f.bleed.length || f.respawnTimer > 0) continue;
+    if (!f.bleed || !f.bleed.length || f.respawnTimer > 0 || clashIsLight(f.action)) continue;
     const x = f.x - 18, y = f.y - hurtH(f) - 16;
     ctx.save();
     ctx.fillStyle = BLEED.color;
@@ -443,7 +443,7 @@ function kiTeleport(f, t) {
 function drawKiMarks() {
   for (const f of fighters) {
     const t = f.kiMark && f.kiMark.t;
-    if (!t || t.respawnTimer > 0 || f.kiMark.time <= 0) continue;
+    if (!t || t.respawnTimer > 0 || f.kiMark.time <= 0 || clashIsLight(t.action)) continue;
     const x = t.x, y = t.y - hurtH(t) - 26, fade = Math.min(1, f.kiMark.time / 0.8);
     const blink = f.kiMark.time < 1.5 && Math.floor(f.kiMark.time * 8) % 2;
     ctx.save();
@@ -5880,7 +5880,7 @@ function updateGaze(f, dt) {
 function drawGazeMarks() {
   for (const f of fighters) {
     const m = f.gazeMark;
-    if (!m || !m.t || m.t.respawnTimer > 0) continue;
+    if (!m || !m.t || m.t.respawnTimer > 0 || clashIsLight(m.t.action)) continue;
     const t = m.t, x = t.x + 18, y = t.y - hurtH(t) - 18;
     const blink = m.time < 1.5 && Math.floor(m.time * 8) % 2;
     ctx.save(); ctx.globalAlpha = blink ? 0.35 : 0.95;
