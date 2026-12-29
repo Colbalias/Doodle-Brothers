@@ -880,6 +880,25 @@ function aiMirrorSafe(f, ai, o) {
   if (ai.run && gap < 260) ai.run = false;
   if (wideFloor() && gap < 150) ai.dir = 0;
 }
+// LANCE's KAIOKEN (down K, tapped: x1 > x3 > x10 > off). Left on, the strain costs him far more than the extra damage is worth -
+// so the CPU uses it in BURSTS: straight up to x10 once whoever he's fighting is hurt enough to be KO'd and within reach (the
+// extra knockback is what finishes them), then off again when they're gone, out of reach, or it's gone on too long.
+const KAIO_AI = { foe: 135, near: 320, far: 480, burst: 4, rest: 3, safe: 190,       // foe: their %   near / far: on / off distance   burst: seconds on   rest: seconds before the next   safe: never closer than this unless they're stunned
+                  rate: { NORMAL: 1.5, HARD: 8, MASTER: 30, IMPOSSIBLE: 60, BOSS: 60 } };   // presses a second once he wants to (EASY: never)
+function aiKaioken(f, ai, o, level) {
+  if (f.char !== 'LANCE' || f.minion) return;
+  const rate = KAIO_AI.rate[level], lv = f.kaioken | 0; if (!rate) return;
+  ai.kaiOn = lv ? (ai.kaiOn || 0) + STEP : 0; ai.kaiCD = Math.max(0, (ai.kaiCD || 0) - STEP);
+  if ((f.action && f.action.type !== 'land') || ai.block || ai.tapBlock || ai.tapUlt || ai.holdBtn && ai.hold > 0) return;
+  if (!f.ground && !wideFloor() && (f.x < STAGE.x || f.x > STAGE.x + STAGE.w)) return;   // (getting home comes first)
+  const gone = !o || o.respawnTimer > 0 || o.halo > 0, d = gone ? 9e9 : Math.hypot(o.x - f.x, o.y - f.y), oa = gone ? null : o.action;
+  const stunned = oa && ['hitstun', 'dizzy', 'parried'].includes(oa.type), danger = !gone && !stunned && d < KAIO_AI.safe;   // (powering up in their face just gets him hit)
+  const up = lv < 3 && (lv > 0 || ai.kaiCD <= 0) && !gone && o.damage >= KAIO_AI.foe && d < KAIO_AI.near && !danger && ai.kaiOn < 1.5;
+  const off = lv > 0 && !up && (gone || d > KAIO_AI.far || ai.kaiOn > KAIO_AI.burst || o.damage < KAIO_AI.foe * 0.6) && !danger;
+  if (!(up || off) || Math.random() > rate * STEP) return;
+  if (off && lv === 3) ai.kaiCD = KAIO_AI.rest;
+  ai.dir = 0; ai.up = false; ai.down = true; ai.tapSpc = true; ai.holdBtn = null; ai.tapAtk = ai.tapGrab = ai.tapJump = false;
+}
 function aiInput(f, level) {
   let L = AI_LEVELS[level];
   if (L && L.aggro !== undefined && aiCbArmed(f)) L = { ...L, aggro: 1, defend: L.defend * 0.8 };   // (COMEBACK ARMED: nothing to lose - all-out)
@@ -940,6 +959,7 @@ function aiInput(f, level) {
   aiHailiePortals(f, ai, o, level);                           // Hailie: portals for RECOVERY, AMBUSHES and escapes
   aiSevonOdm(f, ai);                                          // Sevon: ODM hook the ledge to get home
   aiSevonCombo(f, ai, o, level);                              // Sevon: the ODM COMBO - hook, reel, Levi spin
+  aiKaioken(f, ai, o, level);                                 // Lance: KAIOKEN bursts to finish them
   aiHailiePhase(f, ai, o, level);                             // Hailie: INCORPOREAL - let it whiff, slip behind them, strike
   aiTfVanish(f, ai, o, level);
   aiShipParry(f, ai, level);                                  // Aiden's PIRATE SHIP SLAM coming down: perfect block it (or jump)

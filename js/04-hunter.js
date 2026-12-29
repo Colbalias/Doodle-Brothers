@@ -20,7 +20,7 @@ const hbx = (x, y, r, o) => ({ x: x * HS, y: y * HS, r: r * HS, ...o });
 // Full = one form up (as far as LEGENDARY), and it starts filling again. Forms are kept through KOs. In LEGENDARY it fills and HOLDS:
 // knocked out on one of his LAST TWO stocks with it full (or, in ANY form, with a full ULT meter) = LEGENDARY SUPER SAIYAN 3, his COMEBACK (see startHunterL3Comeback).
 const HUNTER_RAGE = { max: 100, passive: 0.55, perDmg: 0.45, nearLance: 0.6, lanceR: 420, formCost: 0.15, color: '#ff3a1a' };   // (a slow, steady build)
-const hSpd = f => f.look && f.look.rage ? 1 + 0.008 * (f.hForm || 0) : 1;   // (Hunter: a TINY bit faster each rage form - still the slowest)
+const hSpd = f => f.look && f.look.rage ? 1 + 0.008 * (f.hForm || 0) : f.kaioken ? kaiokenLv(f).speed : 1;   // (Lance: +2% for each KAIOKEN level) (Hunter: a TINY bit faster each rage form - still the slowest)
 // HUNTER'S FORM ARMOR: in his LEGENDARY forms he can just TAKE hits - Legendary Super Saiyan soaks 1, Legendary 3 soaks 2
 // (he takes the damage, but doesn't flinch or fly). Each soaked hit's charge comes back after 2 seconds. Ultimates and
 // throws aren't soaked.

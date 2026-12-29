@@ -2701,7 +2701,7 @@ function stepUiDash(f, a, dt) {
     if (realRandom() < dt * 60) particles.push({ x: f.x + (realRandom() - 0.5) * 20, y: f.y - 50 + (realRandom() - 0.5) * 40, vx: -f.face * 300, vy: 0, life: 0.18, max: 0.18, size: 2, color: realRandom() < 0.5 ? '#ffffff' : UI.glow, type: 'bit', grav: 0 });
     if (q >= 1) {                                             // ...REAPPEARS right over them, fist raised
       a.phase = 'smash'; a.t0 = a.t;
-      f.x = a.x1 - f.face * 34; f.y = Math.min(a.y1 - 70, STAGE.y - 70); f.ground = false; f.vx = f.vy = 0;
+      f.x = a.x1 - f.face * 34; f.y = Math.min(a.y1 - 70, uiSpot(a.x1, a.y1, 1).gy - 70); f.ground = false; f.vx = f.vy = 0;
       burst(f.x, f.y - 50, ['#ffffff', UI.glow], 16, 0, Math.PI, 420, { grav: 0 }); ring(f.x, f.y - 50); if (sfx.vanish) sfx.vanish(0.8);
     }
     return;
@@ -2714,7 +2714,7 @@ function stepUiDash(f, a, dt) {
       if (Math.hypot(t.x - hx, (t.y - 45) - hy) > UI_DASH.smashR) continue;
       if (isIntangible(t)) { t.dodgedFlash = 0.35; continue; }    // slipped it
       if (dashUltParried(f, t, hx, hy)) { f.ult = Math.min(f.ult || 0, ULT_MAX / 2); return; }   // REPELLED
-      uiHitFx(t, t.x, t.y - 60, true, UI.glow); dust(t.x, STAGE.y, 18, 2.4); ring(t.x, STAGE.y - 10); shake = Math.max(shake, 20);
+      uiHitFx(t, t.x, t.y - 60, true, UI.glow); { const gy = uiSpot(t.x, t.y, 1).gy; dust(t.x, gy, 18, 2.4); ring(t.x, gy - 10); } shake = Math.max(shake, 20);
       impactFrame = Math.max(impactFrame, 0.08); impactAt = { x: t.x, y: t.y - 60, ang: Math.PI / 2, all: true, focus: true, invert: true };
       startUltraInstinct(f, t); return;                       // CAUGHT: the awakening, on them
     }
@@ -2725,6 +2725,17 @@ function stepUiDash(f, a, dt) {
     dust(f.x, f.y, 12, 1.8); f.vx = 0; startUltraInstinct(f, null);
   }
 }
+// WHERE IT PLAYS OUT: right where they were hit. gy: the floor under them (a whole storey of the skyscraper / the ring's mat counts, a little
+// platform doesn't: the smash drives them down through it). D: which side of them he's on (1 = their right), so nobody swaps sides. It only
+// slides along when there isn't floor enough for the kicks: they need UI_ROOM of it, that far behind them and that far past him.
+const UI_ROOM = [190, 130];
+function uiSpot(x, y, D) {
+  const F = PLATFORMS.filter(p => p.w >= 700 && !p.ramp && p.y >= y - 12 && x > p.x && x < p.x + p.w && (p.y < STAGE.y || y > STAGE.y + 12)).sort((p, q) => p.y - q.y)[0];
+  const l = F ? F.x : stageL(), r = F ? F.x + F.w : stageR(), gy = F ? F.y : STAGE.y, [back, front] = D > 0 ? UI_ROOM : [UI_ROOM[1], UI_ROOM[0]];
+  let cx = clamp(x + 80 * D, l + back, r - front);
+  if (!F) for (const [a, b] of stageHoles()) if (cx + front > a && cx - back < b) cx = cx < (a + b) / 2 ? a - front : b + back;   // (never over a way down through the floor)
+  return { cx, gy, F, l, r };
+}
 function startUltraInstinct(f, target) {
   f.ultBuf = 0;
   // the one it's all against: whoever his dash caught (null = it missed: no one). (Left out: the nearest real fighter.)
@@ -2734,16 +2745,21 @@ function startUltraInstinct(f, target) {
     if (o === f || o.minion || allies(f, o) || o.respawnTimer > 0 || o.dead || o.out) continue;
     const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < bd) { bd = d; v = o; }
   }
-  // the scene plays out in the middle of the stage: Lance on the right, them on the left (they get sent to the top left)
-  const cx = clamp((f.x + (v ? v.x : f.x)) / 2, STAGE.x + 470, STAGE.x + STAGE.w - 470), gy = STAGE.y;
-  f.action = { type: 'uiTransform', t: 0, songT: UI.from, cx, gy, ev: new Set(), n: 0 };
+  if (!v) {                                                 // (nobody there: he awakens right where he landed - if he's dropped off the edge, just inside it)
+    const g = f.ground, S = g ? null : uiSpot(f.x, f.y, 1); f.vx = f.vy = 0;
+    if (S) { f.x = clamp(f.x, S.l + 40, S.r - 40); f.y = S.gy; f.ground = true; f.onPlatform = S.F || null; }
+    f.action = { type: 'uiTransform', t: 0, songT: UI.beats.scream - 0.6, cx: f.x, gy: f.y, D: 1, ev: new Set(), n: 0 };   // (straight to the scream)
+    startUiSong(f, f.action.songT); shake = Math.max(shake, 6); return;
+  }
+  const D = -f.face, S = uiSpot(v.x, v.y, D), { cx, gy } = S;
+  f.action = { type: 'uiTransform', t: 0, songT: UI.from, cx, gy, D, floor: S.F ? PLATFORMS.indexOf(S.F) : -1, hx: clamp(v.x, S.l, S.r), ev: new Set(), n: 0 };
   const a = f.action;
-  f.x = cx + 35; f.y = gy; f.face = -1; f.vx = f.vy = 0; f.ground = true; f.onPlatform = null;
-  if (v) {
+  f.x = cx + 35 * D; f.y = gy; f.face = -D; f.vx = f.vy = 0; f.ground = true; f.onPlatform = S.F || null;
+  {
     a.victim = v; v.shielding = false;
-    v.x = cx - 80; v.y = gy; v.face = 1; v.vx = v.vy = 0; v.ground = true;
+    v.x = cx - 80 * D; v.y = gy; v.face = D; v.vx = v.vy = 0; v.ground = true;
     v.action = { type: 'ultVictim', t: 0, pose: (v.look && v.look.idle) || null };
-  } else a.songT = UI.beats.scream - 0.6;                  // (nobody here: straight to the scream)
+  }
   startUiSong(f, a.songT);
   shake = Math.max(shake, 6);
 }

@@ -761,8 +761,8 @@ let matchRules = { mode: 'anime', freq: 'med' };   // the rules THIS match is pl
 let netRulesNext = null;                  // (ONLINE: the host's rules, handed over with the match start)
 let rulesSel = 6;
 const ultBallMode = () => matchRules.mode === 'ultball';
-const RULE_ROWS = 8;                      // PRESET, MODE, ULT BALLS, STOCKS, TURBO, CLEAN MODE, WATCH CPUs, FIGHT!
-const ruleRect = k => ({ x: W / 2 - 300, y: 142 + k * 60, w: 600, h: 52 });
+const RULE_ROWS = 9;                      // PRESET, MODE, ULT BALLS, STOCKS, TURBO, CLEAN MODE, WATCH CPUs, MONITORS, FIGHT!
+const ruleRect = k => ({ x: W / 2 - 300, y: 142 + k * 53, w: 600, h: 46 });
 function cycleRule(P, key, k) {
   const L = key === 'mode' ? RULE_MODES : RULE_FREQS, i = L.findIndex(m => m.id === P[key]);
   P[key] = L[(Math.max(0, i) + k + L.length) % L.length].id;
@@ -775,6 +775,7 @@ function rulesStep(k) {
   else if (rulesSel === 4) curRules().turbo = !curRules().turbo;
   else if (rulesSel === 5) curRules().clean = !curRules().clean;
   else if (rulesSel === 6) curRules().watch = !curRules().watch;
+  else if (rulesSel === 7) { const L = [0, 2, 3, 4], P = curRules(); P.monitors = L[(Math.max(0, L.indexOf(P.monitors || 0)) + k + L.length) % L.length]; }   // (one fight across 2+ monitors: js/88)
   else return;
   saveRules(); menuSfx('move');
 }
@@ -819,7 +820,7 @@ function drawRules() {
     sctx.font = F(16); sctx.fillStyle = dim; sctx.fillText('Pick a preset and set it up - every change is saved to that preset.', W / 2, 128);
     const P = curRules(), M = RULE_MODES.find(m => m.id === P.mode) || RULE_MODES[0], Fq = RULE_FREQS.find(q => q.id === P.freq) || RULE_FREQS[1];
     const ub = P.mode === 'ultball';
-    const rows = [['PRESET', P.name], ['MODE', M.name], ['ULT BALLS', ub ? Fq.name : '-'], ['STOCKS', P.stocks > 0 ? String(P.stocks) : 'FREE PLAY'], ['TURBO', P.turbo ? 'ON  x' + TURBO_SPEED : 'OFF'], ['CLEAN MODE', P.clean ? 'ON' : 'OFF'], ['WATCH CPUs', P.watch ? 'ON' : 'OFF'], [null, 'FIGHT!']];
+    const rows = [['PRESET', P.name], ['MODE', M.name], ['ULT BALLS', ub ? Fq.name : '-'], ['STOCKS', P.stocks > 0 ? String(P.stocks) : 'FREE PLAY'], ['TURBO', P.turbo ? 'ON  x' + TURBO_SPEED : 'OFF'], ['CLEAN MODE', P.clean ? 'ON' : 'OFF'], ['WATCH CPUs', P.watch ? 'ON' : 'OFF'], ['MONITORS', P.monitors ? String(P.monitors) : 'OFF'], [null, 'FIGHT!']];
     rows.forEach(([lab, val], k) => {
       const r = ruleRect(k), on = k === rulesSel, off = k === 2 && !ub;
       if (sk) { if (on) { sctx.fillStyle = 'rgba(255,224,40,0.7)'; sctx.fillRect(r.x, r.y, r.w, r.h); } doodleRect(r.x, r.y, r.w, r.h, k + 80, INK, on ? 3 : 1.5); }
@@ -831,7 +832,8 @@ function drawRules() {
     });
     sctx.font = F(14); sctx.fillStyle = dim; sctx.textAlign = 'center';             // (what the mode does, wrapped)
     const desc = rulesSel === 3 ? 'STOCKS: how many lives everyone gets (FREE PLAY = no limit). Hold LEFT / RIGHT to scroll fast.' : rulesSel === 5 ? 'CLEAN MODE: no demo / debug text on screen and the debug keys switched off - for real matches.'
-               : rulesSel === 6 ? 'WATCH CPUs: every slot is a CPU - pick their fighters and levels, then sit back and watch. START on a controller = back in the game.' : M.desc;
+               : rulesSel === 6 ? 'WATCH CPUs: every slot is a CPU - pick their fighters and levels, then sit back and watch. START on a controller = back in the game.'
+               : rulesSel === 7 ? 'MONITORS: one fight across 2 or more monitors, each a different stage - jump off the side of one and onto the next. You pick the stages after FIGHT!' : M.desc;
     const words = desc.split(' '); let line = '', ly = ruleRect(RULE_ROWS - 1).y + ruleRect(0).h + 24;
     for (const w of words) { const t = line ? line + ' ' + w : w; if (sctx.measureText(t).width > 940) { sctx.fillText(line, W / 2, ly); ly += 19; line = w; } else line = t; }
     if (line) sctx.fillText(line, W / 2, ly);

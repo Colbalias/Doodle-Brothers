@@ -133,11 +133,13 @@ const solo = (f, w) => !fighters.some(o => o !== f && o !== w && !o.minion && !o
 const step0 = stepUiTransform; stepUiTransform = function (f, a, dt) {
   const w = a.victim; if (!w || w.respawnTimer > 0 || w.dead || !fighters.includes(w)) return step0(f, a, dt);   // (nobody there: just the yell, as ever)
   f.vx = f.vy = w.vx = w.vy = 0; a.songT += dt / uiRealRate(); const T = a.songT, S = UIK.at(Math.min(T, UI.to)), full = UIK.can() && solo(f, w), fresh = (n, L, fn) => { a[n] = a[n] || 0; while (a[n] < L.length && T >= (L[a[n]].t ?? L[a[n]][0])) fn(L[a[n]++]); };
-  if (a.cx0 === undefined) { a.cx0 = a.cx; a.cx = 640 + clamp(a.cx - 640, -140, 140); }
+  if (a.cx0 === undefined) { a.cx0 = a.cx; }   // (cx, gy, D: right where they were hit - see uiSpot in 08)
+  const D = a.D, wall = x => stageDef.pit ? clamp(x, STAGE.x + 20, STAGE.x + STAGE.w - 20) : clamp(x, BLAST.left + 60, BLAST.right - 60);   // (nothing in it can carry either of them into a wall, or over a KO line)
   if (!w.action || w.action.type !== 'ultVictim') w.action = { type: 'ultVictim', t: 0, pose: null };
-  const put = (p, q) => { p.x = a.cx + q.p[0]; p.y = a.gy + q.p[1]; p.face = Math.cos(q.yaw) >= 0 ? 1 : -1; p.ground = q.p[1] > -4; p.onPlatform = null; return { ...q.ps, spin: q.rot * p.face % TAU, raw: q.p[1] < -4 }; }; a.pose = put(f, S.L); w.action.pose = put(w, S.V); w.shielding = false;
+  const put = (p, q) => { const fc = Math.cos(q.yaw) >= 0 ? 1 : -1; p.x = wall(a.cx + D * q.p[0]); p.y = a.gy + q.p[1]; p.face = fc * D; p.ground = q.p[1] > -4; p.onPlatform = p.ground ? PLATFORMS[a.floor] || null : null; return { ...q.ps, spin: q.rot * fc % TAU, raw: q.p[1] < -4 }; }; a.pose = put(f, S.L); w.action.pose = put(w, S.V); w.shielding = false;
+  const rein = gap => { w.x = D > 0 ? Math.min(w.x, Math.max(1230, a.hx, f.x + gap)) : Math.max(w.x, Math.min(50, a.hx, f.x - gap)); }; if (T > 37.7) rein(230);   // (held in by the edge, but never right on top of him: the beam needs somewhere to go)
   if (T >= YELL && !f.ui) { uiScream(f); if (full) impactFrame = 0; }
-  const mx = (S.L.p[0] + S.V.p[0]) / 2, my = (S.L.p[1] + S.V.p[1]) / 2; a.cam = { x: a.cx + mx, y: a.gy + my - 85, z: clamp(520 / (260 + Math.abs(S.L.p[0] - S.V.p[0])), 0.9, 1.6), speed: 7 }; a.bubble = null; a.beam = null; a.charge = T > 38.4 && T < FIRE ? cl(38.4, FIRE, T) : 0;
+  const mx = (S.L.p[0] + S.V.p[0]) / 2, my = (S.L.p[1] + S.V.p[1]) / 2; a.cam = { x: a.cx + D * mx, y: a.gy + my - 85, z: clamp(520 / (260 + Math.abs(S.L.p[0] - S.V.p[0])), 0.9, 1.6), speed: 7 }; a.bubble = null; a.beam = null; a.charge = T > 38.4 && T < FIRE ? cl(38.4, FIRE, T) : 0;
   fresh('slipN', [16.8, 17.35, 17.92].map(t => [t]), () => { uiNote(); ghosts.push({ fig: figureOf(f), life: 0.18, max: 0.18, color: UI.color }); });
   fresh('hitN', HITS, ([, k, big]) => { uiDamage(f, w, k * UNIT); w.hitFlash = 0; uiHitFx(w, w.x, w.y - 55, big > 0, UI.glow); if (big > 1) { uiNote(0.5); sfx.huge(); } else if (k < 0.5 || full) shake = 0; });
   fresh('teleN', TELE, () => { ghosts.push({ fig: figureOf(f), life: 0.22, max: 0.22, color: UI.color }); if (sfx.vanish) sfx.vanish(0.6); });
@@ -148,7 +150,8 @@ const step0 = stepUiTransform; stepUiTransform = function (f, a, dt) {
     a.beamHit = a.beamHit || new Set(); a.tickT = (a.tickT || 0) - dt / uiRealRate(); if (a.tickT <= 0) { a.tickT = 0.1; for (const o of fighters) { if (o === f || o === w || allies(f, o) || o.respawnTimer > 0 || o.out || o.dead || o.poofT > 0) continue; const ox = o.x - x0, oy = o.y - (o.h || 100) / 2 - y0; if (ox * X + oy * Y < 0 || Math.abs(ox * Y - oy * X) > 76) continue; a.beamHit.add(o); uiDamage(f, o, UI.dmg.beam); burst(o.x, o.y - 50, ['#ffffff', kiColor(f)], 4, 0, PI, 400, { grav: 0 }); } } }
   if (full) shake = 0;                                                 // (its own camera does the shaking)
   if (T < UI.to) return;
-  w.action = null; f.y = a.gy; f.ground = true; knock(w, { ...UI.final }, f.face, powerOf(f), w.x, w.y - 55);           // ...SENT. NOW the meter starts draining
+  rein(0);                                                             // (never SENT from further out than it ever was: being caught by the edge isn't a free KO)
+  w.action = null; f.y = a.gy; f.ground = true; f.onPlatform = PLATFORMS[a.floor] || null; knock(w, { ...UI.final }, f.face, powerOf(f), w.x, w.y - 55);           // ...SENT. NOW the meter starts draining
   for (const o of a.beamHit || []) if (fighters.includes(o) && o.respawnTimer <= 0 && !o.out) { if (o.action && o.action.type !== 'hitstun') o.action = null; knock(o, { ...UI.final }, f.face, powerOf(f), o.x, o.y - 55); }
   cam.x = (f.x + w.x) / 2; cam.y = a.gy - 120; f.action = { type: 'land', t: 0, dur: 0.2 };
 };
@@ -196,7 +199,8 @@ function impacts(T) {
 const jolt = T => HITS.reduce((s, [t, w, big]) => { const u = T - t; return u < 0 || u > 0.3 ? s : Math.max(s, (w < 0.6 ? 3 : 6 + 9 * big) * Math.exp(-u * 16)); }, 0);
 const mid = T => { let x = 0, y = 0, d = 0; for (let i = -3; i <= 3; i++) { const S = UIK.at(T + i * 0.06); x += S.V.p[0] * 0.6 + clamp(S.L.p[0], S.V.p[0] - 170, S.V.p[0] + 170) * 0.4; y += S.V.p[1] * 0.6 + S.L.p[1] * 0.4; d += Math.min(170, Math.abs(S.V.p[0] - S.L.p[0])); } return { x: x / 7, y: y / 7, d: d / 7 }; };   // (looks a little ahead and a little behind: the camera glides, whatever they do)
 const orbit = (T, ang, D, h, f = 980, o = [0, 0]) => { const m = mid(T), p = Math.min(1, jolt(T) / 24); IK3.cam([m.x + o[0] + Math.sin(ang) * D, m.y - h, Math.cos(ang) * (D - 22 * p)], [m.x + o[0], m.y - 52 + o[1], 0], f); };
-const words = (s, y, size, a) => { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; text(s, W / 2 + 3, y + 3, size, '#05060f', 'center'); text(s, W / 2, y, size, '#ffffff', 'center'); ctx.restore(); };
+const FLIP = () => fighters.some(q => q.action && q.action.type === 'uiTransform' && q.action.D < 0);   // (the scene's the other way round: writing isn't)
+const words = (s, y, size, a) => { if (a <= 0) return; ctx.save(); if (FLIP()) { ctx.translate(W, 0); ctx.scale(-1, 1); } ctx.globalAlpha = a; text(s, W / 2 + 3, y + 3, size, '#05060f', 'center'); text(s, W / 2, y, size, '#ffffff', 'center'); ctx.restore(); };
 const bars = k => { ctx.fillStyle = '#000'; const h = 52 * k; ctx.fillRect(-OX - 300, -OY - 300, SW + 600, h + OY + 300); ctx.fillRect(-OX - 300, H - h, SW + 600, h + OY + 300); };
 
 // ---- "HERE IT COMES" ----
@@ -291,8 +295,8 @@ function kame(f, w, T, S) {
   k.vig(0.45);
 }
 function scene_(f) {
-  const a = f.action, w = a.victim, T = Math.min(a.songT, UI.to), S = UIK.at(T), c0 = ctx; G().use({ f, v: w, F: 1, a: { home: { vx: a.cx } } }); IK3.jobs = []; WIDE = 1; ctx = sctx; ctx.save(); ctx.globalAlpha = 1;
-  try { ctx.beginPath(); ctx.rect(-OX - 1, -OY - 1, SW + 2, SH + 2); ctx.clip(); (T < YELL ? comes : T < 16.5 ? scream : T < 19.28 ? weave : T < 20.24 ? storm : T < 38.0 ? fight : kame)(f, w, T, S); } finally { ctx.restore(); ctx = c0; IK3.jobs = []; D3.pend = null; }
+  const a = f.action, w = a.victim, T = Math.min(a.songT, UI.to), S = UIK.at(T), c0 = ctx; G().use({ f, v: w, F: a.D, a: { home: { vx: a.cx, gy: a.gy } } }); IK3.jobs = []; WIDE = 1; ctx = sctx; ctx.save(); ctx.globalAlpha = 1;
+  try { ctx.beginPath(); ctx.rect(-OX - 1, -OY - 1, SW + 2, SH + 2); ctx.clip(); if (a.D < 0) { ctx.translate(W, 0); ctx.scale(-1, 1); } (T < YELL ? comes : T < 16.5 ? scream : T < 19.28 ? weave : T < 20.24 ? storm : T < 38.0 ? fight : kame)(f, w, T, S); } finally { ctx.restore(); ctx = c0; IK3.jobs = []; D3.pend = null; }
 }
 const on = () => { const f = fighters.find(q => q.action && q.action.type === 'uiTransform' && q.action.victim && q.action.cx0 !== undefined); return f && UIK.can() && solo(f, f.action.victim) ? f : null; };
 const hud0 = drawHUD; drawHUD = function () { const f = on(); if (!f) return hud0(); try { scene_(f); } catch (e) { console.warn(e); UIK.bad = true; UIK.err = e; hud0(); } };

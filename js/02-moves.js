@@ -47,15 +47,15 @@ function drawKiCharge(p) {
 
 // ---------------- KAIOKEN (Lance, down-K on the ground) ----------------
 // A power-up he switches on and off. Stacks with his Super Saiyan transformation.
-// While it's on: his hits do 5% more damage, but it strains his body: he takes 1% damage every second.
+// While it's on: his hits do 15% more damage and he moves 2% faster, but it strains his body: he takes 1% damage every second.
 // Switching it on/off is instant, on the ground or in the air. Red aura. Ends if he's KO'd.
-// KAIOKEN x3 / x10: down K again while it's on = the next level up (x10 -> off). Each level only hits a bit
+// KAIOKEN x3 / x10: down K again while it's on = the next level up (x10 -> off). Each level hits
 // harder, but the strain on his body gets MUCH worse (damage he takes every second). (f.kaioken = 1 / 2 / 3, the LEVEL;
 // the name is what it's called. They used to be x1 / x2 / x3 - renamed to match the voice lines, the numbers are the same.)
 const KAIOKEN = { taken: 1, color: '#ff2a1f',
-                  levels: [{ name: 'KAIOKEN',     dealt: 1.05, drain: 0.8 },    // +5%,  0.8% a second
-                           { name: 'KAIOKEN x3',  dealt: 1.1,  drain: 1.3 },    // +10%, 1.3% a second
-                           { name: 'KAIOKEN x10', dealt: 1.16, drain: 2.2 }] }; // +16%, 2.2% a second
+                  levels: [{ name: 'KAIOKEN',     dealt: 1.15, speed: 1.02, drain: 1.0 },    // +15% damage, +2% speed, 1% a second
+                           { name: 'KAIOKEN x3',  dealt: 1.25, speed: 1.04, drain: 1.6 },    // +25%, +4%, 1.6% a second
+                           { name: 'KAIOKEN x10', dealt: 1.4,  speed: 1.06, drain: 2.7 }] }; // +40%, +6%, 2.7% a second
 // Lance's Ki Scatter (up J): the arc of small ki blasts
 const LANCE_SCATTER = { sweep: 0.32, every: 0.1, from: 0.12, speed: 950, life: 0.5, r: 11, dmg: 3.3, base: 110, angle: 75 };   // (4 separate blasts, well spaced - not a solid stream)
 const LANCE_HEADSPIN_DRIFT = 130;   // (the old Headspin's sideways creep - unused now)
@@ -274,7 +274,8 @@ function gainHype(f, dt) {                                           // (every f
 }
 const hypeK = f => clamp((f.hype || 0) / 100, 0, 1);
 const hypePower = f => (f.look && f.look.hype ? lerp(HYPE.minPower, 1, hypeK(f)) : 1);
-const hypeWeight = f => (f.look && f.look.hype ? lerp(HYPE.minWeight, 1, hypeK(f)) : 1);
+const COLBY_TF_KB = 1.35;                 // COLBY transformed - and his scythe clone - fly 1.35x as far when they're hit
+const hypeWeight = f => (f.look && f.look.hype ? lerp(HYPE.minWeight, 1, hypeK(f)) : f.scyClone || (f.char === 'COLBY' && f.transformed && !f.minion) ? 1 / COLBY_TF_KB : 1);
 
 // ---------------- BLEED (Colby's scythe) ----------------
 // Every scythe hit (any scythe move, and the thrown scythe) adds a stack of bleed. Each stack does 0.5% every
@@ -6162,7 +6163,8 @@ const rgEchoOf = f => fighters.find(c => c.mirror && c.owner === f && !c.dead &&
 //     about to recover (from too far off it WARPS in behind them)
 //   - whatever it lands never sends them away: it knocks them back in front of COLBY, up to his height (see scyCloneSetUp)
 //   - it hits for a lot less than he does, can't crit, and each of its hits in a row stuns for less, so it can't hold anyone forever
-// It can be hit and knocked about (none of it hurts Colby). Knocked off the stage, it re-forms next to him a moment later. The
+// It can be hit and knocked about (none of it hurts Colby). THE PRICE: while he's transformed, he AND the clone take 1.35x
+// knockback (COLBY_TF_KB). Knocked off the stage, it re-forms next to him a moment later. The
 // meter running out, a KO, or cashing the meter in for the ultimate = it's gone.
 const SCY_CLONE = { power: 0.3, reform: 1.5, front: 74, stun: 0.5, decay: 0.85, stunMin: 0.15, chain: 1.2, maxPct: 60,
                     rest: 1.1, warpCD: 0.9, warpFrom: 190, colors: ['#ffffff', '#c9b8ff', '#8a6bff'] };
