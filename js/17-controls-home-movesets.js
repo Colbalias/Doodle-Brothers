@@ -426,7 +426,7 @@ const MOVESETS = {
       ['DOWN', 'Thunder Knee', 'Throws them flat, leaps up spinning and crashes down knees-first - lightning strikes as he lands.'] ] },
     { title: 'TRANSFORM + ULTIMATES (I)', rows: [
       ['I (FULL METER)', 'Scythe Clone', 'A second Colby steps out with his own scythe and fights beside you until the meter runs out. It gets round behind them, cuts in whenever your combo is about to drop and knocks them back to right in front of you. It can be knocked off the stage, but it comes back - and nothing that hits it hurts you.'],
-      ['I (TRANSFORMED)', 'God of Combat', 'Bare-handed: flashes in at the nearest foe (perfect blockable) - "I\'VE HAD ENOUGH!" - then 39 hits on the beat of the music, flying in from every side, juggling them higher and higher - and a final punch that blasts them flat across the stage (KOs from ~190%).'],
+      ['I (TRANSFORMED)', 'God of Combat', 'Bare-handed: flashes in at the nearest foe (perfect blockable) - "I\'VE HAD ENOUGH!" - he blinks around every blow they throw, leaving blue after-images behind, then lays into them on the beat of the music - and one final punch, seen from three angles, that shatters their skull and blasts them flat across the stage (KOs from 180% - the heavyweights from 220%).'],
       ['DOWN + I (TRANSFORMED)', 'God Speed: Lightning Blade', 'Zips through them from both ends of the screen and from above, binds them in lightning chains, charges his strongest Chidori and drives it through their heart. Opens with a lightning-fast Chidori RUSH that has to hit.'] ] },
     { title: 'COMEBACK', rows: [ ['KNOCKED OUT WITH A FULL METER (ONCE A MATCH)', 'Last Stand', 'He never goes out: right there where he was knocked out, he POWERS UP in a cyan flame (8% faster for the rest of the match) - then he is gone, straight at WHOEVER KNOCKED HIM OUT. Then a BRAWL - fist against fist, trading blows - and twice he SLOWS TIME on them: the world goes grey, and it is all him, a hit on every beat from every side, so fast his own blue lightning hangs in the air behind him. He slams them into the ground in a pillar of dust (perfect block the slam to stop it) - and as they stagger up, one GIANT final punch blasts them all the way to the edge of the stage.'] ] },
     { title: 'WHAT MAKES HIM UNIQUE', notes: [
@@ -588,8 +588,8 @@ const MOVESETS = {
       'Full = he powers up: SUPER SAIYAN > LEGENDARY SUPER SAIYAN. In LEGENDARY the bar fills up again and HOLDS, flashing - that is what his comeback needs. LEGENDARY SUPER SAIYAN 3 is only ever his comeback. Each form hits harder and is a little faster; the LEGENDARY forms make him BIGGER too.',
       'He KEEPS his form when he loses a stock.',
       'FORM ARMOR: in LEGENDARY SUPER SAIYAN he can soak 1 hit (he takes the damage but does not flinch), in LEGENDARY SUPER SAIYAN 3 he can soak 2. Each one comes back 2 seconds after it is used. Ultimates and throws still get through.',
-      'COMEBACK: knocked out on his LAST stock, in LEGENDARY, with the RAGE bar FULL (once a match) = he is back in the middle of the stage and goes LEGENDARY SUPER SAIYAN 3 to the music, his hair growing out right in front of you. He keeps his damage.',
-      'Only 3 Z vanishes (most fighters have 5) - the price for all the armor. Each rage form gives him one more, up to 5.' ] },
+      'COMEBACK: knocked out on his LAST stock, in LEGENDARY, with the RAGE bar FULL (once a match) = UNFAZED: he is back on the stage and goes LEGENDARY SUPER SAIYAN 3, TELEPORTS to whoever knocked him out and drops them with ONE punch to the gut. They get up and throw A THOUSAND PUNCHES at him - he does not even flinch. Then he flicks them, once, and they are gone. He stays in that form, and keeps his damage.',
+      'Only 3 Z vanishes (most fighters have 6) - the price for all the armor. Each rage form gives him one more: 4 as a Super Saiyan, 5 in Legendary, 6 in Legendary 3.' ] },
     { title: 'TRANSFORM + ULTIMATE (I)', rows: [
       ['I (FULL METER)', 'BERSERKER', 'Hits harder, moves faster - and grows again.'],
       ['I (TRANSFORMED)', 'Eraser Cannon', 'A huge green sphere over his palm - he hurls it and it explodes on whatever it touches. Z vanish through it, or perfect-block it back at him.'],
@@ -647,7 +647,7 @@ const MOVESETS = {
       ['K (HOLD)', 'Hellfire Shot', 'A charge shot - hold to power it up.'],
       ['SIDE K', 'Hell Missile', 'A slow bolt of hellfire that crosses the whole stage - a hit STUNS them for a moment.'],
       ['UP K', "Demon's Gaze", 'His recovery: he LOOKS at someone and marks them (a clone first, if one is out). Up K again = SWAP PLACES with them: afterimages of them both flicker up where they are about to land, then they cross over. In the air it gives him a lift. Whoever he swaps into the air gets +3 Z vanishes until they land or are knocked out.'],
-      ['DOWN K', 'Shadow Clones', 'Summons TWO clones at once that fight on their own (one blue dodge dot each - room or dots for just one: just the one). Up to 2 out at once in a 1v1 (3 in Sage Mode, +1 with a full DEMON meter).'],
+      ['DOWN K', 'Shadow Clones', 'Summons a clone that fights on its own (costs one blue dodge dot). 1 out at once in a 1v1 (2 in Sage Mode, +1 for every opponent past the first, +1 with a full DEMON meter) - with room for more, one press summons two.'],
       ['DOWN K (FULL D-E-M-O-N)', 'Demon Clone', 'With a full D-E-M-O-N meter he can summon ONE clone past his limit. The meter is only spent when he does - and he has to fill it again for the next one.'] ] },
     { title: 'GRAB (U) + DIRECTION', rows: [
       ['FWD / BACK', 'Volleyball Spike', 'A one-handed shoulder throw half the stage away - a clone SETS them, and he leaps up and SPIKES them.'],
@@ -660,7 +660,7 @@ const MOVESETS = {
     { title: 'COMEBACK', rows: [ ['KNOCKED OUT ON HIS LAST STOCK WITH ONE FULL BAR (ONCE A MATCH)', 'The Endless Army', 'A cutscene, the same every time: he is back near the edge of the stage, kneeling, hands together - and whoever knocked him out is LOCKED into it. A PILLAR of red light comes down behind him and his clones walk out of it - a whole ARMY - and charge. One after another they take every clone apart: knees, kicks, throws, slams - but now and then a blade gets through. Surrounded in the air, they blow five away in a dome of cyan light; buried under three, they burst out; then a streak of light through a whole line of them, and a SWORD - cut after cut through the rest. Every clone that gets through costs them. Then the match goes on.'] ] },
     { title: 'WHAT MAKES HIM UNIQUE', notes: [
       'TWO METER BARS: each bar is a full transform + ultimate. Use one, and the second can do it all again.',
-      'HIS CLONES have his whole moveset (slower and weaker) except ultimates, the gaze and summoning. Each takes 2 hits (+1 per fighter past two in the match), and Colbalias takes a QUARTER of any damage a clone takes.',
+      'HIS CLONES have his whole moveset (slower and weaker) except ultimates, the gaze and summoning. Each takes 3 hits (4 in Sage Mode), and Colbalias takes a QUARTER of any damage a clone takes.',
       'BIGGER MATCHES, SMARTER CLONES: with 3 fighters his clones fight like HARD CPUs, with 4 like MASTER - and they shield, roll and Z vanish to stay alive.',
       'MORE DODGES: 7 Z vanishes in the air and 6 ground dodges (everyone else: 5 / 4) - because summoning spends them.',
       'GLASS JAW: he takes the most knockback in the game - but his own hits do 15% more damage to make up for it. Keep your distance and let the clones work.',

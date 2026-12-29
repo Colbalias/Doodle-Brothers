@@ -512,13 +512,16 @@ function drawHunterL3Cut(f) {
 // feathers drifting, the HOURS going by in the corner; at the end the illusion cracks apart like glass).
 // Inside the genjutsu: a blood-red sky, everything else black and white. The ground turns to black tar under the victim and
 // they SINK into it, a lurch at a time, down to the waist. Then a GIANT METEOR falls out of the sky right onto them. Then it snaps back to the stage and they're blasted away. The whole match stops for it.
-// It's quick - about 12s, on its own clock (songT):
-//   0 - 1.2    the eye opens            1.8 - 6.3   they sink, a lurch at a time
-//   6.8        the METEOR comes down    8.2         it LANDS on them
-//   9.4 - 11.4  the moon's sharingan comes down and swallows the screen      11.4  back on the stage: BLASTED away
-const TSUKU = { eye: 1.2, back: 11.4, len: 11.9, vol: 0.9, stabs: [1.8, 2.5, 3.2, 3.9, 4.6, 5.3, 6.0], stabDmg: 2.0, lunge: 0.2,
-                swarm: 6.8, mass: 8.2, massDmg: 7, swallow: 9.4,
+// That's the FLAT one, for when there's no 3D (sketch / pixel mode). What's normally seen is the 2.5D one, 68-tsukuyomi-3d.js: the cross, the
+// katanas, an army of him, the red moon and the eyes in the dark. Same length, same damage:
+//   0 - 1.2    the eye opens            3.3   the first blade goes in      4.4, 4.75   two of him, one from each side
+//   6.1        the army                 7.2 - 7.95   four more blades      8.2         ALL of them
+//   9.4        the moon goes out        10.05        his eyes in the dark  11.4        back on the stage: BLASTED away
+const TSUKU = { eye: 1.2, back: 11.4, len: 11.9, vol: 0.9, stabs: [3.1, 4.2, 4.55, 7.0, 7.25, 7.5, 7.75], stabDmg: 2.0, lunge: 0.2,
+                swarm: 6.1, mass: 8.2, massDmg: 7, swallow: 9.4, eyes: 10.05,
                 final: { dmg: 6, base: 560, growth: 6.6, angle: 50, ultFinal: true, xray: 'RIBS' } };
+const TSUKU_FLAT = { stabs: [1.8, 2.5, 3.2, 3.9, 4.6, 5.3, 6.0], swarm: 6.8 };   // (the flat drawing's own clock: the tar, a lurch at a time, then the METEOR)
+const playTsuBlade0 = vol => (typeof playSpack === 'function' ? playSpack('sevonSword', vol) : null); let playTsuBlade = playTsuBlade0;   // (a katana going in)
 let sharinganEl = null;                                         // (sounds/battle/sharingan-eyes.mp3 - the eye opening; NOT in the battle playlist)
 function playSharinganSfx() {
   if (!soundOn) return null;
@@ -563,19 +566,20 @@ function stepTsukuyomi(f, a, dt) {
   v.action.pose = pose({ lean: -0.1, bob: 0, legA: [0.25, 0.15], legB: [-0.2, 0.1], armA: [0.6, 0.3], armB: [-0.6, 0.3] });
   if (T < C.eye) { shake = Math.max(shake, 3 + 6 * (T / C.eye)); return; }
   if (!a.inWorld) { a.inWorld = true; impactFrame = 0.12; impactAt = { x: (f.x + v.x) / 2, y: f.y - 60, ang: 0, all: true, focus: true, invert: true }; sfx.huge(); }
-  // the lurches: down into the ground they go, a bit at a time
+  // the blades: one, then one from each side, then a flurry
   while (a.stabbed < C.stabs.length && T >= C.stabs[a.stabbed] + C.lunge) {
     a.stabbed++;
     const d = C.stabDmg * (f.ultPower || 1) * powerOf(f);
     v.damage += d; v.hitFlash = 0.12; a.jolt = 0.25;
-    shake = Math.max(shake, 8); hitstop = Math.max(hitstop, 0.05); sfx.hit(0.9);
+    shake = Math.max(shake, 8); hitstop = Math.max(hitstop, 0.05); sfx.hit(0.9); playTsuBlade(0.8);
   }
-  if (!a.massed && T >= C.mass) {                                 // THE METEOR lands on them
+  if (!a.massed && T >= C.mass) {                                 // and then EVERY blade there is, at once
     a.massed = true;
     v.damage += C.massDmg * (f.ultPower || 1) * powerOf(f); v.hitFlash = 0.2; a.jolt = 0.6;
-    shake = Math.max(shake, 26); hitstop = Math.max(hitstop, 0.12); sfx.huge(); sfx.hit(1); sfx.clash(true);
+    shake = Math.max(shake, 26); hitstop = Math.max(hitstop, 0.12); sfx.huge(); sfx.hit(1); sfx.clash(true); playTsuBlade(1);
     impactFrame = 0.12; impactAt = { x: v.x, y: v.y - 50, ang: 0, all: true, focus: true, invert: true };
   }
+  if (!a.eyesOpen && T >= C.eyes) { a.eyesOpen = true; playSharinganSfx(); }   // (his eyes, opening in the dark)
   if (T > C.swallow) shake = Math.max(shake, 2 + 6 * clamp((T - C.swallow) / (C.back - C.swallow), 0, 1));   // (the world rumbling as the eye takes it)
   a.jolt = Math.max(0, (a.jolt || 0) - dt);
   if (T >= C.back) {                                              // back on the stage: and they're BLASTED away

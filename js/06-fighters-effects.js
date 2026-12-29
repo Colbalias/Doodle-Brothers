@@ -528,8 +528,8 @@ function nextBattleSong() {
 const BOSS_SONG = { file: 'master-of-puppets.mp3', from: 0 };   // (Metallica - Master of Puppets)
 // THE ARCADE BOSS (Colbalias) is tuned to the DIFFICULTY - the red star has to be earned. ai = his CPU level, taken / kb = the
 // damage and knockback he takes, dealt = the damage he does, speed = run/air speed, clones = extra clones out at once,
-// stocks = extra lives. CLONES: always +1 = 3 out at once in base, 4 transformed (or with a full DEMON meter's
-// extra clone), 5 with the demon clone on top of the transformation.
+// stocks = extra lives. CLONES: always +1 = 2 out at once in base, 3 transformed (or with a full DEMON meter's
+// extra clone), 4 with the demon clone on top of the transformation.
 // THE BOSS IS THE SAME COLBALIAS ON EVERY DIFFICULTY: one natural BOSS buff over his roster self (ARCADE_BOSS_BUFF) - the only
 // thing the difficulty changes is how good the CPU playing him is (its AI level).
 const ARCADE_BOSS_BUFF = { taken: 0.82, kb: 0.94, dealt: 1.15, speed: 1.06, clones: 1, stocks: 0 };   // (kb 0.94: just a touch of knockback resistance - he still has to be KO-able)

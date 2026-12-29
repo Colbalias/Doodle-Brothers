@@ -27,7 +27,7 @@ function init() {
       gl.linkProgram(pr); return { pr, u: null }; };
     const world = prog(`
       layout(location=0) in vec3 p0; layout(location=1) in vec3 n; layout(location=2) in vec3 e; layout(location=3) in vec3 c; layout(location=4) in vec3 uv; layout(location=5) in vec4 an;
-      uniform vec3 eye; uniform vec4 pj; uniform float tm, ol; out vec3 vN, vC, vP, vE; out vec2 vU; flat out float vM; out float vZ;
+      uniform vec3 eye; uniform vec4 pj; uniform mat3 rot; uniform float tm, ol; out vec3 vN, vC, vP, vE; out vec2 vU; flat out float vM; out float vZ;
       void main() {
         vec3 p = p0; float k = floor(an.x + 0.01);                                 // HOW IT MOVES: 1 bobbing / cheering, 2 swaying, 3 drifting past (and round again), 4 floating up or down, 5 bursting up, 6 flashing, 7 rocking on water
         if (k == 1.) p.y -= abs(sin(tm * an.z + an.y)) * an.w;
@@ -39,7 +39,7 @@ function init() {
         else if (k == 7.) p.y += sin(tm * an.z + an.y) * an.w;
         else if (k == 8.) { float w = tm * 7.5 - e.x * 6.5 + an.y; p.y += sin(tm * 1.1) * 3. + sin(w) * an.z * e.x; p.z += cos(w) * an.z * 1.4 * e.x; }   // 8 a flag streaming, 9 a sail breathing (both on the pirate ship: they rock with her). e.xy: where on the cloth
         else if (k == 9.) { p.y += sin(tm * 1.1) * 3.; p.z += (sin(tm * 1.6 + an.y) * an.z + sin(tm * 5. + an.y + e.x * 9.) * 1.6) * sin(e.x * 3.14159) * e.y; }
-        vec3 v = vec3(p.xy - eye.xy, eye.z - p.z); float z0 = max(v.z, 1.), dz = 0.;
+        vec3 v = rot * vec3(p.xy - eye.xy, eye.z - p.z); float z0 = max(v.z, 1.), dz = 0.;
         if (ol > 0.) { float l = length(e); if (l > 0.001) v.xy += e.xy * ol * clamp(1700. / z0, 0.4, 1.) * z0 / pj.z; dz = ol * z0 / pj.z * 2.4 + 1.5; }
         float N = 60., A = 30000., zz = v.z + dz;
         gl_Position = vec4(v.x * pj.x, -v.y * pj.y, ((A + N) * v.z - 2. * A * N * (v.z > 1. ? v.z / zz : 1.)) / (A - N), v.z);
@@ -93,9 +93,9 @@ function init() {
         c = mix(c, air, fog * (1. - gl * 0.55)); c = mix(c, misC, low); o = vec4(mix(c, hazC, hazA), 1.);
       }`);
     const sky = prog(`uniform vec4 pj; out vec2 q; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); q = vec2(p.x / pj.x, -p.y / pj.y); gl_Position = vec4(p, 0.99999, 1.); }`, `
-      precision highp float; in vec2 q; ${SKY} uniform vec3 hazC, eye; uniform float hazA, star, sunK; out vec4 o;
-      void main() { vec3 d = normalize(vec3(q, -1.)); float e = -d.y; vec3 c = skyB(d);
-        if (star > 0.) { vec2 p = d.xy / -d.z * 90., g = floor(p); float r = h2(g); vec2 f = fract(p) - 0.5 - (vec2(h2(g + 3.), h2(g + 9.)) - 0.5) * 0.7; c += step(0.86, r) * smoothstep(0.09, 0.02, length(f)) * (0.35 + 0.65 * r) * (0.7 + 0.3 * sin(tm * 2. + r * 90.)) * star * smoothstep(0.02, 0.2, e); }
+      precision highp float; in vec2 q; ${SKY} uniform vec3 hazC, eye; uniform mat3 rot; uniform float hazA, star, sunK; out vec4 o;
+      void main() { vec3 d = normalize(vec3(q, 1.) * rot * vec3(1., 1., -1.)); float e = -d.y; vec3 c = skyB(d);
+        if (star > 0. && d.z < -0.05) { vec2 p = d.xy / -d.z * 90., g = floor(p); float r = h2(g); vec2 f = fract(p) - 0.5 - (vec2(h2(g + 3.), h2(g + 9.)) - 0.5) * 0.7; c += step(0.86, r) * smoothstep(0.09, 0.02, length(f)) * (0.35 + 0.65 * r) * (0.7 + 0.3 * sin(tm * 2. + r * 90.)) * star * smoothstep(0.02, 0.2, e); }
         float a = acos(clamp(dot(d, sunD), -1., 1.)), R = sunP.x;
         if (sunK > 1.5) {                                                                // THE ECLIPSE: a black sun, its corona streaming
           vec2 v = d.xy / -d.z - sunD.xy / -sunD.z; float an = atan(v.y, v.x), r = a / R, ray = 0.55 + 0.45 * sin(an * 9. + tm * 0.2) * sin(an * 5. - tm * 0.13 + 2.); c += vec3(1., 0.24, 0.05) * smoothstep(3.6, 1., r) * (0.35 + 0.55 * ray); c += vec3(1., 0.85, 0.5) * pow(clamp(1.55 - r * 0.62, 0., 1.), 3.) * 2.2; c = mix(vec3(0.015, 0.002, 0.002), c, smoothstep(0.97, 1.02, r)); }
@@ -194,13 +194,15 @@ function sceneFor(key) {
 
 // ---- DRAWING IT ----
 const ENV = { sky: ['#2a5fb0', '#7ab4ea', '#d8ecfa', '#b8c8d0'], sun: [-0.4, -0.35, -1], sunCol: '#fff2cc', sunR: 0.03, sunFall: 60, sunGlow: 0.3, sunPath: 0.6, sunKind: 0, clouds: [0, 0.3, 1, 0.01], cloudCol: '#ffffff', stars: 0, L: [-0.5, -0.75, 0.45], dk: '#8a86b0', rim: '#ffffff', rimA: 0.12, fog: [1200, 7000, 0.92], mist: null, haze: '#22201f', hazeA: 0.08, ink: '#1c1620', w: 1.5 };
-BG3.view = () => { const z = camZ(), f = 900; return { x: cam.x - BG3.CX, y: cam.y - BG3.CY, z: f / z, f }; };
+const AHEAD = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+BG3.eyeAt = null;                                                                // (a cutscene's own camera: { x, y, z, f, R }. R: its right / down / ahead, with ahead's z the other way round - see 78-god-of-combat-3d.js)
+BG3.view = () => { if (BG3.eyeAt) return BG3.eyeAt; const z = camZ(), f = 900; return { x: cam.x - BG3.CX, y: cam.y - BG3.CY, z: f / z, f }; };
 BG3.draw = () => {                                                              // (ctx: game units, the whole screen)
   if (!BG3.gl && !init()) return false; const gl = BG3.gl; if (gl.isContextLost()) { BG3.gl = null; return false; } if (!BG3.checked && !check()) return false;
   let s; try { s = sceneFor(bg3Key()); } catch (e) { console.warn(e); BG3.dead = true; return false; } const E = { ...ENV, ...s.env }, C = BG3.view(), low = lowQuality(), px = Math.min(RS, (low ? 720 : partyMatch() ? 1000 : 1366) / SW), w = Math.ceil(SW * px), h = Math.ceil(SH * px), cv = BG3.cv;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
   const t = time % 3600, sun = nrm(E.sun), v3 = (u, c, k = 1) => { const q = hx(c); gl.uniform3f(u, q[0] * k, q[1] * k, q[2] * k); };
-  const air = u => { E.sky.forEach((c, i) => v3(u['s' + i], c)); gl.uniform3f(u.sunD, ...sun); v3(u.sunC, E.sunCol); gl.uniform4f(u.sunP, E.sunR, E.sunFall, E.sunGlow, E.sunPath); v3(u.cloC, E.cloudCol); gl.uniform4f(u.cloP, ...E.clouds); gl.uniform1f(u.tm, t); v3(u.hazC, E.haze); gl.uniform1f(u.hazA, E.hazeA); gl.uniform4f(u.pj, 2 * C.f / SW, 2 * C.f / SH, C.f, 0); gl.uniform3f(u.eye, C.x, C.y, C.z); };
+  const air = u => { E.sky.forEach((c, i) => v3(u['s' + i], c)); gl.uniform3f(u.sunD, ...sun); v3(u.sunC, E.sunCol); gl.uniform4f(u.sunP, E.sunR, E.sunFall, E.sunGlow, E.sunPath); v3(u.cloC, E.cloudCol); gl.uniform4f(u.cloP, ...E.clouds); gl.uniform1f(u.tm, t); v3(u.hazC, E.haze); gl.uniform1f(u.hazA, E.hazeA); gl.uniform4f(u.pj, 2 * C.f / SW, 2 * C.f / SH, C.f, 0); gl.uniform3f(u.eye, C.x, C.y, C.z); gl.uniformMatrix3fv(u.rot, true, C.R || AHEAD); };
   const { pr, u } = BG3.world; gl.useProgram(pr); air(u); gl.uniform3f(u.L, ...nrm(E.L)); v3(u.dk, E.dk); v3(u.rimC, E.rim, E.rimA); v3(u.ink, E.ink); gl.uniform4f(u.fogP, ...E.fog, 0); if (E.mist) { gl.uniform4f(u.mist, E.mist[0], E.mist[1], E.mist[2], 0); v3(u.misC, E.mist[3]); } else gl.uniform4f(u.mist, 0, 0, 1, 0);
   const N = Math.min(6, s.lights.length); gl.uniform1f(u.nl, N); for (let i = 0; i < N; i++) { const q = s.lights[i], k = 1 - q.flick * (0.5 + 0.3 * Math.sin(t * 13 + i * 2.1) + 0.2 * Math.sin(t * 31 + i)); BG3.lp = BG3.lp || new Float32Array(24); BG3.lc = BG3.lc || new Float32Array(18); BG3.lp.set(q.p, i * 4); for (let j = 0; j < 3; j++) BG3.lc[i * 3 + j] = q.c[j] * k; } if (N) { gl.uniform4fv(u.LP, BG3.lp); gl.uniform3fv(u.LC, BG3.lc); }
   gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.bindVertexArray(s.solid.a); gl.uniform1f(u.ol, 0); gl.drawElements(gl.TRIANGLES, s.nS, gl.UNSIGNED_INT, 0);

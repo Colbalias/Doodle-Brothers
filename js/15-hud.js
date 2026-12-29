@@ -255,7 +255,9 @@ function drawHUD() {
     if (sx < 0 || sx > W || sy - fh < 0 || sy > H) drawOffscreenBubble(f, sx, sy - fh / 2);
 
     if (f.dodgeCount > 0 || !f.ground) {             // always shown in the air: your Z vanishes left
-      const dots = f.ground ? dodgeFree(f) : airDodgeMax(f);   // 4 dodges on the ground, 5 Z vanishes in the air (Colbalias: 6 / 7)
+      // (SPAMMING a move spends his Z VANISHES, even on the ground: show THAT count while it does - Hunter has 3, not the 6 ground dodges)
+      const spamDots = f.repWarnT > 0 || ((f.repCount || 0) >= MOVE_REPEAT.from && time - (f.repPaidAt ?? -9) < MOVE_REPEAT.hold + DODGE_RECOVER * airDodgeMax(f));
+      const dots = f.ground && !spamDots ? dodgeFree(f) : airDodgeMax(f);   // 4 dodges on the ground, 5 Z vanishes in the air (Colbalias: 6 / 7)
       for (let i = 0; i < dots; i++) {
         sctx.fillStyle = i < dots - f.dodgeCount ? '#a8ecff' : '#56493f';
         sctx.fillRect(sx - (dots * 9 - 3) / 2 + i * 9, sy + 16, 6, 6);   // centered row of dots

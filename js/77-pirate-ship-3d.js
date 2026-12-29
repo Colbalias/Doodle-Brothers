@@ -24,12 +24,12 @@ const f1 = v => { const s = String(v); return /[.e]/.test(s) ? s : s + '.'; };
 
 // ---- the sea's own paint ----
 BG3.shaders.sea = [`
-  uniform vec4 pj, span; uniform vec3 eye; uniform float tm, asp; uniform vec4 rp[14]; uniform highp int nr; out vec3 vP; out float vH;
+  uniform vec4 pj, span; uniform mat3 rot; uniform vec3 eye; uniform float tm, asp; uniform vec4 rp[14]; uniform highp int nr; out vec3 vP; out float vH;
   WAVES
   void main() {
     vec2 g = vec2(float(gl_VertexID % 161) / 160. * 2. - 1., float(gl_VertexID / 161) / 130.); float d = span.x * pow(span.y / span.x, g.y);   // (a sheet laid out from the camera: fine close to, coarse far off)
-    vec3 p = vec3(eye.x + g.x * d * asp, ${f1(SEA.Y)}, eye.z - d); float h = H(p.xz); vH = h; p.y -= h; vP = p; vec3 v = vec3(p.xy - eye.xy, d); float N = 60., A = 30000.;
-    gl_Position = vec4(v.x * pj.x, -v.y * pj.y, ((A + N) * d - 2. * A * N) / (A - N), d);
+    vec3 p = vec3(eye.x + g.x * d * asp, ${f1(SEA.Y)}, eye.z - d); float h = H(p.xz); vH = h; p.y -= h; vP = p; vec3 v = rot * vec3(p.xy - eye.xy, d); float N = 60., A = 30000.;
+    gl_Position = vec4(v.x * pj.x, -v.y * pj.y, ((A + N) * v.z - 2. * A * N) / (A - N), v.z);
   }`, `
   precision highp float; in vec3 vP; in float vH; SKY uniform vec3 eye, hazC; uniform vec4 fogP, pj, sw[8]; uniform vec4 rp[14]; uniform highp int nr, ns; uniform float hazA, front; out vec4 o;
   WAVES
@@ -61,7 +61,7 @@ BG3.shaders.sea = [`
 const NX = 161, NZ = 131; let vao = null, own = null;
 const seaDraw = (gl, C, air, E, front) => {
   const { pr, u } = BG3.progs.sea; gl.useProgram(pr); air(u); if (own !== gl) { own = gl; vao = gl.createVertexArray(); const I = new Uint32Array((NX - 1) * (NZ - 1) * 6); let n = 0; for (let z = 0; z < NZ - 1; z++) for (let x = 0; x < NX - 1; x++) { const a = z * NX + x; I[n++] = a; I[n++] = a + 1; I[n++] = a + NX; I[n++] = a + 1; I[n++] = a + NX + 1; I[n++] = a + NX; } gl.bindVertexArray(vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); }
-  gl.uniform4f(u.fogP, ...E.fog, 0); gl.uniform1f(u.asp, SW / 2 / C.f * 1.12); gl.uniform1f(u.front, front ? 1 : 0); const near = Math.max(70, C.z - 800); gl.uniform4f(u.span, near, front ? C.z : 26000, 0, 0);
+  gl.uniform4f(u.fogP, ...E.fog, 0); gl.uniform1f(u.asp, SW / 2 / C.f * 1.12 * (C.R ? 2.6 : 1)); gl.uniform1f(u.front, front ? 1 : 0); const near = Math.max(70, C.z - 800); gl.uniform4f(u.span, near, front ? C.z : 26000, 0, 0);
   const R = SEA.list(), a = new Float32Array(56), b = new Float32Array(32), s = SEA.swim; R.forEach((q, i) => a.set([q.x - BG3.CX, q.z || 0, q.t % 3600, q.s], i * 4)); s.forEach((q, i) => b.set([q.x - BG3.CX, q.k, q.a, 0], i * 4));
   gl.uniform4fv(u.rp, a); gl.uniform1i(u.nr, R.length); gl.uniform4fv(u.sw, b); gl.uniform1i(u.ns, s.length); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, (NX - 1) * (NZ - 1) * 6, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); gl.disable(gl.BLEND);
 };

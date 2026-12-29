@@ -1019,6 +1019,8 @@ function drawColtenOnePunch() {
   }
 }
 // ---------------- COLBY: ULTIMATE - GOD OF COMBAT (a shot-for-shot remake of Combat Gods, 5:05 - 5:19) ----------------
+// NOTE: the scene itself is now in 3D, in 78-god-of-combat-3d.js (what happens in it, and how it's drawn). What's here is the dash that
+// catches them, the launch at the end, and the older flat scene described below, which that file replaces.
 // Bare-handed (the scythe is put away for it). He flashes in at the nearest foe (they can still PERFECT BLOCK it, or dodge
 // through it) - and if it connects, the whole match stops to watch, timed to the clip's own audio
 // (sounds/battle/colby-combat-gods.wav - 5:05 to 5:19.5 of it), seconds in:
@@ -1036,7 +1038,7 @@ function drawColtenOnePunch() {
 //              away HORIZONTALLY.
 const RG = { range: 760, gap: 70, reachSpeed: 4200, reachMax: 0.24, dash: { wind: 0.1, v: 2100, time: 0.28, r: 58, miss: 0.55 },   // (dash: the DASH CATCH that starts it)
              perHit: 1.5, end: 99, songLen: 14.5,   // (it ends on the final beat)
-             hit: { dmg: 16, base: 212, growth: 3.25, angle: 4, ultFinal: true, xray: 'SKULL' },   // (the last hit: FLAT - straight across the stage. KOs from ~190% - counting from when the ult starts)
+             hit: { dmg: 16, base: -450, growth: 8, angle: 4, ultFinal: true, noXray: true, noGlassJaw: true, noLuck: true }, heavy: 40, far: 1.31, ring: 0.79, up: [0.79, 0.97],   // (the last hit: FLAT - straight across the stage. From mid-stage it KOs from 180% - the heavyweights (HEAVY_Z) from 220% - counting from when the ult starts. See rgHit)
              src: 'sounds/battle/colby-combat-gods.wav', from: 0, vol: 1.0,   // (the clip's audio, 5:05 - 5:19.5)
              cyan: '#5fe3ff', white: '#eafcff', gold: '#ffd84a', orange: '#ff9a2a',
              words: ['衝撃', '連撃', '破壊', '神速'] };   // (the ink cards' words: IMPACT / BARRAGE / DESTRUCTION / GODSPEED)
@@ -2774,14 +2776,22 @@ function rgHandAt(fig, pz, face, S, hx, hy) {
 }
 function rgGlow(c, x, y, r) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(235,252,255,0.95)'); g.addColorStop(0.35, 'rgba(95,227,255,0.6)'); g.addColorStop(1, 'rgba(95,227,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.restore(); }
 // the end of it: the punch is real - they're blasted away flat, and the X-RAY takes over
+// the launch for THIS target: everyone flies as if they were normal weight, so they all go at the same % - and a heavyweight
+// flies as if they had RG.heavy % less on them
+// (the stages you can't be knocked off sideways - THE PIT's walls, the TIME CHAMBER's linked sides: straight UP there. SKY SANCTUM is far wider: harder. The WRESTLING RING stands up off the floor: softer)
+const rgUp = () => !!(stageDef.pit || stageDef.chamber);
+function rgHit(v, up) {
+  const k = ((v.stats && v.stats.weight) || 1) * hypeWeight(v) * (up ? RG.up[stageDef.pit ? 0 : 1] : stageDef.sanctum ? RG.far : stageDef.ring ? RG.ring : 1), h = RG.hit;
+  return { ...h, base: (h.base - (HEAVY_Z.includes(v.char) ? h.growth * RG.heavy : 0)) * k, growth: h.growth * k };
+}
 function rgFinish(f, a, v, pw, dir) {
   const F = dir || a.F;
   a.ph = 'fly'; a.t = 0; a.freeze = false; a.cam = null; a.S = null;
   v.action = null;
   f.face = F; a.pose = RG_P.punch;
-  const echo = !!rgEchoOf(f);
+  const echo = !!rgEchoOf(f) || rgUp();
   v.face = -F; v.disp = { ...rgPoseOf(RG_REACT.front.dash), spin: -0.12 * F };   // (folded round his fist while the hit freezes the world)
-  ultHitCtx = true; knock(v, echo ? { ...RG.hit, angle: 90 } : RG.hit, F, pw, v.x, v.y - 55); ultHitCtx = false;   // (with the MIRROR: hit from both sides - straight UP)
+  ultHitCtx = true; knock(v, echo ? { ...rgHit(v, true), angle: 90 } : rgHit(v), F, pw, v.x, v.y - 55); ultHitCtx = false;   // (with the MIRROR: hit from both sides - straight UP)
   if (echo) v.vx = 0;                                                // (dead VERTICAL - both sides cancel out)
   else { v.vy = 0; v.ground = false; v.y -= 3; if (v.action && v.action.type === 'hitstun') v.action.flat = 0.5; }   // PURELY HORIZONTAL: no lift, no gravity for a moment
   a.streaks.push({ y: v.y - 55, dir: F, t: 0, life: 0.6, w: 30 });
@@ -4042,8 +4052,9 @@ const madMid = () => stageDef.ring ? (ringL() + ringR()) / 2 : (stageL() + stage
 //               before the last one's landed. Now and then one gets through (it hurts).
 //   47.5 - 49   surrounded in the air by five of them... lightning... 49.04 a DOME of cyan light blows them away
 //   57.3        dragged down under three of them...  58.06 ...and they burst out of the pile
-//   62 - 64.1   a streak of cyan light: one clone after another down a line, a blow on every beat - the last one at 64.09
-//   64.4        the army bursts, the dimension's gone, and the match goes on
+//   60.95       TIME STOPS: the last of them, charging in a row, hang there in mid-stride - and they walk through the lot at full speed, a
+//               blow to each, on the beat (MA_LINE). Nobody falls. 63.27: the last blow, time comes back - and they ALL go, one after another
+//   64.4        the army's gone, the dimension's gone, and the match goes on
 // Colbalias is untouchable through all of it, and so are they. The army's clones are PUPPETS (not fighters).
 const MAD_ARMY = { src: 'sounds/battle/colbalias-army.mp3', vol: 1.0, end: 64.4, dmgK: 3.4, crowd: 16, ring: 6, pillarW: 64, cyan: '#5fe3ff' };
 // every hit in the song from 14.4s on: [time, how hard (0-1)] - found off the audio
@@ -4053,7 +4064,7 @@ const MA_ON = [[14.45, 0.18], [14.59, 0.33], [14.73, 0.22], [14.87, 0.17], [15.0
 //   the % it costs THEM (when it isn't 0, the clone lands one first - and they answer it 0.2s later), 'big']
 const MA_EX = (() => {
   const h = x => { const v = Math.sin(x) * 43758.5453; return v - Math.floor(v); };
-  const out = [], skip = [[46.6, 49.2], [56.6, 58.2], [61.95, 64.4]];
+  const out = [], skip = [[46.6, 49.2], [56.6, 58.2], [60.9, 64.4]];
   const SM = [['jab', 'guard', 'fly'], ['cross', 'crouch', 'fly'], ['knee', 'push', 'slam'], ['kick', 'guard', 'fly'], ['jab', 'crouch', 'up'], ['stomp', 'push', 'slam'], ['cross', 'guard', 'fly'], ['kick', 'fly', 'fly']];
   const BG = [['fin', 'coil', 'burst'], ['upkick', 'crouch', 'up'], ['kick', 'fly', 'flip'], ['fin', 'guard', 'fly'], ['upkick', 'fly', 'up'], ['kick', 'push', 'burst']];
   const CH = ['jab', 'cross', 'knee', 'jab', 'cross'];
@@ -4095,10 +4106,88 @@ const MA_EX = (() => {
   return out;
 })();
 MAD_ARMY.dmgK = 60 / (MA_EX.reduce((n, e) => n + e[5], 0) + 6);   // (whatever the mix: 60% all told)
-const MA_LINE = [62.06, 62.4, 62.69, 63.27, 63.5, 63.7, 64.09];   // (the streak down the line: a clone on every beat)
+// ---- HOW THEY FIGHT: every blow is a whole MOVEMENT, not a pose - [drawn right back, landed, through it], one running into the next:
+// where one blow finishes is where the next one's wound up from (a cross pulls the other fist back to the hip - and that's the next punch).
+// limb: what lands it. off: how far they throw themselves into it [winding, landing]. hop: off the floor [winding, landing]. back: their BACK is to it.
+const MA_P = (lean, bob, legA, legB, armA, armB) => pose({ lean, bob, legA, legB, armA, armB });
+const MA_G = MA_P(0.22, -13, [0.78, 0.75], [-0.62, 0.7], [1.05, -1.75], [0.6, -1.95]);
+const MA_MOVES = {
+  straight: { limb: 'hA', fold: 1.9, off: [-16, 30], w: MA_P(-0.3, -17, [0.7, 0.35], [-0.5, 1.15], [-1.5, -0.6], [1.3, -1.0]), s: MA_P(0.68, -15, [1.2, 1.0], [-1.08, 0.08], [1.58, 0], [-1.1, -1.9]), f: MA_P(0.8, -16, [1.2, 1.1], [-1.0, 0.2], [1.1, -0.55], [-1.3, -1.7]) },
+  over:     { limb: 'hA', off: [-18, 28], w: MA_P(-0.42, -14, [0.85, 0.6], [-0.45, 1.0], [4.05, 0.55], [1.45, -0.7]), s: MA_P(0.8, -19, [1.25, 1.15], [-1.1, 0.1], [1.42, 0], [-1.0, -1.7]), f: MA_P(1.0, -22, [1.25, 1.3], [-1.0, 0.25], [0.45, -0.3], [-1.35, -1.5]) },
+  elbow:    { limb: 'hA', off: [-10, 38], w: MA_P(-0.12, -18, [0.6, 0.6], [-0.6, 1.0], [-1.5, -2.2], [1.2, -1.5]), s: MA_P(0.6, -16, [1.15, 1.05], [-1.0, 0.1], [1.72, -2.55], [-0.9, -1.8]), f: MA_P(0.7, -18, [1.1, 1.1], [-0.9, 0.3], [2.1, -2.3], [-1.3, -1.7]) },
+  upper:    { limb: 'hA', off: [-8, 26], hop: [0, 16], w: MA_P(0.55, -31, [1.15, 1.85], [-0.55, 1.75], [-1.25, -0.7], [1.2, -1.7]), s: MA_P(-0.2, 1, [0.4, 0.15], [-0.5, 0.1], [2.55, -0.2], [-0.7, -1.7]), f: MA_P(-0.35, -2, [0.45, 0.4], [-0.5, 0.35], [2.95, -0.35], [-0.9, -1.5]) },
+  hay:      { limb: 'hA', fold: 2.1, off: [-30, 40], w: MA_P(-0.55, -20, [1.25, 1.35], [-0.42, 1.25], [-1.62, -0.12], [1.55, -0.35]), s: MA_P(0.92, -22, [1.42, 1.1], [-1.32, 0.04], [1.6, 0], [-1.6, -0.9]), f: MA_P(1.12, -25, [1.4, 1.3], [-1.2, 0.15], [0.75, -0.25], [-1.75, -0.8]) },
+  knee:     { limb: 'kA', off: [-12, 32], hop: [0, 24], w: MA_P(0.5, -18, [-0.95, 1.25], [0.55, 0.9], [1.65, -0.35], [1.5, -0.45]), s: MA_P(-0.22, 0, [2.0, 2.25], [-0.35, 0.1], [0.35, -0.9], [0.15, -0.9]), f: MA_P(0.05, -6, [1.5, 1.7], [-0.4, 0.4], [0.7, -1.4], [0.4, -1.5]) },
+  side:     { limb: 'fA', off: [-10, 14], w: MA_P(0.12, -8, [1.95, 2.45], [-0.12, 0.35], [1.1, -1.8], [0.5, -1.9]), s: MA_P(-0.68, -5, [1.62, 0], [-0.32, 0.12], [-0.75, -0.5], [0.95, -1.4]), f: MA_P(-0.25, -7, [1.65, 1.5], [-0.2, 0.3], [0.2, -1.2], [0.8, -1.6]) },
+  round:    { limb: 'fA', off: [-14, 14], w: MA_P(0.35, -14, [-1.2, 1.35], [0.5, 0.65], [1.35, -1.1], [-0.55, -1.4]), s: MA_P(-0.52, -4, [1.85, 0.04], [-0.3, 0.12], [-1.55, -0.15], [1.2, -1.6]), f: MA_P(-0.15, -8, [1.35, 0.9], [-0.35, 0.4], [-1.0, -0.6], [1.0, -1.6]) },
+  back:     { limb: 'fA', off: [-8, 12], back: true, w: MA_P(0.45, -14, [1.55, 2.3], [0.2, 0.55], [0.9, -2.0], [0.7, -2.0]), s: MA_P(1.0, -6, [-1.62, 0.04], [0.34, 0.3], [0.9, -1.5], [0.5, -1.7]), f: MA_P(0.6, -10, [-1.1, 0.9], [0.4, 0.5], [0.7, -1.7], [0.4, -1.7]) },
+  up:       { limb: 'fA', off: [-8, 16], hop: [0, 12], w: MA_P(0.5, -27, [-1.05, 1.5], [0.75, 1.5], [1.1, -1.2], [-0.5, -1.0]), s: MA_P(-0.85, 2, [2.72, 0.03], [-0.22, 0.06], [-1.7, -0.1], [0.75, -1.1]), f: MA_P(-0.5, -4, [2.2, 0.6], [-0.3, 0.3], [-1.2, -0.4], [0.8, -1.4]) },
+  flash:    { limb: 'fA', off: [-6, 18], hop: [0, 62], flip: -1, w: MA_P(0.6, -32, [-0.7, 1.6], [0.9, 1.9], [-0.9, -0.5], [-0.7, -0.6]), s: MA_P(-0.7, 0, [2.4, 0.04], [0.4, 0.7], [-1.5, -0.1], [-1.2, -0.2]), f: MA_P(-0.2, -14, [1.5, 1.2], [0.8, 1.6], [-0.9, -0.5], [0.8, -1.0]) },
+  axe:      { limb: 'fA', off: [-6, 24], hop: [18, 0], w: MA_P(-0.5, 0, [2.85, 0.08], [-0.2, 0.15], [-0.7, -0.8], [0.9, -1.3]), s: MA_P(0.45, -14, [1.02, 0.04], [-0.75, 0.55], [-1.2, -0.4], [0.9, -1.4]), f: MA_P(0.6, -19, [0.85, 0.75], [-0.85, 0.6], [-0.9, -0.8], [0.9, -1.6]) },
+  split:    { limb: 'both', off: [0, 0], hop: [10, 36], w: MA_P(0.2, -30, [1.35, 2.3], [-0.7, 2.2], [0.7, -2.0], [0.3, -2.0]), s: MA_P(0, -14, [1.58, 0.02], [-1.58, 0.02], [1.35, -0.2], [-1.35, -0.2]), f: MA_P(0.1, -18, [1.0, 1.0], [-0.9, 1.0], [0.9, -0.9], [-0.6, -0.9]) },
+  grab:     { limb: '', off: [-14, 24], w: MA_P(-0.1, -18, [0.7, 0.8], [-0.6, 0.9], [-0.7, -1.7], [-0.4, -1.8]), s: MA_P(0.5, -12, [1.0, 0.8], [-0.9, 0.2], [1.5, -0.2], [1.35, -0.3]), f: MA_P(-0.1, -14, [0.7, 0.6], [-0.6, 0.5], [2.4, -0.1], [2.2, -0.1]) },
+};
+const MA_KIT = { jab: ['straight', 'elbow', 'straight'], cross: ['over', 'straight', 'upper'], knee: ['knee'], kick: ['round', 'side', 'back'], upkick: ['up', 'flash'], stomp: ['axe'], fin: ['hay'], split: ['split'], grab: ['grab'] };
+const maSwap = p => ({ ...p, legA: p.legB, legB: p.legA, armA: p.armB, armB: p.armA });   // (the same blow, off the other side)
+const maTurned = p => ({ ...p, lean: -p.lean, legA: [-p.legA[0], -p.legA[1]], legB: [-p.legB[0], -p.legB[1]], armA: [-p.armA[0], -p.armA[1]], armB: [-p.armB[0], -p.armB[1]] });   // (the same body, now facing the other way: so a turn's a TURN, not a flip)
+const maNear = (x, to) => x + Math.PI * 2 * Math.round((to - x) / (Math.PI * 2));
+// between two poses: ub the body and legs, ua the arms (the hips go first - the fist comes after). whip: the long way round, just as it's written
+function maMix(p, q, ub, ua, whip, turning) {
+  const L = (x, y, u) => [lerp(whip ? x[0] : maNear(x[0], y[0]), y[0], u), lerp(x[1], y[1], turning ? Math.min(1, u * 2.4) : u)];   // (turning: knees and elbows come round the right way first)
+  return { ...q, lean: lerp(p.lean, q.lean, ub), bob: lerp(p.bob, q.bob, ub), legA: L(p.legA, q.legA, ub), legB: L(p.legB, q.legB, ub), armA: L(p.armA, q.armA, ua), armB: L(p.armB, q.armB, ua) };
+}
+// the whole fight as one line of keys: [t, pose, which way they face, off, hop, how it gets there ('mv' / 'snap' / 'thru'), flip]
+const MA_FIGHT = {};                                         // (worked out the first time it's needed: one for two fists, one for LANCE - he's only got the one arm)
+const maFight = v => { const one = !!(v && v.look && v.look.oneArm); return MA_FIGHT[one] || (MA_FIGHT[one] = maKeys(one)); };
+function maKeys(one) {
+  const K = [], blows = [], h = x => { const v = Math.sin(x) * 43758.5453; return v - Math.floor(v); }, key = (t, p, face, off, hop, by, flip = 0) => { if (!K.length || t > K[K.length - 1].t + 0.004) K.push({ t, p, face, off, hop, by, flip }); };
+  const far = (p, q) => ['legA', 'legB'].reduce((n, k) => n + Math.abs(p[k][0] - q[k][0]) + 0.4 * Math.abs(p[k][1] - q[k][1]), 0);
+  const EV = []; for (const e of MA_EX) if (!EV.length || e[0] > EV[EV.length - 1][0]) EV.push(e);   // ('dbl': one blow, two clones)
+  let end = 20.3, lastP = '', wasMv = '', hits = {}; key(20.0, MA_G, 1, 0, 0, 'mv');
+  EV.forEach((e, i) => {
+    const [t, sd, pre, mv, , , kind, type] = e, late = type === 'hurt' || type === 'blk', H = late ? t + 0.2 : t, nx = EV[i + 1] ? EV[i + 1][0] - H : 9, big = kind === 'big';
+    if (['gslam', 'swing', 'toss'].includes(type)) { key(H, MA_G, sd, 0, 0, 'mv'); end = H + 0.1; return; }   // (a clone in their hands: that's its own thing)
+    if (late) {                                                    // (it gets to them first: rocked back by it - or they catch it on their forearms)
+      key(Math.max(end, t - 0.05), MA_G, sd, 0, 0, 'mv');
+      key(t + 0.045, type === 'hurt' ? MA_P(-0.6, -9, [0.75, 0.6], [-0.35, 0.8], [0.2, -0.7], [-0.9, -0.6]) : MA_P(-0.1, -21, [0.8, 1.05], [-0.7, 1.1], [1.35, -2.0], [1.15, -2.1]), sd, type === 'hurt' ? -30 : -16, 0, 'thru'); end = t + 0.05;
+    }
+    const kit = MA_KIT[mv] || MA_KIT.jab; let n = kit[(hits[mv] = (hits[mv] === undefined ? -1 : hits[mv]) + 1) % kit.length]; if (H - end < 0.13 && (n === 'back' || n === 'flash')) n = n === 'back' ? 'side' : 'up';   // (no time to turn round)
+    if (n === wasMv && n === 'straight') n = 'over'; wasMv = n;
+    const M = MA_MOVES[n], was = K[K.length - 1]; let { w, s, f } = M, limb = M.limb, sw;
+    if (limb === 'hA') { sw = !one && lastP === 'hA'; lastP = sw ? 'hB' : 'hA'; }                    // (fists: always the other one - if there IS one)
+    else sw = far(was.p, maSwap(w)) < far(was.p, w);
+    if (sw && limb !== 'both') { w = maSwap(w); s = maSwap(s); f = maSwap(f); limb = limb.replace('A', 'B'); }
+    const fc = M.back ? -sd : sd, room = H - end, snap = Math.min(big ? 0.075 : 0.06, room * 0.4), sit = Math.min(big ? 0.12 : 0.07, room * 0.22), lead = big ? 0.42 : 0.3;
+    if (room > lead + 0.12) { key(end + Math.min(0.15, room - lead), MA_G, sd, 0, 0, 'mv'); key(H - lead, MA_G, sd, 0, 0, 'mv'); }   // (time to breathe: back to a guard, on their toes)
+    const leap = pre === 'fly' && room > 0.24, hp = M.hop || [0, 0];
+    key(H - snap - sit, w, fc, sd * M.off[0], hp[0] + (leap ? 58 : 0), 'mv', leap && room > 0.34 && !M.flip && !M.back ? 1 : 0);   // DRAWN BACK - all the way...
+    key(H - snap, maMix(s, w, 1.07, 1.07, true), fc, sd * M.off[0] * 1.15, hp[0] + (leap ? 62 : 0), 'mv');                          // ...and a hair further
+    key(H, s, fc, sd * M.off[1], hp[1] + (leap ? 34 : 0), 'snap'); if (M.fold) { K[K.length - 1].fold = M.fold; K[K.length - 1].arm = limb === 'hB' ? 'armB' : 'armA'; }                                                                  // and it LANDS
+    key(H + Math.min(0.045, nx * 0.15), maMix(s, f, 0.18, 0.1, true), fc, sd * M.off[1] * 1.06, hp[1] + (leap ? 28 : 0), 'thru');     // (held a moment, so it's SEEN)
+    end = H + Math.min(big ? 0.15 : 0.13, nx * 0.36); key(end, f, fc, sd * M.off[1] * 0.7, 0, 'thru', M.flip || 0);                      // right through it
+    if (limb) blows.push({ t: H, snap, limb, big, sd });
+  });
+  key(end + 0.25, MA_G, K[K.length - 1].face, 0, 0, 'mv'); return { K, blows };
+}
+// THEM, at any moment of the fight (just off the clock - so it's the same online, and on a replay): the pose, the way they face (+1 the army's side), how far along and up
+function maBody(T, v) {
+  const MA_KEYS = maFight(v).K; let lo = 0, hi = MA_KEYS.length - 1; if (T >= MA_KEYS[hi].t) lo = hi; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (MA_KEYS[m].t <= T) lo = m; else hi = m; }
+  const p = MA_KEYS[lo], q = MA_KEYS[lo + 1] || p, u = q === p ? 1 : clamp((T - p.t) / (q.t - p.t), 0, 1), sm = u * u * (3 - 2 * u);
+  const ub = q.by === 'snap' ? u ** 1.3 : q.by === 'thru' ? 1 - (1 - u) ** 2 : sm, ua = q.by === 'snap' ? u ** 2.3 : q.by === 'thru' ? 1 - (1 - u) ** 2 : u * sm * 0.35 + sm * 0.65;
+  const from = p.face === q.face ? p.p : maTurned(p.p), o = maMix(from, q.p, ub, ua, q.by === 'snap', p.face !== q.face), g = p.p === MA_G && q.p === MA_G ? Math.sin(Math.PI * u) : 0;
+  if (q.fold) o[q.arm] = [o[q.arm][0], o[q.arm][1] - q.fold * Math.sin(Math.PI * clamp(ua, 0, 1))];   // (the elbow drives it: the fist comes STRAIGHT through from behind the shoulder)
+  if (g) { o.bob += 3.2 * Math.sin(T * 15) * g; o.lean += 0.05 * Math.sin(T * 7.5) * g; o.armA = [o.armA[0] + 0.12 * Math.sin(T * 7.5) * g, o.armA[1]]; o.armB = [o.armB[0] - 0.12 * Math.sin(T * 7.5) * g, o.armB[1]]; }   // (up on their toes)
+  return { pose: o, face: q.face, off: lerp(p.off, q.off, ub), hop: Math.max(0, lerp(p.hop, q.hop, sm)), turn: q.flip * Math.PI * 2 * sm * q.face };
+}
+// TIME STOPPED: a blow to each of them, on the beat (the first is what stops it, the last is what starts it again) - and how each one takes it:
+// [when, the blow, how far off the floor it lifts them, how far round, how it folds them up]
+const MA_SLOW = { on: 60.95, off: 63.27, rate: 0.045, gap: 82, rip: 0.06 };
+const MA_HITS = [[60.95, 'kick', 26, -0.7, 'stag'], [61.27, 'cross', 10, -0.45, 'stag'], [61.52, 'knee', 34, 0.55, 'crouch'], [61.81, 'upkick', 74, -1.3, 'tumble'],
+  [62.06, 'jab', 8, -0.35, 'stag'], [62.4, 'kick', 40, 1.5, 'tumble'], [62.69, 'upkick', 88, -1.7, 'tumble'], [63.27, 'fin', 30, -0.9, 'stag']];
+const MA_LINE = MA_HITS.map(h => h[0]);
 // the camera: [from, what it's on ('c' him / 'v' them / 'army' the front of it / 'mid'), zoom]
 const MA_CAM = [[0, 'c', 2.2], [3.0, 'c', 1.2], [4.4, 'army0', 1.0], [6.0, 'v', 2.2], [9.4, 'army', 1.3], [11.5, 'v', 2.4], [14.5, 'army', 1.1], [16.6, 'v', 1.3], [18.4, 'front', 0.6], [19.6, 'v', 1.4], [46.5, 'v', 1.8],
-  [49.1, 'v', 1.2], [50.0, 'v', 1.4], [61.9, 'v', 1.15]];
+  [49.1, 'v', 1.2], [50.0, 'v', 1.4], [60.3, 'v', 1.25], [60.95, 'v', 1.85], [63.2, 'v', 1.05]];
 const madPups = [];
 const maClampV = (a, x) => a.D < 0 ? clamp(x, Math.max(BLAST.left + 340, a.x + 220), BLAST.right - 340) : clamp(x, BLAST.left + 340, Math.min(BLAST.right - 340, a.x - 220));   // (never on top of him - nor near a blast line)
 // how each clone comes in - no two in a row alike: [the approach, how high they leap, how close they stop, the blow they throw, spin on the way in]
@@ -4168,10 +4257,10 @@ function madFate(a, p, fate, dir) {                                // (dir: away
   else if (fate === 'up') { p.vx = dir * 300; p.vy = -1500; }
   else { p.vx = -dir * 700; p.vy = -1100; p.side = -dir; }       // ('flip': thrown right over them)
 }
-function madPupsStep(a, dt, T) {
-  const gy = a.gy;
+function madPupsStep(a, dt, T, slow = 1) {                         // (slow: time's stopped for all of them - but the ones the script's posing)
+  const gy = a.gy, real = dt;
   for (let i = madPups.length - 1; i >= 0; i--) {
-    const p = madPups[i]; p.anim += dt;
+    const p = madPups[i]; dt = p.st === 'hold' ? real : real * slow; p.anim += dt;
     if (p.st === 'walk' || p.st === 'run') {
       const d = p.tx - p.x, sp = p.spd * dt;
       if (Math.abs(d) <= sp) { p.x = p.tx; p.st = 'wait'; } else { p.x += Math.sign(d) * sp; p.face = Math.sign(d) || p.face; }
@@ -4182,15 +4271,15 @@ function madPupsStep(a, dt, T) {
     else if (p.st === 'in') {                                      // coming in at them
       const u = clamp((T - p.t0) / Math.max(0.05, p.t1 - p.t0), 0, 1);
       const S = p.sty || MA_STY[0], e = S.dive ? u * u : u;
-      p.tx = a.vx + (p.inDir || 0) * S.d; p.x = lerp(p.x0, p.tx, e); p.face = Math.sign(a.vx - p.x) || p.face;
+      p.tx = a.vx + (p.inDir || 0) * (S.d + (p.room || 0)); p.x = lerp(p.x0, p.tx, e); p.face = Math.sign(a.vx - p.x) || p.face;
       p.y = gy - (S.dive ? S.hop * Math.sin(Math.min(1, u * 1.6) * Math.PI / 2) * (1 - u) * 2 : (p.hop || 0) * Math.sin(u * Math.PI)) + (S.low && u > 0.4 ? 14 : 0);
       let q = u < 0.85 ? (S.pre === 'run' ? maRun(p, p.stride || 16) : CG_POSE[S.pre] || maRun(p)) : CG_POSE[S.hit] || CG_POSE.cross;
       if (S.spin && u < 0.85) q = { ...q, spin: S.spin * Math.PI * 2 * u * (p.face || 1) };
       p.action.pose = q;
       if (u > 0.3 && Math.random() < dt * 25) ghosts.push({ fig: figureOf(p), life: 0.14, max: 0.14, color: '#ff1a1a' });
-    } else if (p.st === 'strike') { p.action.pose = CG_POSE[(p.sty || MA_STY[0]).hit] || CG_POSE.cross; p.y = gy; }
+    } else if (p.st === 'strike') { p.x = lerp(p.x, a.vx + (p.inDir || 0) * ((p.sty || MA_STY[0]).d + 6), 1 - Math.exp(-dt * 30)); p.action.pose = CG_POSE[(p.sty || MA_STY[0]).hit] || CG_POSE.cross; p.y = gy; }
     else if (p.st === 'reel') {                                    // (rocked by a combo - the next blow's coming)
-      p.reelT += dt; p.y = gy; p.action.pose = CG_POSE.stag; p.face = Math.sign(a.vx - p.x) || p.face;
+      p.reelT += dt; p.y = gy; const rk = Math.exp(-p.reelT * 9); p.action.pose = maMix(CG_P(-0.15, -14, [0.7, 0.9], [-0.55, 0.8], [0.3, -0.6], [0.1, -0.8]), CG_P(-0.85, -8, [0.95, 0.5], [-0.3, 0.6], [1.5, 0.3], [-1.6, 0.4]), rk, rk); p.face = Math.sign(a.vx - p.x) || p.face;
       if (p.reelT > 1.2) madFate(a, p, 'fly', -p.face);
     }
     else if (p.st === 'hold') {                                    // (set pieces: placed by the script)
@@ -4289,7 +4378,7 @@ function stepMadCb(f, a, dt) {
     burst(x, gy - 30, ['#1a0000', '#7a0b0b', '#ff1a1a'], 10, -Math.PI / 2, 0.8, 420, { grav: 600 });
     auraWaves.push({ x, y: gy - 30, t: -k * 0.02, dur: 0.25, max: 60, color: '#ff1a1a' });
   }
-  if (T >= 20.4 && T < 59.0) maFillRing(a, T);   // (after 59 no more come - it's the last of them)
+  if (T >= 20.4 && T < 59.6) maFillRing(a, T);   // (after that no more come - it's the last of them)
   if (T >= 20.5 && ev('meet')) a.home = a.vx;
   // ---- THE FIGHT: blow by blow
   for (let i = 0; i < MA_EX.length; i++) {
@@ -4301,7 +4390,7 @@ function stepMadCb(f, a, dt) {
       let p = maWaiting(a, s).sort((p1, p2) => Math.abs(p1.x - a.vx) - Math.abs(p2.x - a.vx))[0];
       if (!p) p = madPup(f, a, clamp(a.vx + wx * 640, BLAST.left + 60, BLAST.right - 60), -wx);
       const sty = MA_STY[(i * 3 + (i >> 3)) % MA_STY.length];
-      p.ring = 0; p.st = 'in'; p.inDir = wx; p.sty = sty; p.x0 = p.x; p.t0 = T; p.t1 = t - 0.03; p.tx = a.vx + wx * sty.d; p.hop = sty.hop;
+      p.ring = 0; p.st = 'in'; p.inDir = wx; p.sty = sty; p.x0 = p.x; p.t0 = T; p.t1 = t - 0.03; p.room = mv === 'knee' ? 14 : 30; p.tx = a.vx + wx * (sty.d + p.room); p.hop = sty.hop;   // (room: they stop at the END of the fist, so you see it land)
       st.p = p;
     }
     const p = st.p;
@@ -4338,9 +4427,9 @@ function stepMadCb(f, a, dt) {
       auraWaves.push({ x: p.x, y: gy - 10, t: 0, dur: 0.3, max: 160, color: '#ff9a3a' }); a.held = null;
     }
     if (T >= hit && fate === 'stag') {                             // a blow of the COMBO: it rocks them, and the next one's coming
-      st.done = true; p.st = 'reel'; p.reelT = 0; p.x += wx * 44; p.face = -wx;
+      st.done = true; p.st = 'reel'; p.reelT = 0; p.x += wx * 24; p.face = -wx;
       a.vx = maClampV(a, a.vx + wx * 22);
-      const hx = (v.x + p.x) / 2, hy = v.y - 55;
+      const hx = a.vx + wx * 70, hy = gy - 56;
       sfx.hit(0.8); shake = Math.max(shake, 7); camPunch = Math.max(camPunch, 0.3);
       burst(hx, hy, ['#ffffff', '#ffd23f'], 10, wx > 0 ? 0 : Math.PI, 0.7, 520, { grav: 0 });
       particles.push({ x: hx, y: hy, vx: 0, vy: 0, life: 0.08, max: 0.08, r: 16, type: 'impact' });
@@ -4349,14 +4438,14 @@ function stepMadCb(f, a, dt) {
     if (T >= hit) {                                                // ...and they take it apart
       st.done = true; madFate(a, p, fate, wx);
       if (st.club && p.st === 'air') { p.vx *= 1.5; p.vy *= 1.2; }   // (hit with a WHOLE CLONE: they go a long way)
-      const hx = (v.x + p.x) / 2, hy = v.y - 55, big = kind === 'big';
+      const hx = a.vx + wx * (mv === 'knee' ? 62 : 94), hy = gy - (mv === 'stomp' ? 38 : mv === 'upkick' ? 92 : 54), big = kind === 'big';   // (right where the fist is)
       a.vx = maClampV(a, lerp(a.vx + wx * (MA_STEP[mv] || 40), a.home, 0.22));   // (every blow carries them into it - the fight MOVES - drifting back to the middle between)
       if (big) { hitstop = Math.max(hitstop, 0.05); }   // (a freeze on the BIG ones - the script keeps time with the song through it)
       camPunch = big ? 1 : 0.4; shake = Math.max(shake, big ? 22 : 9);
       sfx.hit(1); if (big) sfx.clash(true);
       burst(hx, hy, ['#ffffff', '#ffd23f', '#ff9a3a'], big ? 26 : 14, wx > 0 ? 0 : Math.PI, big ? 1.1 : 0.8, big ? 900 : 620, { grav: 0 });
       particles.push({ x: hx, y: hy, vx: 0, vy: 0, life: 0.12, max: 0.12, r: big ? 34 : 22, type: 'impact' });
-      auraWaves.push({ x: hx, y: hy, t: 0, dur: big ? 0.3 : 0.2, max: big ? 170 : 90, color: '#ffffff' });
+      auraWaves.push({ x: hx, y: hy, t: 0, dur: big ? 0.24 : 0.14, max: big ? 105 : 44, color: '#ffffff' });
       dust(v.x, gy, big ? 10 : 5, big ? 2.5 : 1.5);
       if (big && (a.bigN = (a.bigN || 0) + 1) % 5 === 0) { impactFrame = 0.07; impactAt = { x: hx, y: hy, ang: wx > 0 ? 0 : Math.PI, all: false, focus: true }; }   // (every third big one: an IMPACT FRAME)
       if (kind === 'fire') { burst(hx, v.y - 55, FIRE, 34, wx > 0 ? 0 : Math.PI, 0.9, 760, { grav: -200 }); shake = Math.max(shake, 16); }
@@ -4380,25 +4469,15 @@ function stepMadCb(f, a, dt) {
   else if (T >= 11.5 && T < 14.5) { vp = CG_POSE.charge; if (Math.random() < dt * 30) particles.push({ x: a.vd + (Math.random() - 0.5) * 50, y: gy - Math.random() * 40, vx: 0, vy: -380, life: 0.35, max: 0.35, size: 2.5, color: Math.random() < 0.5 ? '#ffffff' : (v.energy || A.cyan), type: 'bit', grav: 0 }); }
   else if (T >= 14.5 && T < 15.0) vp = CG_P(0.25, -10 + 3 * rn, [0.8, 0.6], [-0.7, 0.4], [1.1, -1.6], [0.7, -1.8]);
   else if (T >= 15.0 && T < 20.5) { vp = CG_P(0.6, -6, [1.1 * rn, 0.6], [-1.1 * rn, 0.5], [-0.9 * rn, -0.6], [0.9 * rn, -0.6]); if (Math.random() < dt * 14) dust(a.vd, gy, 2, 1); }   // SPRINTING in to meet them
-  let cur = null;
-  for (const e of MA_EX) if (T >= e[0] - 0.12 && T < e[0] + (e[7] === 'hurt' || e[7] === 'blk' ? 0.35 : 0.16)) cur = e;
-  if (cur) {
-    const [t, s, pre, mv, , , , type] = cur, hurt = type === 'hurt', hit = type === 'hurt' || type === 'blk' ? t + 0.2 : t, wx = s * D, pu = clamp((T - (t - 0.12)) / 0.12, 0, 1), k = clamp((T - hit) / 0.16, 0, 1);
-    vface = wx;
-    vp = T < t ? (CG_POSE[pre] || CG_POSE.guard) : hurt && T < hit ? CG_POSE.stag : type === 'blk' && T < hit ? CG_POSE.guard : (CG_POSE[mv] || CG_POSE.jab);
-    if (type === 'trade' && T >= t && T < t + 0.1) v.hitFlash = Math.max(v.hitFlash || 0, 0.08);   // (it's mutual)
-    if (type === 'blk' && T >= t && T < hit) off = -wx * 12 * Math.sin(clamp((T - t) / 0.2, 0, 1) * Math.PI);
-    if (mv === 'split' && T >= t - 0.08 && T < t + 0.16) hop = Math.max(hop, 34 * Math.sin(clamp((T - t + 0.08) / 0.24, 0, 1) * Math.PI));
-    if (pre === 'fly') { const u = clamp((T - (t - 0.12)) / 0.3, 0, 1); hop = 120 * Math.sin(u * Math.PI); off = wx * 50 * u; if (mv === 'upkick' || mv === 'kick') spin = -wx * Math.PI * 2 * clamp(u * 1.4, 0, 1); }   // (up and OVER - a somersault into it)
-    else if (pre === 'crouch' && T < t) off = -wx * 40 * Math.sin(pu * Math.PI);   // (slipping it)
-    else if (pre === 'push' && T < t) off = wx * 24 * pu;
-    if (hurt && T >= t && T < hit) off = -wx * 30 * Math.sin(clamp((T - t) / 0.2, 0, 1) * Math.PI);   // (rocked back by it)
-    if (T >= hit) off += wx * 26 * (1 - k);                         // (the snap of the blow)
-    if (mv === 'stomp' && T >= hit - 0.1 && T < hit) hop = Math.max(hop, 50 * Math.sin(clamp((T - hit + 0.1) / 0.1, 0, 1) * Math.PI));
-  } else if (a.held && a.held.st === 'held') { vp = CG_POSE.lift; vface = v.face || D; }
-  else if (T >= 20.5) { vp = CG_P(0.25, -10 + 3 * rn, [0.8, 0.6], [-0.7, 0.4], [1.1, -1.6], [0.7, -1.8]); vface = v.face || D; off = Math.sin(T * 5) * 8; }
+  const fighting = T >= 20.35 && T < MA_SLOW.on && !(a.held && a.held.st === 'held');
+  if (fighting) {                                                  // THE FIGHT: see MA_KEYS
+    const B = maBody(T, v); if (!a.trk) { a.trk = true; a.trkAt = T; }
+    vp = B.pose; vface = B.face * D; hop = B.hop; off = B.off * D; if (B.turn) vp = { ...vp, spin: B.turn * D };
+    if (T - a.trkAt > 0.1) vp.raw = true;                           // (already smooth - and FAST: nothing's to blur it. But eased into, out of the run or a throw)
+    const b = maFight(v).blows.find(x => T >= x.t - x.snap && T < x.t);
+    if (b && a.swung !== b.t) { a.swung = b.t; sfx.whoosh(b.big); if (b.big) dust(a.vd, gy, 6, 1.8); }   // (the wind of it going past - and a foot driven into the floor)
+  } else { a.trk = false; if (a.held && a.held.st === 'held') { vp = CG_POSE.lift; vface = v.face || D; } }
   vx = a.vd + off;
-  if (spin) vp = { ...vp, spin };
   if ((moving > 25 || hop > 30) && T >= 17 && Math.random() < dt * 45) ghosts.push({ fig: figureOf(v), life: 0.2, max: 0.2, color: v.energy || '#ffffff' });   // (after-images when they move fast)
   // set pieces
   if (T >= 46.6 && ev('surPick')) { a.sur = maTake(a, 5, [0, 1, 2, 3, 4].map(k => (Math.cos(Math.PI + k / 4 * Math.PI) < 0 ? -1 : 1) * D)); a.sur.forEach((p, k) => { p.ang = Math.PI + (k / 4) * Math.PI; p.d0 = k * 0.07; }); }
@@ -4437,45 +4516,56 @@ function stepMadCb(f, a, dt) {
     for (let k = 0; k < 3; k++) auraWaves.push({ x: vx, y: gy - 50, t: -k * 0.06, dur: 0.5, max: 180 + k * 100, color: k % 2 ? '#ffffff' : '#ff1a1a' });
     shake = Math.max(shake, 28); sfx.slam();
   }
-  if (T >= 60.6 && ev('regroup')) {                               // THE LAST OF THEM fall back into a line (the nearest few still come at them first)
-    const N = MA_LINE.length, left = MA_EX.filter(e => e[0] >= 60.6).length;
+  if (T >= 59.9 && ev('regroup')) {                               // THE LAST OF THEM fall back into a line (the nearest few still come at them first)
+    const N = MA_LINE.length, left = MA_EX.filter(e => e[0] >= 59.9).length;
     const pool = madPups.filter(p => p.ring && (p.st === 'wait' || p.st === 'run')).sort((p, q) => Math.abs(p.x - a.vx) - Math.abs(q.x - a.vx));
     const keep = Math.min(left, Math.max(0, pool.length - N)), mine = pool.slice(keep, keep + N);
     for (const p of pool.slice(keep + N)) { madPupFx(p, false); p.st = 'gone'; }
     while (mine.length < N) mine.push(madPup(f, a, clamp(a.vx - D * 1000, BLAST.left + 60, BLAST.right - 60), D));
-    for (const p of mine) { p.ring = 0; p.st = 'run'; p.spd = 760; }
-    a.lineUp = mine.sort((p, q) => Math.abs(p.x - a.vx) - Math.abs(q.x - a.vx));
+    for (const p of mine) { p.ring = 0; p.st = 'run'; p.spd = 900; }
+    a.lineUp = mine.sort((p, q) => (q.x - p.x) * D);
   }
-  if (a.lineUp && !a.line) for (let k = 0; k < a.lineUp.length; k++) {   // (taking their places down the line)
-    const p = a.lineUp[k], x = maClampV(a, a.vx - D * (170 + k * 95));
-    if (p.st === 'wait' && Math.abs(x - p.x) > 16) p.st = 'run';
-    if (p.st === 'run') { p.tx = x; p.spd = 760; } else p.face = D;
+  if (a.lineUp && !a.line) for (let k = 0; k < a.lineUp.length; k++) {   // (...and CHARGE, one behind another, the whole row of them)
+    const p = a.lineUp[k], x = maClampV(a, a.vx - D * (56 + k * MA_SLOW.gap + Math.max(0, MA_SLOW.on - T) * 430));
+    p.st = 'run'; p.stride = 14 + (k * 5) % 4; p.spd = T < 60.5 ? 1100 : 1500; p.tx = x;
   }
-  if (T >= 61.9 && ev('line')) {                                   // the whole LINE of them...
-    const room = -D;
-    for (const p of a.lineUp) { p.st = 'hold'; p.holdPose = CG_POSE.guard; p.y = gy; p.face = -room; }
-    a.line = { from: a.vx, dir: room, pups: a.lineUp, xs: a.lineUp.map(p => p.x) };
+  const stopped = T >= MA_SLOW.on && T < MA_SLOW.off;
+  if (T >= MA_SLOW.on && ev('line')) {                             // TIME STOPS. All of them, just as they were: in mid-stride
+    for (const p of a.lineUp) { p.st = 'hold'; p.y = gy; p.face = D; p.fz = p.anim; p.lineDone = false; }
+    a.line = { from: a.vx, dir: -D, pups: a.lineUp, xs: a.lineUp.map((p, k) => a.vx - D * (56 + k * MA_SLOW.gap)) };
+    sfx.parry(); sfx.whoosh(true);
   }
-  if (a.line && T >= 61.9) {                                       // ...and a streak of cyan light down it: a clone on every beat
-    const L = a.line; let k = MA_LINE.findIndex(t => T < t); if (k < 0) k = MA_LINE.length;
-    const prevX = k ? L.xs[k - 1] - L.dir * 40 : L.from, nextX = k < MA_LINE.length ? L.xs[k] - L.dir * 48 : prevX;
-    const u = k < MA_LINE.length ? clamp((T - (MA_LINE[k] - 0.08)) / 0.08, 0, 1) : 1;
-    vx = lerp(prevX, nextX, easeOut(u)); vface = L.dir; a.vx = a.vd = vx;
-    vp = u > 0 && u < 1 ? CG_POSE.run : CG_POSE[['jab', 'cross', 'kick', 'knee', 'upkick', 'cross', 'fin'][Math.max(0, k - 1) % 7]];
-    if (u > 0 && u < 1 && Math.random() < dt * 80) ghosts.push({ fig: figureOf(v), life: 0.25, max: 0.25, color: A.cyan });
-    for (let q = 0; q < MA_LINE.length; q++) {
-      const p = L.pups[q];
-      if (p.lineDone || T < MA_LINE[q]) continue;
-      p.lineDone = true;
-      const last = q === MA_LINE.length - 1;
-      madFate(a, p, last ? 'burst' : 'up', L.dir);
-      burst(p.x, gy - 55, ['#ffffff', A.cyan], last ? 40 : 16, -Math.PI / 2, 1.2, last ? 1000 : 650, { grav: 0 });
-      auraWaves.push({ x: p.x, y: gy - 55, t: 0, dur: 0.3, max: last ? 260 : 130, color: last ? A.cyan : '#ffffff' });
-      sfx.hit(1); camPunch = 1; shake = Math.max(shake, last ? 30 : 14);
-      if (last) { sfx.clash(true); hitstop = Math.max(hitstop, 0.08); impactFrame = 0.08; impactAt = { x: p.x, y: gy - 55, ang: L.dir > 0 ? 0 : Math.PI, all: false, focus: true }; }
+  if (a.line) {                                // ...and THEY haven't stopped: down the row, a blow to each, on the beat
+    const L = a.line, N = MA_LINE.length; let k = MA_LINE.findIndex(t => T < t); if (k < 0) k = N;
+    const at = n => L.xs[n] - L.dir * 44, prev = k ? at(k - 1) : L.from, t0 = k ? MA_LINE[k - 1] : MA_SLOW.on, gap = k < N ? MA_LINE[k] - t0 : 1, g = T - t0;
+    const dash = k < N ? clamp((T - (MA_LINE[k] - 0.13)) / 0.13, 0, 1) : 0, mv = k ? MA_HITS[k - 1][1] : 'guard'; vface = L.dir; hop = 0; spin = 0;
+    vx = k < N ? lerp(prev + L.dir * 8 * Math.min(1, g / 0.12), at(k), easeOut(dash)) : at(N - 1) + L.dir * 90 * easeOut(clamp(g / 0.4, 0, 1));
+    if (dash > 0) { vp = CG_POSE.run; if (MA_HITS[k][1] === 'kick') spin = L.dir * Math.PI * 2 * dash; hop = 26 * Math.sin(dash * Math.PI); }   // (through them, to the next)
+    else if (g < Math.max(0.14, gap * 0.5) || k === N) { vp = k === N && g > 0.5 ? CG_POSE.guard : CG_POSE[mv]; hop = mv === 'upkick' ? 16 * Math.sin(clamp(g / 0.2, 0, 1) * Math.PI) : 0; }   // (the blow, held: see it)
+    else vp = k === N - 1 ? CG_POSE.coil : CG_POSE.guard;           // (wound up for the last one)
+    if (spin) vp = { ...vp, spin };
+    else if (vp !== CG_POSE.run) vp = { ...vp, lean: vp.lean + 0.05 * Math.sin(T * 13), bob: vp.bob - 2 * Math.abs(Math.sin(T * 9)) };
+    a.vx = a.vd = vx;
+    if (stopped && Math.random() < dt * (dash > 0 ? 90 : 34)) ghosts.push({ fig: figureOf(v), life: 0.42, max: 0.42, color: A.cyan });
+    for (let q = 0; q < N; q++) {
+      const p = L.pups[q], [t, , up, rot, fold] = MA_HITS[q];
+      if (T >= t && !p.lineDone) {                                 // HIT
+        p.lineDone = true; sfx.hit(1); if (q % 2 || q === N - 1) sfx.clash(true); camPunch = 1; shake = Math.max(shake, 12);
+      }
+      if (p.st !== 'hold') continue;
+      const go = MA_SLOW.off + (N - 1 - q) * MA_SLOW.rip, w = (T - MA_SLOW.on) * MA_SLOW.rate;
+      if (T >= go) {                                               // ...and time's back. It all lands at once - down the row, one after another
+        const dr = L.dir * (q % 3 === 1 ? -1 : 1); p.y -= up;
+        madPupFx(p, true);
+        if (q % 3 === 2) madFate(a, p, 'burst', dr); else { madFate(a, p, 'fly', dr); p.vx = dr * (850 + 170 * (q % 4)); p.vy = -620 - 260 * (q % 3); p.spinV = dr * (9 + q); }
+        shake = Math.max(shake, 20); camPunch = 1; sfx.hit(1); continue;
+      }
+      if (T < t) { p.x = L.xs[q] + D * w * 260; p.y = gy; p.holdPose = maRun({ anim: p.fz + w * 2.2 }, p.stride || 16); p.face = D; }   // (barely moving at all)
+      else { const u = 1 - Math.exp(-(T - t) * 5), n = u * 0.72 + 0.28 * clamp((T - t) / 2.3, 0, 1); p.x = L.xs[q] + L.dir * 26 * n; p.y = gy - up * n; p.holdPose = { ...CG_POSE[fold], spin: -L.dir * rot * n }; }   // (folded up round the blow, and coming off the floor)
     }
+    if (T >= MA_SLOW.off && ev('timeback')) { shake = Math.max(shake, 34); sfx.huge ? sfx.huge() : sfx.slam(); sfx.clash(true); dust(vx, gy, 30, 3.5); auraWaves.push({ x: vx, y: gy - 60, t: 0, dur: 0.3, max: 170, color: '#ffffff' });
+      for (const p of madPups) if (['wait', 'run', 'walk', 'in', 'strike', 'reel'].includes(p.st)) { madPupFx(p, true); madFate(a, p, 'fly', Math.sign(p.x - vx) || 1); } }   // (and any others still standing: gone with it)
   }
-  a.sword = T >= 64.5;
   v.x = vx; v.y = gy - hop; v.vx = v.vy = 0; v.ground = hop <= 0; v.onPlatform = null; v.face = vface; v.shielding = false;
   v.action.pose = vp;
   if (a.held && a.held.st === 'held') {                            // THE CLONE THEY'RE HOLDING - in their hands, wherever their hands go
@@ -4512,7 +4602,7 @@ function stepMadCb(f, a, dt) {
     }
     if (T - a.heldAt > 3) { madFate(a, p, 'fly', fc); a.held = null; }   // (never held for long)
   }
-  madPupsStep(a, dt, T);
+  madPupsStep(a, dt, T, stopped ? MA_SLOW.rate : 1);
   // ---- the camera
   let c = MA_CAM[0]; for (const k of MA_CAM) if (T >= k[0]) c = k;
   let tx = (f.x + v.x) / 2;
@@ -4600,21 +4690,45 @@ function drawMadFront() {
       ctx.shadowBlur = 0;
     }
     if (T >= 49.0 && T < 49.35) { ctx.globalAlpha = 0.55 * (1 - (T - 49.0) / 0.35); full(A.cyan); ctx.globalAlpha = 1; }
-    if (T >= 62.0 && T < 62.35) { ctx.globalAlpha = 0.45 * (1 - (T - 62.0) / 0.35); full(A.cyan); ctx.globalAlpha = 1; }
-    if (T >= 66.0 && T < 66.4) { ctx.globalAlpha = 0.95 * (1 - (T - 66.0) / 0.4); full('#ffffff'); ctx.globalAlpha = 1; }
-    if (T >= 66.4 && T < 67.6) { ctx.globalAlpha = 0.55; full('#8a0000'); ctx.globalAlpha = 1; }
+    if (T >= MA_SLOW.on && T < MA_SLOW.off + 0.4) {                  // TIME'S STOPPED: the whole world goes cold and blue - and they don't
+      const S = MA_SLOW, g = T - S.on, on = T < S.off, L = a.line, D = Math.sign((L && L.dir) || 1), y = a.gy - 58, W = vb.r - vb.l;
+      if (on) {
+        ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = 0.92; full('#1c9fc4'); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.6; full('#4f8fb8'); ctx.globalCompositeOperation = 'source-over';
+        const w = g / 0.45;                                        // (it goes out from them in a ring as it stops)
+        if (w < 1) { ctx.strokeStyle = '#ffffff'; for (let k = 0; k < 3; k++) { const r = W * 0.75 * easeOut(clamp(w - k * 0.09, 0, 1)); ctx.globalAlpha = (1 - w) * (0.9 - k * 0.25); ctx.lineWidth = (12 - k * 4) * (1 - w) + 1; ctx.beginPath(); ctx.arc((L ? L.from : v.x), y, Math.max(1, r), 0, Math.PI * 2); ctx.stroke(); } }
+        if (g < 0.09) { ctx.globalAlpha = 0.85 * (1 - g / 0.09); full('#eafcff'); }
+        ctx.globalAlpha = 1; for (const q of ghosts) drawFigure(q.fig, { alpha: 0.5 * q.life / q.max, tint: q.color });
+      }
+      if (L) for (let q = 0; q < MA_LINE.length; q++) {            // EVERY BLOW HANGS THERE: a burst off each one of them, still in the air - till time's back
+        const t = MA_LINE[q], u = T - t; if (u < 0) continue;
+        const go = S.off + (MA_LINE.length - 1 - q) * S.rip; if (T >= go) continue;
+        const x = L.xs[q] + D * 6, yy = y - MA_HITS[q][2] * 0.5, big = q === MA_LINE.length - 1 ? 1.7 : 1, r0 = easeOut(clamp(u / 0.09, 0, 1)) * big, hang = 0.34 + 0.66 * Math.max(0, 1 - u / 0.3);
+        ctx.globalAlpha = hang; ctx.fillStyle = u < 0.05 ? '#ffffff' : '#c8f6ff';
+        ctx.beginPath(); for (let i = 0; i < 22; i++) { const an = i / 22 * Math.PI * 2 + q, r = i % 2 ? 12 * r0 : (34 + 44 * hash(i * 2.7 + q * 9)) * r0; ctx.lineTo(x + Math.cos(an) * r, yy + Math.sin(an) * r); } ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff'; for (let i = 0; i < 12; i++) { const an = hash(i * 5.1 + q) * Math.PI * 2, r = (50 + 70 * hash(i * 3.3 + q * 4)) * r0 + u * 6, z = 3 + 4 * hash(i + q * 7); ctx.fillRect(x + Math.cos(an) * r - z / 2, yy + Math.sin(an) * r * 0.8 - z / 2, z, z); }
+        if (u < 0.22 && q) { const x0 = L.xs[q - 1], k = 1 - u / 0.22; ctx.globalAlpha = k; ctx.fillStyle = A.cyan; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x, yy - 9 * k); ctx.lineTo(x + D * 70, yy); ctx.lineTo(x, yy + 9 * k); ctx.fill(); }   // (the streak of them getting there)
+      }
+      ctx.globalAlpha = 1; if (on) drawFighter(v);
+    }
+    if (T >= MA_SLOW.off && T < MA_SLOW.off + 0.16) { const u = (T - MA_SLOW.off) / 0.16; ctx.globalAlpha = 0.75 * (1 - u); full('#8a0000'); ctx.globalAlpha = 1 - u; ctx.fillStyle = '#ffffff'; ctx.fillRect(vb.l - 60, v.y - 62, vb.r - vb.l + 120, 7 * (1 - u) + 1); ctx.globalAlpha = 1; }
+    if (a.trk) for (const b of maFight(v).blows) {                          // THE SWING ITSELF: a streak behind the fist (or the foot) that's throwing it
+      if (T < b.t - b.snap || T > b.t + 0.1) continue;
+      const B0 = maBody(T, v), t1 = Math.min(T, b.t), t0 = b.t - b.snap, N = 12, fade = T > b.t ? 1 - (T - b.t) / 0.1 : 1;
+      for (const lim of b.limb === 'both' ? ['fA', 'fB'] : [b.limb.replace('k', 'f')]) {
+        const P = []; for (let k = 0; k <= N; k++) { const q = maBody(lerp(t0, t1, k / N), v), tp = figureTips({ x: v.x + (q.off - B0.off) * a.D, y: a.gy - q.hop, face: q.face * a.D, look: v.look, disp: { ...q.pose, spin: q.turn * a.D } }); if (tp) P.push(tp[lim]); }
+        for (const [wd, col, al] of [[b.big ? 26 : 16, v.energy || A.cyan, 0.4], [b.big ? 13 : 8, '#ffffff', 0.85]]) {
+          ctx.globalAlpha = al * fade; ctx.strokeStyle = col; ctx.lineCap = 'round';
+          for (let k = 1; k < P.length; k++) { ctx.lineWidth = wd * (k / N) ** 1.5 * (0.4 + 0.6 * fade) + 0.5; ctx.beginPath(); ctx.moveTo(P[k - 1].x, P[k - 1].y); ctx.lineTo(P[k].x, P[k].y); ctx.stroke(); }
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
     for (const s of a.slashes) {                                   // the cuts: white crescents
       const k = (T - s.t) / 0.2; if (k < 0 || k > 1) continue;
       ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7 * (1 - k) + 1; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(s.x, s.y, 70 + 20 * k, s.dir > 0 ? -1.3 : Math.PI - 1.3 + 0.0, s.dir > 0 ? 1.1 : Math.PI + 1.1); ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    if (a.sword) {                                                 // THE SWORD in their hand
-      const last = a.slashes.length ? a.slashes[a.slashes.length - 1] : null, swing = last && T - last.t < 0.15;
-      const fc = v.face || 1, hx = v.x + fc * 22, hy = v.y - 64, ang = swing ? (fc > 0 ? -0.25 : Math.PI + 0.25) : (fc > 0 ? 2.3 : Math.PI - 2.3);
-      ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(hx - Math.cos(ang) * 14, hy - Math.sin(ang) * 14); ctx.lineTo(hx, hy); ctx.stroke();
-      ctx.strokeStyle = '#e8eef5'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(ang) * 84, hy + Math.sin(ang) * 84); ctx.stroke();
-    }
     ctx.restore();
   }
 }
@@ -5065,7 +5179,7 @@ for (const k of ['jab', 'jab2', 'sideGround', 'upGround', 'downGround', 'runAtta
 const H_SPIN = { seg: 0.16, max: 7, speed: 260, hit: { dmg: 2.4, base: 90, growth: 0, angle: 70, noStop: true }, fin: { dmg: 6, base: 430, growth: 5.4, angle: 40 }, dizzy: 1.3 };
 HAILIE_MOVES.runAttack = { name: 'Tornado Spin', knife: 'own', startup: 0.05, active: 9, endlag: 0.2, landLag: 0.12,
   wind: pose({ lean: 0.3, bob: -10, legA: [1.0, 1.0], legB: [-0.6, 0.4], armA: [-1.2, -0.4], armB: [0.6, -1.4] }),
-  strike: pose({ lean: 0.05, bob: -6, legA: [0.3, 0.3], legB: [-0.3, 0.3], armA: [1.57, 0], armB: [-1.57, 0] }),
+  strike: pose({ lean: 0.05, bob: -6, legA: [0.3, 0.3], legB: [-0.3, 0.3], armA: [1.57, 0], armB: [-1.4, -0.3] }),
   step(f, a, dt, inp) {
     if (a.phase !== 'active') return false;
     if (a.n === undefined) { a.n = 1; a.segT = 0; a.face0 = f.face; sfx.knife(); }
@@ -5073,7 +5187,10 @@ HAILIE_MOVES.runAttack = { name: 'Tornado Spin', knife: 'own', startup: 0.05, ac
     a.segT += dt;
     f.vx = a.face0 * H_SPIN.speed; if (!f.ground) f.vy = Math.min(f.vy, 120);
     const half = a.segT > H_SPIN.seg / 2;
-    a.poseOverride = { ...HAILIE_MOVES.runAttack.strike, mirror: half, raw: true };
+    a.spun = (a.n - 1 + Math.min(1, a.segT / H_SPIN.seg)) * Math.PI * 2;   // (how far round she is: her 3D body turns by this - see d3Tick. The flat drawing flips instead: mirror)
+    const sn = Math.sin(a.spun), cs = Math.cos(a.spun), S = HAILIE_MOVES.runAttack.strike;   // her feet step round under her, a step each half turn
+    const P = { ...S, lean: S.lean + 0.05 * sn, legA: [0.2 + sn * 0.45, 0.4 + Math.max(0, cs) * 0.9], legB: [-0.1 - sn * 0.45, 0.4 + Math.max(0, -cs) * 0.9] };
+    a.poseOverride = { ...lerpPose(HAILIE_MOVES.runAttack.wind, P, a.n > 1 ? 1 : easeOut(clamp(a.segT / 0.06, 0, 1))), mirror: half, raw: true };   // (out of the wind-up smoothly)
     if (half && a.hitN !== a.n) {                                        // one hit a turn (both sides - she's spinning)
       a.hitN = a.n; const g = 's' + a.n, sc = (f.look && f.look.scale) || 1;
       fxHit(f, a, f.x + 40 * sc, f.y - 56 * sc, 40 * sc, H_SPIN.hit, 1, g); fxHit(f, a, f.x - 40 * sc, f.y - 56 * sc, 40 * sc, H_SPIN.hit, -1, g);

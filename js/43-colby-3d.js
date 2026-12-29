@@ -274,7 +274,8 @@ function d3Tick(f, dt) {
     s.k = Math.min(1, s.k + dt / 0.06); off = pz.sc.yaw * s.k; s.scYaw = pz.sc.yaw * (1 - s.k);
   } else {
     s.k = 0;
-    if (m && m.mirrorSpin && a.phase === 'active') { const T = Math.max(1, Math.round(m.active / 0.2)); off = clamp(a.t / m.active, 0, 1) * T * Math.PI * 2; }
+    if (m && a.spun !== undefined && a.phase === 'active') off = a.spun;             // (a move that keeps count of its own turns: HAILIE's Tornado Spin)
+    else if (m && m.mirrorSpin && a.phase === 'active') { const T = Math.max(1, Math.round(m.active / 0.2)); off = clamp(a.t / m.active, 0, 1) * T * Math.PI * 2; }
     else if (m && D3_SPINS[m.name] && (a.phase === 'startup' || a.phase === 'active')) {
       const k = clamp((a.phase === 'startup' ? a.t : m.startup + a.t) / (m.startup + m.active * (m.spinBy || 0.6)), 0, 1); off = D3_SPINS[m.name] * Math.PI * 2 * k;
     } else if (pz.turnX !== undefined && (pz.turnX !== 1 || s.spin)) {   // (turnX = the cosine of his turn: which half he's in comes from whether it's falling or rising)
@@ -332,11 +333,20 @@ function d3Plant(legs, hipY, still) {
   }) };
 }
 
+// IDLING ON HIS CARD (character select - see 48-menus-3d.js): his weight going slowly from foot to foot, his chest rising and falling, his hands
+// a little behind the rest of him. His feet stay where they are: the hips move, and his knees take it up. L = { s: how far over he is, dy: how far down, lean, hand, fore }
+function d3Live(pz, L) {
+  const h0 = LEG_UP + LEG_LOW - 1 + pz.bob * LEG_SCALE, h1 = h0 - L.dy, mx = LEG_UP + LEG_LOW - 0.1;
+  const leg = q => { const x = Math.sin(q[0]) * LEG_UP + Math.sin(q[0] - q[1]) * LEG_LOW - L.s, y = Math.cos(q[0]) * LEG_UP + Math.cos(q[0] - q[1]) * LEG_LOW - L.dy, l = clamp(Math.hypot(x, y), 4, mx), a = Math.atan2(x, y);
+    const A = Math.acos(clamp((LEG_UP * LEG_UP + l * l - LEG_LOW * LEG_LOW) / (2 * LEG_UP * l), -1, 1)), B = Math.acos(clamp((LEG_LOW * LEG_LOW + l * l - LEG_UP * LEG_UP) / (2 * LEG_LOW * l), -1, 1)); return [a + A, A + B]; };
+  return { ...pz, bob: (h1 - (LEG_UP + LEG_LOW - 1)) / LEG_SCALE, lean: pz.lean + L.lean, legA: leg(pz.legA), legB: leg(pz.legB), armA: [pz.armA[0] + L.hand, pz.armA[1] - L.fore], armB: [pz.armB[0] - L.hand * 0.7, pz.armB[1] - L.fore * 0.8] };
+}
+
 // ---- building him: shapes in body space, turned into the world as they're added ----
 function d3Build(fig, opts, extra) {
   if (fig.d3 && fig.d3.f !== undefined && fig.d3.f !== fig.face) fig = { ...fig, d3: { ...fig.d3, f: fig.face, th: Math.PI - fig.d3.th, wx: -(fig.d3.wx || 0), hair: null } };   // (a clone of him, facing the other way)
   { const w = d3Who(fig.look); if (w !== 'colby' && w !== 'lance') { R3.lite = !!opts.noHair; R3.fast = scene === 'fight' && (lowQuality() || !!opts.tint || fighters.length >= 4); try { return R3.build(fig, opts, extra, w); } finally { R3.lite = false; } } }   // (everyone else: see 45 and 46)
-  const look = fig.look, d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }, pz1 = d.up ? d3Rise(fig.pose, d.up * clamp(1.3 - Math.abs(d3Wrap(fig.pose.spin || 0)) * 3, 0, 1)) : fig.pose, sty = d.sty || 0, pz = sty > 0.01 ? d3Guard(pz1, sty) : pz1;
+  const look = fig.look, d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }, pz1 = d.up ? d3Rise(fig.pose, d.up * clamp(1.3 - Math.abs(d3Wrap(fig.pose.spin || 0)) * 3, 0, 1)) : fig.pose, sty = d.sty || 0, pz2 = sty > 0.01 ? d3Guard(pz1, sty) : pz1, pz = d.live ? d3Live(pz2, d.live) : pz2;
   const ct = Math.cos(d.th), st = Math.sin(d.th), hip0 = -(LEG_UP + LEG_LOW - 1) - pz.bob * LEG_SCALE, cs = Math.cos(pz.spin || 0), sn = Math.sin(pz.spin || 0);
   const PL = d.gr && Math.abs(d3Wrap(pz.spin || 0)) < 0.15 ? d3Plant([pz.legA, pz.legB], hip0, d.still) : { drop: 0, legs: [pz.legA, pz.legB] }, hipY = hip0 + PL.drop;
   const rot = p => { const x = p[0] * ct - p[2] * st, z = p[0] * st + p[2] * ct; return [x * cs - p[1] * sn, x * sn + p[1] * cs, z]; };
@@ -364,7 +374,7 @@ function d3Build(fig, opts, extra) {
   const gi = look.lee ? null : look.gi;                                              // (LANCE: his gi)
   // LEGS: jumpsuit thighs, the ribbed leg warmers, then a sandal with a real foot on it
   const foot = (z, L, near) => {
-    const root = add(hip, fig.pose.side ? [Z[0], 0, Z[2]] : Z, z), dir = (t, k) => [Math.sin(t) * k, Math.cos(t) * k, z > 0 ? k * 0.07 : -k * 0.07], a2 = L[0] - L[1];
+    const root = add(hip, fig.pose.side ? [Z[0], 0, Z[2]] : Z, z), lw = pz.legW || 0, dir = (t, k) => lw ? [Math.sin(t) * k * Math.cos(lw), Math.cos(t) * k, Math.sign(z) * (Math.sin(t) * k * Math.sin(lw) + k * 0.07)] : [Math.sin(t) * k, Math.cos(t) * k, z > 0 ? k * 0.07 : -k * 0.07], a2 = L[0] - L[1];   // (legW: a pose with his legs swung out to the sides, this far round)
     const knee = add(root, dir(L[0], LEG_UP)), end = add(knee, dir(a2, LEG_LOW)), P = k => mix(knee, end, k);
     if (gi) {                                                                        // LANCE: baggy trousers tucked into tall boots
       const sh = [Math.sin(a2), Math.cos(a2), 0], on = Math.abs(pz.spin || 0) < 0.3 && end[1] > -10; tip(near ? 'fA' : 'fB', end);
@@ -386,7 +396,7 @@ function d3Build(fig, opts, extra) {
     tip(near ? 'fA' : 'fB', end); const heel = P(0.92); cap(P(0.8), heel, 3.9, 3.9, skin);
     let toe = [Math.cos(a2), -Math.sin(a2), 0];                                   // toes point forward from the shin...
     if (Math.abs(pz.spin || 0) < 0.3 && end[1] > -10) { toe = [1, clamp(toe[1], -0.35, 0.35) * 0.6, 0]; const l = Math.hypot(toe[0], toe[1]); toe[0] /= l; toe[1] /= l; }   // ...and lie flat on the floor when he's standing on it
-    toe[2] = z > 0 ? 0.16 : -0.16;
+    toe[2] = (z > 0 ? 0.16 : -0.16) + Math.sign(z) * (pz.legW || 0) * 0.45;
     const sole = [-toe[1], toe[0], 0], so = look.sandal || C.sandal, H = add(heel, sole, 1);
     cap(add(H, toe, -1.5), add(H, toe, 8.5), 3.5, 3.3, skin); cap(add(add(H, toe, -2), sole, 2.4), add(add(H, toe, 9), sole, 2.4), 3.7, 3.6, so, sole, 0.4);
     cap(add(H, toe, 4), add(H, toe, 4), 4.1, 4.1, so, toe, 0.32, 0);              // the strap over the foot
@@ -428,7 +438,7 @@ function d3Build(fig, opts, extra) {
       return; }   // (a short sleeve, a wristband, his fist)
     cap(root, el, 4.7, 4, main); cap(el, mix(el, hand, 0.8), 4, 3.7, main); cap(hand, hand, 4.3, 4.3, skin); };
   const sideZ = fig.pose.side ? Math.sign(ct) : 0;                                  // (side-on: his arm's on the camera's side of him, not lost behind his body)
-  const arm = (root, [t, b], sd) => { if (pz.wide) { const c = Math.cos(pz.wide), n = Math.sin(pz.wide) * sd, at = (p, a, l) => [p[0] + Math.sin(a) * l * c, p[1] + Math.cos(a) * l, p[2] + Math.abs(Math.sin(a)) * l * n], e = at(root, t, 16); drawArm(root, e, at(e, t - b, 15), sd); return; }   // (wide: an intro pose with the arms swung out to the sides, this far round)
+  const arm = (root, [t, b], sd) => { if (pz.wide) { const c = Math.cos(pz.wide), n = Math.sin(pz.wide) * sd, at = (p, a, l, c1 = c, n1 = n) => [p[0] + Math.sin(a) * l * c1, p[1] + Math.cos(a) * l, p[2] + Math.abs(Math.sin(a)) * l * n1], e = at(root, t, 16), fw2 = pz.armW ?? pz.wide; drawArm(root, e, at(e, t - b, 15, Math.cos(fw2), Math.sin(fw2) * sd), sd); return; }   // (wide: an intro pose with the arms swung out to the sides, this far round. armW: the forearms, if they go another way)
     const el = [root[0] + Math.sin(t) * 16, root[1] + Math.cos(t) * 16, root[2] + sd * 3.2 + sideZ * 5], a2 = t - b; drawArm(root, el, [el[0] + Math.sin(a2) * 15, el[1] + Math.cos(a2) * 15, el[2] - sd * 1.6 + sideZ * 6], sd); };
   const reach = (root, T, sd) => {                                                  // two bones to a point, the elbow hanging down and out
     let v = [T[0] - root[0], T[1] - root[1], T[2] - root[2]], D = Math.hypot(...v) || 0.01; const st2 = clamp(D / 30.5, 1, 1.18), l1 = 16 * st2, l2 = 15 * st2;

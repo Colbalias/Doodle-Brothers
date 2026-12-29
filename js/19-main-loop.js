@@ -27,7 +27,7 @@ kameRelease = gateSound('kameHa', kameRelease);                    // (Lance's "
 kaiokenSfx = gateSound('kaioSnd', kaiokenSfx);                     // ("KAIOKEN!")
 playLeeSong = gateSound('leeSong', playLeeSong, (h, [f]) => { if (h && f) f.leeSong = h; });   // (Colby's Primary Lotus)
 playTsuSong = gateSound('tsuSong', playTsuSong, (h, [f]) => { if (h && f) f.tsuSong = h; });   // (Colbalias's Tsukuyomi: the Mugen Tsukuyomi clip)
-playSharinganSfx = gateSound('sfx.sharingan', playSharinganSfx);
+playSharinganSfx = gateSound('sfx.sharingan', playSharinganSfx); playTsuBlade = gateSound('sfx.tsuBlade', playTsuBlade);
 playRoarSfx = gateSound('sfx.hroar', playRoarSfx);   // (Hunter's Gigantic Roar clip)   // (Colbalias's Tsukuyomi: the eye opening)   // (Lance's Super Saiyan song)   // (Hunter's Legendary 3 song)    // (Lance's Super Saiyan 2 song)
 // ---------------- Main loop (fixed 120 Hz physics) ----------------
 const STEP = 1 / 120;

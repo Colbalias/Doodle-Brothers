@@ -597,8 +597,8 @@ const AIR_DODGE_MAX = 5;
 // (per character: look.airDodges / look.groundDodges override them - Colbalias spends dots on his clones, so he gets more)
 const Z_BONUS = 1;                                  // (+1 Z vanish for everyone, in the air and on the ground)
 const HEAVY_Z = ['COLTEN', 'HUNTER', 'AIDEN'];   // (the heavyweights: one fewer Z vanish - they feel heavy)
-const airDodgeMax = f => -(f && !f.minion && HEAVY_Z.includes(f.char) ? 1 : 0) + ((f && f.look && f.look.airDodges) || AIR_DODGE_MAX) + (f && f.look && f.look.rage ? 0 : Z_BONUS) + (f && f.ui && f.transformed ? 1 : 0)   // (Ultra Instinct: +1) (HUNTER has his own: 3, +1 per rage form = 6 fully transformed)
-                         + (f && f.look && f.look.rage ? Math.min(f.hForm || 0, 3) : 0)   // (HUNTER: +1 per rage form, 5 at most)
+const airDodgeMax = f => -(f && !f.minion && HEAVY_Z.includes(f.char) && !(f.look && f.look.rage) ? 1 : 0) + ((f && f.look && f.look.airDodges) || AIR_DODGE_MAX) + (f && f.look && f.look.rage ? 0 : Z_BONUS) + (f && f.ui && f.transformed ? 1 : 0)   // (Ultra Instinct: +1) (HUNTER has his own count: base 3, Super Saiyan 4, Legendary 5, Legendary 3 6 - so the heavyweights' -1 above skips him)
+                         + (f && f.look && f.look.rage ? Math.min(f.hForm || 0, 3) : 0)   // (HUNTER: +1 per rage form, 6 at most)
                          + (f && f.swapBonus || 0);   // (SWAPPED by Colbalias's Demon's Gaze: +3 till you're back on the stage or KO'd - see gazeSwap)
 const dodgeFree = f => ((f && f.look && f.look.groundDodges) || DODGE_FREE) + Z_BONUS + (f && f.ui && f.transformed ? 1 : 0);
 const MOVE_REPEAT = { from: 3, hold: 2 };   // (hold: while you keep spamming it - a use within 2s of the last - the spent dots don't refill)                    // (the 3rd use of the same move in a row, and every one after, costs a Z vanish dot - see startAttack)

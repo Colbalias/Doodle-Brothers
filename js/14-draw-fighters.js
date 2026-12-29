@@ -408,7 +408,8 @@ function basePose(p) {
   if (p.shielding) return pose({ lean: 0.2, bob: -5, legA: [0.5, 0.9], legB: [-0.3, 0.5], armA: [1.6, -1.9], armB: [1.2, -2.0] });
   if (a && a.type === 'dizzy' && a.fell) {                       // (spun herself silly: flat on her back, seeing stars)
     const w = Math.sin(p.anim * 6) * 0.15;
-    return { ...pose({ lean: -1.5, bob: -44, legA: [1.45 + w, 0.15], legB: [1.3 - w, 0.3], armA: [2.6 + w, 0.3], armB: [-2.5, -0.3] }), raw: true };
+    const flat = pose({ lean: -1.5, bob: -44, legA: [1.45 + w, 0.15], legB: [1.3 - w, 0.3], armA: [2.6 + w, 0.3], armB: [-2.5, -0.3] }), k = clamp(a.t / 0.22, 0, 1);
+    return { ...(k < 1 ? lerpPose(HAILIE_MOVES.runAttack.strike, flat, k * k) : flat), raw: true };   // (she topples over backwards, faster and faster - she used to be flat in one frame)
   }
   if (a && a.type === 'dizzy') {
     const w = Math.sin(p.anim * 6) * 0.25;
@@ -494,9 +495,7 @@ const HUNTER_HAIR = [
          [[-0.35, 15], [0.1, 19], [0.55, 17]], [[-1.0, 9], [-0.7, 11]]),
   _hForm({ from: -0.25, to: 1.85, n: 6, len: 31, amp: 6, w: 0.42, bend: 0.16, flow: 0.85 },                    // LEGENDARY: bigger and flared
          [[-0.4, 17], [0.0, 22], [0.4, 24], [0.8, 20]], [[-1.05, 10], [-0.75, 12]]),
-  _hForm({ from: -0.3, to: 2.3, n: 9, len: 38, amp: 5, w: 0.36, bend: 0.16, flow: 1.3, grow: 0.9 }, // LEGENDARY 3: a HUGE mane - shorter on top, fuller and longer low down...
-         [[-0.45, 19], [-0.05, 23], [0.35, 25], [0.75, 26], [1.15, 26]], [[-1.05, 12], [-0.75, 14]],
-         _hSp(1.8, 3.1, 12, (t, i) => 64 + 34 * t + (i % 2 ? -8 : 4), 0.3, 0.08)),                   // ...and lots of thinner locks down his back, the lowest reaching his legs
+  { mane: true },                                                                                              // LEGENDARY 3: its own thing altogether - see H3_LOCKS
 ];
 const hTone = (hex, k) => {                                   // (k < 1: darker; k > 1: toward white)
   const n = parseInt(hex.slice(1), 16), ch = [n >> 16, (n >> 8) & 255, n & 255];
@@ -509,7 +508,55 @@ const H_HAIR_LAYER = {
   front: { ox: 2.5,  oy: -5, r: 6,  tone: [1.1, 1.2] },
   bangs: { ox: 5,    oy: -6, r: 5,  tone: [1.08, 1.12] },
 };
+// LEGENDARY 3's hair: not spikes fanned out from one spot, but big fat LEAF-shaped locks laid over each other like roof tiles - swept up and
+// back off his forehead, over the crown, and down his back in tiers to his legs, every tip flicking out. Used by his 3D body (46) and the flat drawing.
+// Each lock: { p: 4 curve points [x + = forward, y + = down, z = side to side] from the middle of his head, w: half-width, side: which way its flat face spreads, c: shade, at: layer }
+const H3_LOCKS = (() => {
+  const L = [], out = (p, r, y, az) => [p[0] - Math.cos(az) * r, p[1] + y, p[2] + Math.sin(az) * r];
+  const spine = t => { const u = 1 - t, q = (a, b, c, d) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; return [q(-6, -17, -19, -15), q(-5, 2, 26, 50), 0]; };
+  // THE MANE: six tiers down his back, the lowest first
+  for (let k = 5; k >= 0; k--) {
+    const t = k / 5, S = spine(t * 0.84), row = k === 5 ? [-0.75, 0, 0.75] : k % 2 ? [-1.02, -0.34, 0.34, 1.02] : [-1.3, -0.68, 0, 0.68, 1.3];
+    row.forEach((az, i) => {
+      const h = hash(k * 7.3 + i * 3.1 + 2), g = hash(k * 2.9 + i * 5.7 + 8), n = lerp(1, 0.9, t) * (0.88 + 0.26 * h), wide = lerp(1.12, 0.85, t);
+      const A = out(S, 1, 0, az), B = out(S, 13 * wide, -3 + 5 * t, az), C = out(S, (21 + 3 * g) * wide, 13 * n, az), T = out(S, (37 + 9 * g) * wide * (1 - 0.25 * t), (31 + 5 * t) * n, az);   // (the tip flicks out)
+      L.push({ p: [A, B, C, T], w: lerp(9, 7.6, t) * (0.9 + 0.2 * h), side: [Math.sin(az), 0, Math.cos(az)], c: lerp(0.98, 0.84, t) + 0.08 * (h - 0.5), at: 'back' });
+    });
+  }
+  // THE CROWN, back to front: [root x, y | tip x, y | half-width] at a few places across his head - all of them up off the skull, then curving back
+  const crown = (at, c, zs, fan, rx, ry, tx, ty, w, lift) => zs.forEach((z, i) => {
+    const h = hash(tx * 1.7 + i * 4.3 + 5) - 0.5, e = Math.abs(z), r = [rx - e * e * 5, ry + e * e * 10, z * 10.5], T = [tx + h * 5 - e * 2, ty + e * e * 17 + h * 5, z * fan];
+    const M = [lerp(r[0], T[0], 0.3) + lift, lerp(r[1], T[1], 0.42), lerp(r[2], T[2], 0.5) * 1.1], N = [lerp(r[0], T[0], 0.62) + lift * 0.8, lerp(r[1], T[1], 0.84), lerp(r[2], T[2], 0.85)];
+    L.push({ p: [r, M, N, T], w: w * (1 - 0.14 * e), side: [0.25 * e, -0.9 * e, 1 - 0.75 * e], c: c + 0.05 * h, at });
+  });
+  crown('mid', 0.94, [-1, -0.36, 0.36, 1], 33, -8, -5, -42, 11, 8.4, -5);
+  crown('mid', 0.98, [-1, 0, 1], 36, -5, -8, -39, -24, 8.6, 0);
+  crown('mid', 1, [-1, -0.36, 0.36, 1], 33, -1, -10, -26, -40, 8.2, 1.5);
+  crown('front', 1.04, [-1, 0, 1], 28, 4, -9.5, -11, -49, 8, 3.5);
+  crown('front', 1.08, [-0.85, -0.28, 0.28, 0.85], 19, 8, -7.5, 2, -36, 6, 5);
+  // ...and THE FORELOCK: up from the hairline, over, and down past his brow
+  L.push({ p: [[8, -9, 2], [14, -21, 3], [21, -14, 5], [16.5, 0.5, 6.5]], w: 3, side: [0.3, 0, 1], c: 1.12, at: 'bangs' });
+  return L;
+})();
+function drawH3Hair(head, f, fig, look, opts, layer, ink) {     // the flat drawing of it: the same locks seen side-on
+  const col = look.longHair, grow = fig.hairGrow !== undefined && fig.hairGrow < 1 ? 0.62 + 0.38 * fig.hairGrow : 1;
+  const wx = clamp((fig.vx || 0) * f * 0.02, -10, 14), wy = clamp((fig.vy || 0) * 0.014, -14, 10);
+  ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+  H3_LOCKS.forEach((q, i) => {
+    if (q.at !== layer || q.p[3][2] < -14) return;                // (the far side of his head: hidden behind the rest)
+    const P = q.p.map(([x, y], j) => { const k = Math.min(1, Math.hypot(x, y) / 70) * j / 3, s = Math.sin(time * 5 + i * 1.9) * 1.6 * k; return { x: head.x + f * (x * grow - wx * k + s), y: head.y + y * grow - wy * k + s * 0.5 }; });
+    const nx = P[3].y - P[0].y, ny = P[0].x - P[3].x, l = Math.hypot(nx, ny) || 1, w = q.w * grow * 1.25, X = nx / l * w, Y = ny / l * w;
+    const leaf = () => { ctx.moveTo(P[0].x + X * 0.6, P[0].y + Y * 0.6); ctx.bezierCurveTo(P[1].x + X, P[1].y + Y, P[2].x + X, P[2].y + Y, P[3].x, P[3].y); ctx.bezierCurveTo(P[2].x - X, P[2].y - Y, P[1].x - X, P[1].y - Y, P[0].x - X * 0.6, P[0].y - Y * 0.6); };
+    ctx.beginPath(); leaf(); ctx.closePath(); ctx.fillStyle = sketch ? PAPER : opts.tint || hTone(col, Math.min(1.3, q.c * 0.9)); ctx.fill();
+    if (opts.tint) return;
+    ctx.strokeStyle = sketch ? ink : hTone(col, 0.42); ctx.lineWidth = sketch ? 2 : 1.3; ctx.beginPath(); leaf(); ctx.stroke();
+    if (sketch || layer === 'bangs') return;
+    ctx.strokeStyle = hTone(col, 1.5); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(lerp(P[1].x, P[2].x, 0.3) + X * 0.5, lerp(P[1].y, P[2].y, 0.3) + Y * 0.5); ctx.quadraticCurveTo(P[2].x + X * 0.45, P[2].y + Y * 0.45, lerp(P[2].x, P[3].x, 0.8), lerp(P[2].y, P[3].y, 0.8)); ctx.stroke();   // the light along its edge
+  });
+  ctx.restore();
+}
 function drawHunterHair(head, f, fig, look, opts, layer, ink) {
+  if (fig.hForm === 3) return drawH3Hair(head, f, fig, look, opts, layer, ink);
   const n = clamp(fig.hForm || 0, 0, HUNTER_HAIR.length - 1), set = HUNTER_HAIR[n][layer], L = H_HAIR_LAYER[layer];
   const col = look.longHair || '#121212', dark = parseInt(col.slice(1), 16) < 0x404040;
   const fill = sketch ? PAPER : opts.tint || hTone(col, L.tone[dark ? 0 : 1]);
@@ -526,7 +573,7 @@ function drawHunterHair(head, f, fig, look, opts, layer, ink) {
     const down = Math.max(0, Math.sin(th0 / 2));                                     // (the spikes down his back sway most)
     const jit = (hash(seed + i * 7.31) - 0.5) * 0.36;                                // (each lock leaves the head at its own angle...)
     const th = th0 + jit + (blow + lift) * down + flick;
-    const len = len0 * (0.92 + 0.16 * hash(seed + i * 3.17)) * (1 + flick) * (fig.hairGrow !== undefined && fig.hForm === 3 && fig.hairGrow < 1 ? 0.62 + 0.38 * fig.hairGrow : 1);   // (Legendary 3's hair growing in)
+    const len = len0 * (0.92 + 0.16 * hash(seed + i * 3.17)) * (1 + flick);
     const pull = clamp(flow + (blow + lift) * 0.6 - th, -0.8, 0.8) * 0.7;           // (...and CURVES into the same sweep at the tip)
     const thT = th + pull;
     const uA = U(th), uB = U(thT), uM = U(th + pull * 0.5);
@@ -2226,6 +2273,7 @@ function drawFighter(p) {
   }
   const a = p.action;
   if (a && a.type === 'uiDash' && a.phase === 'vanish') return;   // (Lance mid-Embodied-Light: gone - just the streak of light)
+  if (clashIsLight(a)) return;                                     // (mid-clash: too fast to see, just a beam of light - drawClashLight)
   if (a && a.type === 'cOnePunch') return;                         // (Colten's One Punch draws him itself - the close-up, the GIANT)
   if (brAboard(p)) return;                                         // (Captain Heel, out on his ship's deck: drawBroadside draws him)
   if (a && a.type === 'mzUlt') return;                             // (Sevon's in the MEGAZORD)
@@ -2272,7 +2320,6 @@ function drawFighter(p) {
   }
   if (p.transformed && p.ui) drawUiWisps(p);
   if (p.transformed && p.look && p.look.sage && !p.minion && !(p.sageCD > 0) && !sketch) drawSageWisps(p);   // Sage Mode: the auto dodge is ready                       // TRANSFORMED: big, constant aura (everyone)
-  if (clashIsLight(a)) return;                                     // (mid-clash: too fast to see, just a beam of light - drawClashLight)
   if (godSpeed(p) && !sketch) drawGodSpeedArcs(p);                          // Colby's GOD SPEED: electricity crackling all over him
   else if (powered) drawAura(p);
   else if (p.look && p.look.bossAura) {                                     // the final boss always smoulders

@@ -163,7 +163,8 @@ function knock(t, h, dirSign, mult, hx, hy, src = {}) {
     }
   }
   // X-RAY: a really big hit shows their skeleton and which bone just broke (Mortal Kombat style)
-  if (h.xray || h.ultFinal) startXray(t, h.xray || 'RIBS', hx, hy, true);
+  if (h.noXray) { /* its own scene has already shown it (God of Combat) */ }
+  else if (h.xray || h.ultFinal) startXray(t, h.xray || 'RIBS', hx, hy, true);
   else if (!h.noStop && speed >= XRAY.speed) startXray(t, boneFromHit(t, hy), hx, hy, false);
   const ang = h.angle * Math.PI / 180;
   // FROZEN IN TIME (Colby's Time Stop): the damage lands now, but the knockback piles up and is all
@@ -368,6 +369,7 @@ function critChance(t) {
 }
 function rollCrit(t, h) {
   if (t.action && t.action.type === 'timeStop') return false;   // frozen in time: no crits (knockback is stored)
+  if (h.noLuck) return false;                                     // its KO % is its own - never a lucky one (Colby's God of Combat)
   if (h.koAt && t.damage >= h.koAt) return true;                  // a finisher with a GUARANTEED KO past this % (Colbalias's ult)
   if (h.ultFinal && t.damage > ULT_CRIT.over) return Math.random() < ULT_CRIT.chance;
   if (h.noStop || h.noCrit || h.base < 150) return false;      // rapid ki blasts, beam ticks, light jab hits
@@ -1399,9 +1401,9 @@ function startClash(a, b, keyA, keyB) {
   const mid = (a.x + b.x) / 2;
   const side = Math.sign(a.x - b.x) || -1;           // which side of the middle `a` is on
   const duel = { p: [a, b], stop: -1, stopStart: time, lock: [null, null], off: [0, 0.3], target: [0, 0], wins: [0, 0], done: new Set(), last: -1, flash: null };
+  duel.path = clashPath({ x: mid, y: (a.y + b.y) / 2 });
   clashNewStop(duel, 0);
   for (const [f, other, key, s] of [[a, b, keyA, side], [b, a, keyB, -side]]) {
-  duel.path = clashPath({ x: mid, y: (a.y + b.y) / 2 });
     f.face = -s;                                      // face each other
     f.action = { type: 'clash', t: 0, dur: CLASH_TIME, key, other, anchorX: mid + s * 34, anchorY: f.y,
                  homeX: mid + s * 34, homeY: f.y, side: s,              // (where they come back to at the end)
@@ -2344,7 +2346,7 @@ function stepHunterGrindCutBeat(f, a, dt) {
 // blue sky, jagged white mountains all round - and only the two of them are there. Back to the stage when it's over.
 // (World units: the floor is still at STAGE.y, the snowfield runs out past the edges of the screen.)
 let arcticFlashAt = -1e9;                                       // (the white-out going back - see render)
-const arcticCut = () => fighters.find(f => f.action && f.action.type === 'hGrindCut') || null;
+const arcticCut = () => fighters.find(f => f.action && f.action.type === 'hGrindCut' && !f.action.quake) || null;
 // THE GLACIER STAGE: the arctic (sky, clouds, mountains) - then a cold sea rolling below, and the ICEBERG itself: a snowy
 // top, glassy blue cliffs going down into the water (narrowing as they go), and floating ICE FLOES for platforms
 function drawGlacierStage() {

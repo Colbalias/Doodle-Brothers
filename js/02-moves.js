@@ -6023,13 +6023,13 @@ function stepHellwave(f, a) {
 // summon more (up to CLONE.max at once). They're deliberately beatable one at a time:
 //   - every clone attack has an extra wind-up (their eyes flash white just before it lands) so you can react
 //   - they hit for less than half his damage and much less knockback
-//   - they're light: they fly off from hits, and fall apart on their 2nd hit (CLONE.hits) or after CLONE.life seconds
+//   - they're light: they fly off from hits, and fall apart on their 3rd hit (CLONE.hits) or after CLONE.life seconds
 // ...but several at once slowly overwhelm you.
 // ONE clone at a time: HALF as strong as Colbalias (its power, below), JUST AS FAST (his stats, no extra
 // startup), a QUARTER as durable (bursts after 25% damage), and takes 1.5x knockback (lighter).
 // (the ARCADE BOSS feels ALL of it: his clones' damage comes back to him in full)
 const cloneLink = (o, c) => c && c.scyClone ? 0 : o && o.char === 'COLBY' ? 1 : o && o.arcadeBoss ? CLONE.bossLink : CLONE.link;   // (Colby feels ALL of his mirror's damage - just no knockback)
-const CLONE = { max: 2, cd: 0.25, life: 20, delay: 0, dmg: 1, kb: 1, kbTaken: 1.5, hits: 2, slow: 1.3, link: 0.25, bossLink: 0.5 };   // link = the share of a clone's damage Colbalias takes (was half; the arcade boss: was ALL of it)   // up to TWO clones at once; each one bursts on its 2nd hit
+const CLONE = { max: 1, cd: 0.25, life: 20, delay: 0, dmg: 1, kb: 1, kbTaken: 1.5, hits: 3, slow: 1.3, link: 0.25, bossLink: 0.5 };   // link = the share of a clone's damage Colbalias takes (was half; the arcade boss: was ALL of it)   // ONE clone at once (was two); it bursts on its 3rd hit (was the 2nd)
 // TRANSFORMED Colbalias: one MORE clone out at once, and each one takes one more hit before it bursts
 // how many fighters he's actually up against (his own TEAM doesn't count - only the people he has to fight)
 const colbFoes = owner => owner ? fighters.slice(0, REAL_FIGHTERS).filter(o => o !== owner && !o.out && !allies(owner, o)).length : Math.max(1, REAL_FIGHTERS - 1);
@@ -6115,8 +6115,8 @@ function getCloneMoves() {
   return cloneMoves;
 }
 const AI_FERAL = { think: 0.26, defend: 0, aggro: 1, combo: 0.5, mash: 5 };  // average-or-slower reactions, pure aggression
-// DOWN K: TWO clones at once now (one press instead of two) - each one costs a Z vanish dot, and he still can't go past his
-// limit (2 in a 1v1 - more transformed / in bigger lobbies; a FULL D-E-M-O-N meter lets ONE more out past it). Room (or dots)
+// DOWN K: up to TWO clones a press, if there's room - each one costs a Z vanish dot, and he still can't go past his
+// limit (1 in a 1v1 - more transformed / in bigger lobbies; a FULL D-E-M-O-N meter lets ONE more out past it). Room (or dots)
 // for only one: just the one.
 // ---------------- COLBY'S MIRROR (the scythe's power) ----------------
 // While his scythe lies on the ground, the spirit sealed in it steps out: a MIRROR of Colby, on the far side of the scythe,
@@ -6280,7 +6280,7 @@ function summonShadowClone(f) {
   if ((f.cloneCD || 0) > 0) { burst(f.x, f.y - 50, ['#3a0000', '#6e6e78'], 8, 0, Math.PI, 200, { grav: 0 }); return; }   // too soon: a puff of smoke
   let made = 0;
   for (let k = 0; k < 2; k++) {
-    const extra = cloneCount(f) === cloneMax(f) && (f.demon || 0) >= 100 && !f.minion;   // (the meter's only spent when he actually goes past - and only ONE past his limit, ever)
+    const extra = !made && cloneCount(f) === cloneMax(f) && (f.demon || 0) >= 100 && !f.minion;   // (the meter's only spent when he actually goes past - and only ONE past his limit, ever; !made: it takes its own press, so a normal summon never burns the meter)
     if ((cloneCount(f) >= cloneMax(f) && !extra) || !canAirDodge(f)) break;           // too many / no dots left
     if (extra) {                                              // DEMON CLONE: the extra one - the meter empties
       f.demon = 0;
@@ -6400,7 +6400,7 @@ function updateMinions(dt) {
     // STRIKE CLONES (his J string): gone the moment their one attack is over - or the moment they're hit
     if (c.strikeClone && (!c.action || c.action.type !== 'attack' || c.action.phase === 'end' || (c.owner && (c.owner.out || c.owner.respawnTimer > 0)))) { killMinion(c); continue; }
     const busy = c.action && ['grabbed', 'thrown', 'whipped', 'ultVictim', 'timeStop'].includes(c.action.type);
-    if (!busy && ((c.hitsTaken || 0) >= cloneHitsMax(c) || c.life <= 0 || (c.owner && c.owner.out))) killMinion(c);   // 2 hits and it's gone
+    if (!busy && ((c.hitsTaken || 0) >= cloneHitsMax(c) || c.life <= 0 || (c.owner && c.owner.out))) killMinion(c);   // 3 hits and it's gone (CLONE.hits)
     else if (c.x < BLAST.left + 40 || c.x > BLAST.right - 40 || c.y > BLAST.bottom - 40 || c.y < BLAST.top + 40) killMinion(c);   // (past a KO line: gone - never a spot to SWAP into)
   }
   for (let i = fighters.length - 1; i >= REAL_FIGHTERS; i--) {

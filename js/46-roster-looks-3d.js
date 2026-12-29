@@ -38,7 +38,7 @@ function stance(pz, who, k) {
 const coltIdle = (fig, L) => fig.rifle || fig.noScythe || L.katana || L.scythe3d || L.kunaiHand ? null : L.powerFist ? 'coltenfist' : L.powerSword ? 'coltenps' : L.bolter && !fig.transformed ? 'coltengun' : null;
 R3.build = (fig, opts, extra, who) => {
   const colt = who === 'colten' ? coltIdle(fig, fig.look) : null;
-  const look = fig.look, d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }, p0 = fig.pose, seal = who !== 'colbalias' || p0.grip ? 0 : p0.armA === handSign.armA ? 1 : d.seal || 0, pz0 = d.sty > 0.01 && !(who === 'oldman' && look.roshiMax) ? stance(p0, colt || who, d.sty) : p0, pz = seal && d.sty > 0.01 ? stance(pz0, 'colbseal', seal * d.sty) : pz0, open = who === 'colbalias' ? smo(0, 1, (d.sty || 0) * (1 - seal)) : 0;
+  const look = fig.look, d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }, p0 = fig.pose, seal = who !== 'colbalias' || p0.grip ? 0 : p0.armA === handSign.armA ? 1 : d.seal || 0, pz0 = d.sty > 0.01 && !(who === 'oldman' && look.roshiMax) ? stance(p0, colt || who, d.sty) : p0, pz1 = seal && d.sty > 0.01 ? stance(pz0, 'colbseal', seal * d.sty) : pz0, pz = d.live ? d3Live(pz1, d.live) : pz1, open = who === 'colbalias' ? smo(0, 1, (d.sty || 0) * (1 - seal)) : 0;
   const thS = d.th + (seal ? d3Wrap(Math.PI / 2 - d.th) * 0.62 * seal : 0), ct = Math.cos(thS), st = Math.sin(thS), spin = pz.spin || 0, cs = Math.cos(spin), sn = Math.sin(spin), hip0 = -(LEG_UP + LEG_LOW - 1) - pz.bob * LEG_SCALE, flatOn = Math.abs(d3Wrap(spin)) < 0.15;
   const PL = d.gr && flatOn ? d3Plant([pz.legA, pz.legB], hip0, d.still) : { drop: 0, legs: [pz.legA, pz.legB] }, hipY = hip0 + PL.drop;
   const rot = p => { const x = p[0] * ct - p[2] * st, z = p[0] * st + p[2] * ct; return [x * cs - p[1] * sn, x * sn + p[1] * cs, z]; };
@@ -321,7 +321,13 @@ const HMANE = (n, col) => mesh('hmane' + n + col, K => {
   const H = HUNTER_HAIR[n], dark = parseInt(col.slice(1), 16) < 0x404040, tone = (l, k) => hTone(col, H_HAIR_LAYER[l].tone[dark ? 0 : 1] * k), S = []; scalp(K, tone('mid', 1), 7.5, -9);
   const row = (l, B, wk) => H[l].forEach(([th, len, w, bend], i) => { for (const b of B) { const j = (hash(i * 7.3 + b * 11 + n) - 0.5) * 0.3, t = th + j, cb = Math.cos(b), pull = clamp((H.flow || 1) - t, -0.8, 0.8) * 0.7, R = l === 'bangs' ? 11 : 10, ln = len * (l === 'bangs' ? 1 : 0.88 + 0.24 * hash(i * 3.1 + b * 5)) * lerp(1, 0.86, Math.abs(b));
       const dir = (q, s) => [-Math.sin(q) * Math.cos(b * s), -Math.cos(q) * Math.cos(b * s), Math.sin(b * s)], r = mul(dir(t, 1), R), m = add(r, dir(t, 1), ln * 0.45), tp = add(m, dir(t + pull, l === 'back' ? 0.8 : 0.9), ln * 0.6); S.push([r, tp, Math.min(7.5, 10 * Math.sin(w) * 1.5) * wk, shade(tone(l, 1), l === 'back' ? 1.15 : 1), m]); } });
-  row('back', n === 3 ? [-0.75, -0.25, 0.25, 0.75] : [-0.8, 0, 0.8], 1); row('mid', [-0.55, 0.55], 1); row('front', [-0.65, 0, 0.65], 0.9); row('bangs', [-0.6, 0.5], 0.75); spikes(K, S);
+  row('back', [-0.8, 0, 0.8], 1); row('mid', [-0.55, 0.55], 1); row('front', [-0.65, 0, 0.65], 0.9); row('bangs', [-0.6, 0.5], 0.75); spikes(K, S);
+});
+// ...and at LEGENDARY 3, the great mane (H3_LOCKS, 14-draw-fighters.js): fat leaf-shaped locks, each with a crease down its middle and pale, lit edges
+const HMANE3 = col => mesh('hmane3' + col, K => {
+  const deep = shade(col, 0.5), lit = mixC(col, '#f4ffa0', 0.72); scalp(K, shade(col, 0.8), 7.5, -9);
+  tube(K, [[-5, -4, 0], [-17, 2, 0], [-19, 24, 0], [-15, 48, 0]], u => 11 * Math.pow(1 - u, 0.5) + 0.03, deep, { C: 14, R: 14, ol: 0, uv: () => [0.5, 0.2, 2] });   // (the dark thick of it, so there's never a gap)
+  for (const q of H3_LOCKS) { const base = shade(col, 0.76 * q.c); tube(K, q.p, u => q.w * (0.66 + 1.5 * u) * Math.pow(1 - u, 0.98) + 0.03, (u, a) => mixC(mixC(deep, base, smo(0, 0.35, u)), lit, Math.max(0.95 * smo(0.72, 0.98, Math.abs(Math.cos(a * PI2))) * smo(0.25, 0.6, u), 0.8 * smo(0.55, 1, u))), { C: 16, R: 14, flat: 0.55, ref: nrm(q.side), uv: (a, u) => [a * 2 + 0.5, u, 2], ol: 0.9 }); }
 });
 // SEVON: the flame mane - gold at the root, burning red at the ends
 const FMANE = () => mesh('fmane', K => {
@@ -561,7 +567,7 @@ const WHO = {
     for (const J of g.arms) { bigArm(g, J, main, 7); const D = nrm(sub(J.el, J.root)), c = add(J.root, D, 1.5); cap(c, add(c, D, 2.5), 9.6, 9, main, null, 1, 1); const q = t => mix(J.el, J.hand, t), V = sub(J.hand, J.el); cap(q(0.28), q(0.86), 6.9, 6.5, GOLD); cap(q(0.26), q(0.26), 7.6, 7.6, GD, V, 0.22, 0.4); cap(q(0.88), q(0.88), 7.2, 7.2, GD, V, 0.22, 0.4); cap(q(0.57), q(0.57), 7.3, 7.3, '#fff0a8', V, 0.1, 0); }   // delts and BRACERS
     neck(g, main, 6.6); cap(head, head, 12, 12, main);
     if (n || fig.transformed) { const a = n ? HUNTER_FORMS[n].aura : HUNTER_SIZE.color; /* (no eyes, powered up or not) */ for (const s of [-1, 1]) { const q = (u, f, z) => add(add(add(hip, up, u), fw, f), Z, z); cap(q(8, 8.3, s * 4.8), q(13, 8.6, s * 6), 0.6, 0.6, a, null, 1, 0); cap(q(13, 8.6, s * 6), q(20, 8.6, s * 5.5), 0.6, 0.6, a, null, 1, 0); } }
-    const gk = n === 3 && fig.hairGrow !== undefined && fig.hairGrow < 1 ? 0.62 + 0.38 * fig.hairGrow : 1; g.put3(HMANE(n, look.longHair || '#121212'), head, [gk, 0, 0], [0, gk, 0], [0, 0, gk], n === 3 ? 1.2 : 0.7);
+    const gk = n === 3 && fig.hairGrow !== undefined && fig.hairGrow < 1 ? 0.62 + 0.38 * fig.hairGrow : 1; g.put3(n === 3 ? HMANE3(look.longHair) : HMANE(n, look.longHair || '#121212'), head, [gk, 0, 0], [0, gk, 0], [0, 0, gk], n === 3 ? 1.2 : 0.7);
   },
   // ---------------- AIDEN: Captain Heel. A pirate skeleton with four arms, a beard down to his ribs and a belt made of fire ----------------
   aiden(g) {
