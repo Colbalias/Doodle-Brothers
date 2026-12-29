@@ -1,5 +1,5 @@
 {
-    "version":  "0.7.163",
+    "version":  "0.7.164",
     "shell":  "685cfcdd49b6d2fd",
     "android":  "11c3186805028360",
     "files":  {
@@ -8,24 +8,24 @@
                                          "size":  232719
                                      },
                   "index.html":  {
-                                     "hash":  "39a69ec1faa5d3e1c10a32664d0a4efb459b0090f75b14712c184697ffd950a4",
-                                     "size":  6462
+                                     "hash":  "8d5cea99e67c8c2b20b9216bbc2428ef74a17366a8b429a7073fd37d84835922",
+                                     "size":  6562
                                  },
                   "js/01-setup-input-map-camera.js":  {
                                                           "hash":  "d5a5d18ce7745800597f5eab8e2b30c610a6e5ec3dce0f67667b8d9dd5dc8645",
                                                           "size":  153806
                                                       },
                   "js/02-moves.js":  {
-                                         "hash":  "16c7861e0fb0d98767cdfc680d6ee73055bc451bc60ea46ca978f61cd8af0cc1",
-                                         "size":  507100
+                                         "hash":  "e376d62141e66b6e26485f08e1672e8621ea49ce33da753c026b3919f2afb38a",
+                                         "size":  507476
                                      },
                   "js/03-characters.js":  {
                                               "hash":  "acf527aa8e4590e788abf077519beb65d92c43269027cc5f2e86f3b924ce022e",
                                               "size":  262929
                                           },
                   "js/04-hunter.js":  {
-                                          "hash":  "97040f82c5b334847134bf2fb36504614794c88aa9dd406ed098e1e371dd6549",
-                                          "size":  314343
+                                          "hash":  "fb2d88a55e44208d755779ce8776616bf17885234d5c2b4cc8bcfe0ccdc50579",
+                                          "size":  314412
                                       },
                   "js/05-ultimates.js":  {
                                              "hash":  "776768116ef02e13b0460b4c60f216fda39b2695af2e90d9816f8c2172705971",
@@ -40,8 +40,8 @@
                                               "size":  230476
                                           },
                   "js/08-transforms.js":  {
-                                              "hash":  "ec6d156364084b8981c649c544e4a973c539bc9397a4263196d38dddf0f308d3",
-                                              "size":  285172
+                                              "hash":  "9dfa139f2098432b88ca5d086188441b66140b53d0fdaab38ce2a09b06326efb",
+                                              "size":  286655
                                           },
                   "js/09-projectiles-attacks.js":  {
                                                        "hash":  "813fc1afc4b2fcd0e9fe4bc24039209574b0f2d6a86b27d76231557655f4cd53",
@@ -52,8 +52,8 @@
                                                    "size":  97997
                                                },
                   "js/11-inputs-ai.js":  {
-                                             "hash":  "8a43b4ea1bf7ab125408122fe15bed094cfdc2f7859bd214840fb8850a16f584",
-                                             "size":  142272
+                                             "hash":  "1bd4c7f6696847e8fea1fbdebed534674a1f356d986aca57bdd79966c3199950",
+                                             "size":  144434
                                          },
                   "js/12-update.js":  {
                                           "hash":  "fb1109b23ed39acd3791df7d08c7c56aaa0657a4cb026ac386e93c1ebd677914",
@@ -72,12 +72,12 @@
                                        "size":  53798
                                    },
                   "js/16-select-rules.js":  {
-                                                "hash":  "577016a576a35dac1a3b03f051505e163f8e4b35035944c7ad5b2feca03ad66b",
-                                                "size":  132727
+                                                "hash":  "16a127770c91f3d6230d9ab471b00c9c9acf73f4a0eac752c4700c89a227eb6c",
+                                                "size":  133176
                                             },
                   "js/17-controls-home-movesets.js":  {
-                                                          "hash":  "86fb7b4f51d714430c49b7829140d20d40188615186ab77a97dc4edfdb7d0544",
-                                                          "size":  105008
+                                                          "hash":  "80ac2d3c8a8b3b79e837529d75a565714ba10f634d942ab19cec01be4a903ac0",
+                                                          "size":  105103
                                                       },
                   "js/18-modes-menus.js":  {
                                                "hash":  "58aacf524fa21c0d26d025422ddc660cde1e06302a141f708763e46ec735be7a",
@@ -340,8 +340,8 @@
                                                   "size":  24387
                                               },
                   "js/78-god-of-combat-3d.js":  {
-                                                    "hash":  "dbcb503e11f80312d241951b6c7abf852866d388565b2d929ec3e745b42859ee",
-                                                    "size":  91471
+                                                    "hash":  "63954f84b2677c2e38e7d07f54b00d9d7e33276bacf639232815a14eab93f442",
+                                                    "size":  91736
                                                 },
                   "js/79-clash-light.js":  {
                                                "hash":  "9063a826fdd423e9a594772b3b6f3f64491801234f4408f9f857ac615d5207c1",
@@ -360,8 +360,8 @@
                                                     "size":  18005
                                                 },
                   "js/82-ultra-instinct-3d.js":  {
-                                                     "hash":  "832e9a9f2b6901506537d311353145b1d080441820dc6e5ba4931d3dc3d95657",
-                                                     "size":  49238
+                                                     "hash":  "71a0ae0887ecf12fb607038e645dd06c76384d5412663bd20ee1da84985f73d6",
+                                                     "size":  50278
                                                  },
                   "js/83-super-saiyan-2-3d.js":  {
                                                      "hash":  "414e3025dfd08c4f9aaf2a84df58ae61cff0b87b297b0433e126297dc5fbc711",
@@ -379,12 +379,20 @@
                                             "hash":  "1c8f21ebac1281afabd69a1185feb1a6d1e176e39d751bc182e68d07f9382254",
                                             "size":  18275
                                         },
+                  "js/87-super-saiyan-god-3d.js":  {
+                                                       "hash":  "bc9d61611234ff93d5f4a6761a502ec0447450edd1aee0ca213ef99722052d09",
+                                                       "size":  44043
+                                                   },
+                  "js/88-multi-monitor.js":  {
+                                                 "hash":  "6a6369baba834f081f52480a8bdc027d4f07545179135563effdb655bde51c07",
+                                                 "size":  27804
+                                             },
                   "lib/peerjs.min.js":  {
                                             "hash":  "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
                                             "size":  92865
                                         },
                   "net.js":  {
-                                 "hash":  "a1f733a05e7ec6e5f3f0c095dc8a40fe73dcb577d056c6be12e45d3745e4eb43",
+                                 "hash":  "94f0016d70b720a5dbb3827b0b99d9155a75a3e8aac5d66bf78a11f1a7d04d02",
                                  "size":  76407
                              },
                   "sounds/battle/a-samurais-death.mp3":  {
