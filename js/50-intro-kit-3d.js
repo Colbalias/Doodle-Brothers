@@ -34,7 +34,7 @@ function init() {
         if (flatC.a > 0.) { o = vec4(mix(flatC.rgb, fogC, fog), 1.) * al; return; }
         float m = floor(vU.z + 0.5); vec3 c = tint.a > 1. ? mix(vC, tint.rgb, tint.a - 1.) : vC, V = normalize(eye - vP), n = normalize(vN);
         if (m == 8.) n = normalize(cross(dFdx(vP), dFdy(vP)));
-        if (dot(n, V) < 0.) n = -n; float l = dot(n, L), k = smoothstep(0.02, 0.07, l), hi = 0.; bool unlit = false;
+        if (dot(n, V) < 0.) n = -n; float l = dot(n, L), k = smoothstep(0.02, 0.07, l), hi = 0., A = 1.; bool unlit = false;
         if (m == 1.) unlit = true;
         else if (m == 3.) { c *= mix(0.72, 1.08, smoothstep(-0.2, 0.7, l)); hi = 0.5 * smoothstep(0.86, 0.92, l); }
         else if (m == 8.) { float s = fract(vO.y * 0.021 + 0.05 * vn(vO.xz * 0.02) + 0.3 * vn(vec2(vO.y * 0.01, 3.))); c *= mix(1., 0.86, smoothstep(0.88, 0.95, s) * vU.x); c *= 0.94 + 0.12 * vn(vO.xy * 0.05 + vO.z * 0.03); c *= mix(0.86, 1.06, smoothstep(0.1, 0.75, l)); }
@@ -48,9 +48,14 @@ function init() {
         else if (m == 13.) { float w = fb(vP.xz * 0.009), w2 = fb(vP.xz * 0.04 + 5.); c *= mix(0.86, 1.1, smoothstep(0.42, 0.52, w)); c *= mix(0.93, 1.05, smoothstep(0.45, 0.6, w2)); }   // ground: patches
         else if (m == 14.) { vec2 q = cell(vP.xz * 0.012 + 0.25 * vn(vP.xz * 0.02)); float e = q.y - q.x, hot = 0.75 + 0.25 * sin(tm * 3. + vP.x * 0.01); c *= 0.85 + 0.25 * vn(vP.xz * 0.06); if (e < 0.075) { c = mix(vec3(1., 0.86, 0.36), vec3(1., 0.32, 0.05), smoothstep(0.0, 0.07, e)) * hot; unlit = true; } else c = mix(vec3(0.45, 0.09, 0.03), c, smoothstep(0.07, 0.2, e)); }   // cracked ground, lava in the cracks
         else if (m == 15.) { float s = fract(vU.x); c *= mix(1., 0.55, smoothstep(0.93, 0.97, s)); c *= 0.9 + 0.16 * h2(vec2(floor(vU.x), 1.)); c *= 0.95 + 0.1 * vn(vec2(vU.x * 9., vU.y * 60.)); }   // planks
+        else if (m == 16. || m == 18.) {                                                  // a band of molten ki: mottled orange, burnt away to nothing at its edges (uv: along it, across it from -1 to 1; its colour: red = how bright, blue = how wide it is). 18: only the brightest of it, to lay over the top
+          vec2 p = vec2(vU.x - tm * (m == 18. ? 0.3 : 0.2), vU.y * vC.b * 1.1 + tm * 0.04), q = vec2(vn(p * 1.7), vn(p * 1.9 + 5.2)); float w = fb(p * 2.2 + q * 1.1) * 0.84 + vn(p * 17.) * 0.16, e = abs(vU.y) + (vn(vec2(p.x * 2.2, sign(vU.y) * 3.)) - 0.5) * 0.12;
+          vec3 d = mix(vec3(0.68, 0.17, 0.02), vec3(0.92, 0.33, 0.04), smoothstep(0.28, 0.5, w)); d = mix(d, vec3(1., 0.50, 0.11), smoothstep(0.5, 0.74, w)); c = mix(d, vec3(0.50, 0.03, 0.01), smoothstep(0.62, 0.9, e)) * vC.r * 1.1; A = 1. - smoothstep(0.76, 0.98, e);
+          if (m == 18.) A *= 0.75 * smoothstep(0.54, 0.66, w) * (1. - smoothstep(0.4, 0.72, e)); unlit = true; }
+        else if (m == 17.) { unlit = true; fog = 0.; }                                    // a painted sky: no light, no haze
         if (!unlit && m != 11.) { c = mix(c * dk, c, k); if (m == 0. && l > 0.93) c = mix(c, vec3(1.), 0.18); c = mix(c, vec3(1.), hi); }
         if (!unlit) c += rim.rgb * smoothstep(rim.a, 1., 1. - max(dot(n, V), 0.));
-        if (tint.a <= 1.) c = mix(c, tint.rgb, tint.a); o = vec4(mix(c, fogC, fog), 1.) * al;   // (a tint of over 1: painted that colour BEFORE the light falls on it)
+        if (tint.a <= 1.) c = mix(c, tint.rgb, tint.a); o = vec4(mix(c, fogC, fog), 1.) * al * A;   // (a tint of over 1: painted that colour BEFORE the light falls on it)
       }`));
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('intro 3D link: ' + gl.getProgramInfoLog(pr));
     const u = {}; for (const k of ['R', 'T', 'eye', 'cr', 'cd', 'cf', 'pj', 'wv', 'ol', 'tm', 'L', 'dk', 'fogC', 'flatC', 'tint', 'fogR', 'rim', 'al']) u[k] = gl.getUniformLocation(pr, k);

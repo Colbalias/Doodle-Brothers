@@ -1524,7 +1524,7 @@ function drawSelect() {
           sctx.globalAlpha = 0.55; sctx.fillStyle = cg; sctx.fillRect(c.x, c.y, c.w, c.h); sctx.globalAlpha = 1;
         }
         sctx.globalAlpha = q.char ? 1 : 0.4;
-        D3M.idle = q.char ? i : null;                         // (picked: he stands there idling - see 48-menus-3d.js)
+        D3M.idle = i;                                         // (picked or previewed: he stands there idling - see 48-menus-3d.js)
         drawPortrait(shown, c.x + c.w / 2 + 40, c.y + c.h - 40, 1.75, col.main, menuTime * 1.1 + i, 1, q.alt || 0);
         sctx.globalAlpha = 1;
       }

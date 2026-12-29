@@ -8,7 +8,7 @@ const GRAB_DMG = { all: 0.75, AIDEN: 0.95 };
 function beingUlted(f) {
   if (ult && (ult.target === f || (ult.extras && ult.extras.some(e => e.t === f)))) return true;
   const a = f.action;
-  if (a && (a.type === 'ultVictim' || a.type === 'kiBladeVictim' || a.type === 'fsVictim' || a.type === 'thrown' && a.holder && a.holder.action && a.holder.action.type === 'shipUlt')) return true;
+  if (a && (a.type === 'ultVictim' || a.type === 'kiBladeVictim' || a.type === 'lionVictim' || a.type === 'fsVictim' || a.type === 'thrown' && a.holder && a.holder.action && a.holder.action.type === 'shipUlt')) return true;
   if (projectiles.some(s => s.kind === 'dragon' && s.victim === f)) return true;
   if (projectiles.some(s => s.kind === 'tiger' && s.caught && s.caught.includes(f))) return true;
   if (a && a.type === 'sunFrozen') return true;                   // (stopped by Colten's cut, waiting for the sun)
@@ -18,6 +18,7 @@ function beingUlted(f) {
 }
 function hunterRage(f, dt, d0) {
   if (f.action && f.action.type === 'hL3Cut') return;             // (mid-cutscene)
+  if ((f.hForm || 0) >= HUNTER_FORMS.length - 1) f.l2Pending = false;   // (LEGENDARY 3 already: the Legendary cutscene must never drop him back a form)
   if (f.l2Pending && f.respawnTimer <= 0 && !f.out && (!f.action || f.action.type === 'land') && !ult) { f.l2Pending = false; startHunterL2Cut(f); return; }
   if (f.l2Pending) return;                                          // (waiting to be free for the Legendary cutscene: the meter holds)
   if (f.stompCD > 0) f.stompCD = Math.max(0, f.stompCD - dt);   // (the Broly Stomp's cooldown)
@@ -28,7 +29,7 @@ function hunterRage(f, dt, d0) {
     g += HUNTER_RAGE.nearLance * dt;                          // (LANCE: just being near him sets him off)
   g /= 1 + HUNTER_RAGE.formCost * (f.hForm || 0);             // (every form after the first takes longer to reach)
   f.rage = (f.rage || 0) + g;
-  if ((f.hForm || 0) === 2) { f.rage = Math.min(HUNTER_RAGE.max, f.rage); return; }   // (LEGENDARY: it fills and HOLDS - Legendary 3 is his last-stock COMEBACK: see hL3Ready)
+  if ((f.hForm || 0) === 2) { f.rage = Math.min(HUNTER_RAGE.max, f.rage); return; }   // (LEGENDARY: it fills and HOLDS - Legendary 3 is his last-two-stocks COMEBACK: see hL3Ready)
   if (f.rage >= HUNTER_RAGE.max) { f.rage = 0; hunterFormUp(f); }
 }
 function hunterFormUp(f) {
@@ -60,7 +61,7 @@ function update(dt) {
   updateHunterBall(dt);                                     // (HUNTER BALL minigame: the ki blast rally)
   for (const v of fighters) if ((ulted0.has(v) || beingUlted(v)) && meter0.has(v) && (v.ult || 0) > meter0.get(v)) v.ult = meter0.get(v);
   for (const v of fighters) if (v.look && v.look.grows && !v.minion) {   // HUNTER: transformed = bigger still (drawn, hit and reach)
-    v.sizeMul = 1 + (v.transformed ? HUNTER_SIZE.tf : 0) + (v.hForm ? (v.hairGrow !== undefined && v.hForm === 3 ? lerp(HUNTER_FORMS[2].size, HUNTER_FORMS[3].size, v.hairGrow) : HUNTER_FORMS[v.hForm].size) : 0);   // (+ his rage forms - Legendary 3 grows in during its cutscene)
+    v.sizeMul = 1 + (v.transformed ? HUNTER_SIZE.tf : 0) + (v.hForm ? (v.hairGrow !== undefined && v.hForm === 3 ? lerp(HUNTER_FORMS[v.l3From ?? 2].size, HUNTER_FORMS[3].size, v.hairGrow) : HUNTER_FORMS[v.hForm].size) : 0);   // (+ his rage forms - Legendary 3 grows in during its cutscene)
     const sc = (v.look.scale || 1) * v.sizeMul; v.w = 26 * sc; v.h = 90 * sc;
   }
   for (const v of fighters) if (v.look && v.look.rage && !v.minion) hunterRage(v, dt, dmg0.get(v));   // HUNTER'S RAGE
@@ -200,7 +201,7 @@ function updateSim(dt) {
   // LANCE'S ULTRA INSTINCT: the whole match stops to watch - everyone but him and the one he's beating on is frozen
   // (TRANSFORMATIONS - Lance's Super Saiyan / Super Saiyan 2 / Ultra Instinct, Hunter's Legendary / Legendary 3 - DON'T stop the
   //  match any more: they play out while everyone else keeps fighting. Ultra Instinct's victim is held by the scene itself.)
-  const uiCut = fighters.find(f => f.action && ((f.action.type === 'leeUlt' && f.action.freeze && !f.action.comeback) || f.action.type === 'hGrindCut' || f.action.type === 'tsukuyomi' || (f.action.type === 'hDome' && f.action.freeze) || f.action.type === 'fxSac' || (f.action.type === 'mzUlt' && f.action.freeze) || f.action.type === 'hakai' || (f.action.type === 'reaperGod' && f.action.freeze) || (f.action.type === 'omKameCb' && f.action.freeze) || (f.action.type === 'fallSun' && f.action.freeze) || (f.action.type === 'amaterasu' && f.action.freeze)));   // (+ Sevon's Megazord, till the slash; + Colby's HAKAI)
+  const uiCut = fighters.find(f => f.action && ((f.action.type === 'leeUlt' && f.action.freeze && !f.action.comeback) || f.action.type === 'hGrindCut' || f.action.type === 'tsukuyomi' || (f.action.type === 'hDome' && f.action.freeze) || f.action.type === 'fxSac' || (f.action.type === 'mzUlt' && f.action.freeze) || f.action.type === 'hakai' || (f.action.type === 'reaperGod' && f.action.freeze) || (f.action.type === 'omKameCb' && f.action.freeze) || (f.action.type === 'fallSun' && f.action.freeze) || (f.action.type === 'amaterasu' && f.action.freeze) || (f.action.type === 'nightLion' && f.action.freeze)));   // (+ Sevon's Megazord, till the slash; + Colby's HAKAI)
   // (Sevon's NINTH FORM no longer stops the match: everyone keeps moving while he breathes in - run, or get ready to block)   // (+ Sevon's NINTH FORM wind-up: a cutscene too - but everyone's FREE again on the shout, to block / dodge the rush)
   const TF_TYPES = ['ss1Cut', 'ssj2Cut', 'hL3Cut', 'uiTransform'];
   const inTransform = f => !!(f.action && (TF_TYPES.includes(f.action.type) || f.action.type === 'sgCut' || (f.action.type === 'leeUlt' && f.action.comeback) || f.action.type === 'flameDragon' || (f.action.type === 'ultVictim' && fighters.some(g => g.action && g.action.type === 'uiTransform' && g.action.victim === f))));

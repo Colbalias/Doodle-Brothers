@@ -47,6 +47,18 @@ function drawUltHUD() {
 
 const hudK = () => REAL_FIGHTERS > 4 ? Math.min(0.8, (W - 30) / (REAL_FIGHTERS * 250 - 40)) : 1;   // (5-8 fighters: the damage cards shrink to fit)
 const hudCardX = i => W / 2 - (REAL_FIGHTERS * 250 - 40) * hudK() / 2 + i * 250 * hudK();   // left edge of player i's damage card
+// the button THIS player really presses for an action, from their own controls preset + device (keyboard, controller, GameCube).
+// '' = nobody here presses it (a CPU, or someone on another computer online) or it's not set to anything.
+function hudBtn(f, act) {
+  let dev = f.controller, B = f.binds || bindings;
+  if (dev === 'net') { const p = players[fighterPool.indexOf(f)]; if (!p || p.remote || p.cpu) return ''; dev = p.dev; B = profileOf(p.profile); }   // (online: our own seats still know their device)
+  const show = l => { const two = l.slice(0, 2).join('/'); return two.length > 7 ? l[0] : two; };   // (two buttons if they're short; long names would run into the next card)
+  if (dev === 'keyboard') return show((B.keys[act] || []).map(keyName));
+  if (!dev || !dev.startsWith('pad')) return '';
+  const gc = padIsGC(+dev.slice(3));
+  return show(((gc ? B.gcPad : B.pad)[act] || []).map(n => padBtnName(n, gc)));
+}
+const hudBtnTag = (f, act) => { const b = hudBtn(f, act); return b ? '  [' + b + ']' : ''; };
 function drawHUD() {
   if (ult && ult.phase === 'cutscene') { drawUltHUD(); return; }   // cinematic: hide the HUD
   { const fsF = fighters.find(f => f.action && f.action.type === 'fallSun'); if (fsF) { if (fsF.action.freeze) { drawFallingSunSky(fsF); return; } drawFallingSunFlash(fsF); } }   // Flame King's Falling Sun: the SKY
@@ -142,7 +154,7 @@ function drawHUD() {
     }
     if (f.look && f.look.rage && !f.minion) {             // Hunter's RAGE meter (and the form he's in)
       const max = (f.hForm || 0) >= HUNTER_FORMS.length - 1, rk = max ? 1 : clamp((f.rage || 0) / HUNTER_RAGE.max, 0, 1);
-      const FC = HUNTER_FORMS[f.hForm || 0], flash = (max || hL3Ready(f)) && Math.floor(performance.now() / 200) % 2;   // (flashing = full: his comeback's ready / he's Legendary 3)
+      const FC = HUNTER_FORMS[f.hForm || 0], flash = (max || hL3Rage(f)) && Math.floor(performance.now() / 200) % 2;   // (flashing = full: his comeback's ready / he's Legendary 3)
       sctx.fillStyle = '#0e0c0c'; sctx.fillRect(x + 110, y + 30, 90, 6);
       sctx.fillStyle = flash ? '#ffffff' : (f.hForm ? FC.aura : HUNTER_RAGE.color); sctx.fillRect(x + 111, y + 31, 88 * rk, 4);
       text('RAGE', x + 106, y + 37, 6, HUNTER_RAGE.color, 'right', false);
@@ -187,11 +199,11 @@ function drawHUD() {
       const blink = Math.floor(performance.now() / 200) % 2 === 0;
       sctx.fillStyle = blink ? '#ffd23f' : '#fff3a8';
       sctx.fillRect(x + 2, y + 82, 206 * um, 6);
-      if (!(f.look && f.look.doubleUlt)) text('TRANSFORMED  [I] ULTIMATE ' + Math.round(50 + 50 * um) + '%', x + 105, y - 8, 9, '#ffd23f', 'center');
+      if (!(f.look && f.look.doubleUlt)) text('TRANSFORMED' + hudBtnTag(f, 'ult') + ' ULTIMATE ' + Math.round(50 + 50 * um) + '%', x + 105, y - 8, 9, '#ffd23f', 'center');
     } else {
       sctx.fillStyle = full ? (flash ? '#ffffff' : '#ffd23f') : (sketch ? inkOf(f) : f.energy);
       sctx.fillRect(x + 2, y + 82, 206 * um, 6);
-      if (full && !f.out && !(f.look && f.look.doubleUlt)) text('TRANSFORM READY  [I]', x + 105, y - 8, 9, flash ? '#ffffff' : '#ffd23f', 'center');
+      if (full && !f.out && !(f.look && f.look.doubleUlt)) text('TRANSFORM READY' + hudBtnTag(f, 'ult'), x + 105, y - 8, 9, flash ? '#ffffff' : '#ffd23f', 'center');
     }
     if (f.look && f.look.doubleUlt) {                      // COLBALIAS: TWO ult bars - a notch at the half, and each filled half glows
       for (let b = 0; b < 2; b++) if (um >= (b + 1) / 2) {
@@ -210,8 +222,8 @@ function drawHUD() {
       if (f.out) { /* (nothing) */ }
       else if (f.transformed) {
         const left = clamp(((f.ult || 0) - (f.tfFloor || 0)) / (ULT_MAX / 2), 0, 1);
-        text('TRANSFORMED  [I] ULTIMATE ' + Math.round(50 + 50 * left) + '%' + ((f.tfFloor || 0) > 0 ? '  (+1 BAR)' : ''), x + 105, y - 8, 9, '#ffd23f', 'center');
-      } else if (um >= 0.5) text('TRANSFORM READY  [I]' + (um >= 1 ? '  x2' : ''), x + 105, y - 8, 9, flash ? '#ffffff' : '#ffd23f', 'center');
+        text('TRANSFORMED' + hudBtnTag(f, 'ult') + ' ULTIMATE ' + Math.round(50 + 50 * left) + '%' + ((f.tfFloor || 0) > 0 ? '  (+1 BAR)' : ''), x + 105, y - 8, 9, '#ffd23f', 'center');
+      } else if (um >= 0.5) text('TRANSFORM READY' + hudBtnTag(f, 'ult') + (um >= 1 ? '  x2' : ''), x + 105, y - 8, 9, flash ? '#ffffff' : '#ffd23f', 'center');
     }
     sctx.restore();
   });
@@ -566,10 +578,12 @@ function render() {
     drawHakaiBack();                                    // Colby's HAKAI: the world going dim violet
     drawFallingSunBack();                               // Flame King's Falling Sun: his aura, his jets, the burning sky
     drawReaperGodBack();                                // Colby's Reaper's Judgment: the world dark blue, flashing cyan
-    drawKiBladeBack();                                  // Lance's Endless Ki Blade: the beam of light into the heavens
+    drawKiBladeBack();                                  // Lance Jr's Endless Ki Blade: the beam of light into the heavens
+    drawNightLionBack();                                // Lance's Night Lion: the lion round him (behind the fighters)
     drawMadPillar();                                    // Colbalias's comeback: the red pillar his army pours out of (behind everyone)
     drawGhosts();
     drawClashBack();                                    // a clash: the world goes dark, speed lines, after-images
+    drawMashoBack();                                    // Lance's flying gut kick: his aura swept back in two wings, the speed lines
     drawHunterDragons(false);                           // Hunter's golden dragon: the coils behind him
     if (ult && ult.phase === 'cutscene') drawUltCutscene();
     else {
@@ -600,7 +614,8 @@ function render() {
       drawHunterOrbs();                                             // Hunter: the GIGANTIC BARRIER
       drawHakai();                                                  // Colby: HAKAI (his eyes, the ball, them coming apart)
       drawFallingSun();                                             // Flame King's Falling Sun (the fire over them, the explosion)
-      drawKiBlade();                                                // Lance: Endless Ki Blade (the sword, its ki slashes)
+      drawKiBlade();                                                // Lance Jr: Endless Ki Blade (the sword, its ki slashes)
+      drawNightLion();                                              // Lance: Night Lion (the near side of the lion, over him)
       drawReaperGod();                                              // Colby: Reaper's Judgment (eyes, light streaks, slashes, flares)
       drawMegazordFront();                                          // Sevon: the Megazord's slash across the stage
     }

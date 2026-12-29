@@ -60,11 +60,11 @@ const glint = (x, y, s, a, rot = 0) => { if (a <= 0) return; glow(x, y, 150 * s,
 // a line of speed between two places in the world: fat where he is now, a hair where he was
 function zip(a, b, w, col, al) {
   const p = IK3.P(a), q = IK3.P(b); if (al <= 0 || !p.on || !q.on) return; const d = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / d, ny = (q.x - p.x) / d; ctx.save(); ctx.globalCompositeOperation = lit();
-  for (const [k, c, o] of [[1, col, 0.45], [0.55, col, 0.85], [0.18, '#ffffff', 0.95]]) { const u = w * p.k * k / 2, g = ctx.createLinearGradient(p.x, p.y, q.x, q.y); g.addColorStop(0, c); g.addColorStop(0.55, c); g.addColorStop(1, 'rgba(53,214,255,0)'); ctx.globalAlpha = Math.min(1, o * al); ctx.fillStyle = g; const hx = lerp(p.x, q.x, 0.16), hy = lerp(p.y, q.y, 0.16); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(lerp(p.x, hx, 0.45) + nx * u, lerp(p.y, hy, 0.45) + ny * u, hx + nx * u, hy + ny * u); ctx.lineTo(q.x, q.y); ctx.lineTo(hx - nx * u, hy - ny * u); ctx.quadraticCurveTo(lerp(p.x, hx, 0.45) - nx * u, lerp(p.y, hy, 0.45) - ny * u, p.x, p.y); ctx.fill(); }
+  for (const [k, c, o] of [[1, col, 0.45], [0.55, col, 0.85], [0.18, '#ffffff', 0.95]]) { const u = w * p.k * k / 2, g = ctx.createLinearGradient(p.x, p.y, q.x, q.y); g.addColorStop(0, c); g.addColorStop(0.55, c); g.addColorStop(1, col + '00'); ctx.globalAlpha = Math.min(1, o * al); ctx.fillStyle = g; const hx = lerp(p.x, q.x, 0.16), hy = lerp(p.y, q.y, 0.16); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(lerp(p.x, hx, 0.45) + nx * u, lerp(p.y, hy, 0.45) + ny * u, hx + nx * u, hy + ny * u); ctx.lineTo(q.x, q.y); ctx.lineTo(hx - nx * u, hy - ny * u); ctx.quadraticCurveTo(lerp(p.x, hx, 0.45) - nx * u, lerp(p.y, hy, 0.45) - ny * u, p.x, p.y); ctx.fill(); }
   ctx.restore();
 }
 // THE LINE he leaves: just the one, off the middle of him
-const zips = (a, b, al, w = 1, ex = 40) => { const d = nrm(sub(b, a)); zip(add(a, [0, -52, 0]), add(add(b, mul(d, ex)), [0, -52, 0]), 34 * w, CY, al); };
+const zips = (a, b, al, w = 1, ex = 40, col = CY) => { const d = nrm(sub(b, a)); zip(add(a, [0, -52, 0]), add(add(b, mul(d, ex)), [0, -52, 0]), 34 * w, col, al); };
 function beam(y, u, dir = 1, w = 26, col = CY) {                     // tearing across the whole screen. u: 0..1
   if (u <= 0 || u >= 1) return; const g = out(u / 0.3), al = 1 - smo(0.45, 1, u), x0 = dir > 0 ? -OX - 100 : W + OX + 100, x1 = x0 + dir * (SW + 260) * g; ctx.save(); ctx.globalCompositeOperation = lit();
   for (const [k, c, o] of [[1.7, col, 0.35], [1, col, 0.9], [0.4, '#ffffff', 1]]) { ctx.globalAlpha = o * al; ctx.fillStyle = c; const h = w * k * (1 - 0.5 * u); ctx.beginPath(); ctx.moveTo(x0, y - h); ctx.quadraticCurveTo((x0 + x1) / 2, y - h * (0.9 + 0.4 * Math.sin(u * 9)), x1, y); ctx.quadraticCurveTo((x0 + x1) / 2, y + h * 0.9, x0, y + h * 0.8); ctx.fill(); } ctx.restore();
@@ -143,9 +143,9 @@ const puff = (p, u, s, n = 14, spread = [1, 0.6, 1], col = dustC()) => { if (u <
 // ---- THE TWO OF THEM. at: the middle of them; th: turned from facing right (0) toward us (a quarter turn). Gives back where their head and hands are on the screen ----
 function body(p, at, s, th, ps, o = {}) {
   const q = IK3.P(at); if (q.z < 24 || q.k > 22) return null; const g = figureOf(p), face = Math.cos(th) >= -0.0001 ? 1 : -1, S = s * q.k, r = o.rot || 0;
-  const fig = { ...g, x: 0, y: 0, vx: 0, vy: 0, face, squash: 0, pose: ps, noScythe: true }; if (!flat) fig.d3 = { ...(g.d3 || {}), f: face, th, w: 0, up: 0, sty: 0, still: true }; else delete fig.d3;
+  const fig = { ...g, x: 0, y: 0, vx: 0, vy: 0, face, squash: 0, pose: ps, noScythe: true }; if (!flat) fig.d3 = { ...(g.d3 || {}), f: face, th, w: 0, up: 0, sty: 0, still: true, lens: o.lens }; else delete fig.d3;
   let t; if (flat) { const B = onePunchBody({ x: 0, y: 0, face, look: g.look, transformed: g.transformed }, ps); t = { head: B.head, hA: B.hand, hB: B.hand }; } else { t = d3Build(fig, { noHair: true }, 0).tips; fig.d3.still = false; }
-  const c = Math.cos(r), n = Math.sin(r), sc = (g.look && g.look.scale) || 1, res = { q, S, z: q.z, th, sc }; for (const k in t) { const X = t[k].x, Z = t[k].y + 50; res[k] = { x: q.x + (X * c - Z * n) * S, y: q.y + (X * n + Z * c) * S }; }
+  const c = Math.cos(r), n = Math.sin(r), sc = (g.look && g.look.scale) || 1, res = { q, S, z: q.z, th, sc }; for (const k in t) { const X = t[k].x, Z = t[k].y + 50; res[k] = { x: q.x + (X * c - Z * n) * S, y: q.y + (X * n + Z * c) * S, s: t[k].s || 1 }; }
   if (o.only) return res; const al = o.al ?? 1; if (al <= 0.01) return res;
   ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(r); ctx.scale(S, S); ctx.translate(0, 50);
   if (o.tint) { if (o.edge) drawFigure(fig, { tint: o.edge, outline: Math.min(5, 9 / S), alpha: al }); drawFigure(fig, { tint: o.tint, alpha: al }); }
@@ -155,7 +155,8 @@ function body(p, at, s, th, ps, o = {}) {
 // ...stood in the world: pos = their feet, yaw = which way they face (0 = the way he attacks, PI = back at him)
 const man = (p, pos, yaw, ps, o = {}) => { const s = o.s || 1; if (o.shade !== 0 && !o.only) IK3.shadow([pos[0], 0, pos[2]], 36, Math.max(0, -pos[1]), o.shade ?? 0.4); return body(p, add(pos, [0, -50 * s, 0]), s, o.th ?? IK3.turn(yaw), ps, o); };
 // (and his MIRROR, if it's out, doing the same from the other side of them)
-const him = (pos, yaw, ps, o = {}) => { const e = o.vx !== undefined && !o.only && rgEchoOf(A.f); if (e) man(e, [2 * o.vx - pos[0], pos[1], pos[2]], Math.PI - yaw, ps, o); return man(A.f, pos, yaw, ps, o); };
+const him = (pos, yaw, ps, o = {}) => { const e = o.vx !== undefined && !o.only && rgEchoOf(A.f); if (e) man(e, [2 * o.vx - pos[0], pos[1], pos[2]], Math.PI - yaw, ps, o.rimM ? { ...o, rim: o.rimM } : o); return man(A.f, pos, yaw, ps, o); };
+const MIRB = () => clashBeamOf({ char: 'COLBALIAS', alt: 0 });         // (the MIRROR's light: he's Colbalias's spirit, so it's his red lightning)
 const them = (pos, yaw, ps, o) => man(A.v, pos, yaw, ps, o);
 const mv = (p, T, k = 1) => ({ ...p, lean: p.lean + 0.025 * k * Math.sin(T * 6), bob: p.bob + 1.3 * k * Math.sin(T * 7.3), armA: [p.armA[0] + 0.05 * k * Math.sin(T * 5.4), p.armA[1]], armB: [p.armB[0] + 0.05 * k * Math.sin(T * 5.1 + 1), p.armB[1]] });   // (nobody ever stands dead still)
 const W3 = (b, h) => IK3.un(h.x, h.y, b.z);
@@ -394,12 +395,12 @@ const flLift = T => -34 * smo(7.6, 9.2, T);                          // (every h
 function flBody(t, o) { const p = flPath(t), kind = FL[p.i][1], nk = (FL[p.i + 1] || [])[1] || 'dash', back = p.u >= 0.5 && p.i < FN - 1, sd = back ? -p.s : p.s, [w0, w1] = STRIKE[nk], hit = STRIKE[kind][1]; return him([p.x, Math.min(0, p.y) + flLift(t), p.z], sd < 0 ? 0 : Math.PI, back ? lerpPose(w0, w1, smo(0.86, 1, p.u)) : lerpPose(hit, RG_P.dash, smo(0.05, 0.3, p.u)), o); }
 // too fast to see: between hits he IS the line - his own beam from the CLASHES (79-clash-light.js), the same ribbon and the same crackle, along exactly the way he goes
 const flBeam = (T, red) => red ? { c: '#ff4a12', core: '#fff3b8', arc: GD, hot: '#ffffff' } : clashBeamOf(A.f);
-function clashLine(T, red) {
-  const B = flBeam(T, red), col = sketch ? '#222222' : B.c, tk = Math.floor(T * 40), low = lowQuality(), N = low ? 16 : 30, k = IK3.P([0, -60, 0]).k * 0.62;
-  const line = (len, jag = 0) => { const pts = []; for (let j = 0; j <= N; j++) { const t = T - len * (1 - j / N), q = flPath(t), p = IK3.P([q.x, Math.min(q.y - 56, -10) + flLift(t), q.z]); if (!p.on) continue; const g = jag && j && j < N ? jag * k : 0; pts.push({ x: p.x + (hash(j * 13 + tk * 7) - 0.5) * g, y: p.y + (hash(j * 29 + tk * 3) - 0.5) * g }); } return pts.length > 3 ? pts : null; };
+function clashLine(T, red, mir = false) {                            // (mir: his MIRROR's own line - the same way, from the other side of them)
+  const B = mir && !red ? MIRB() : flBeam(T, red), sx = mir ? -1 : 1, sd = mir ? 500 : 0, col = sketch ? '#222222' : B.c, tk = Math.floor(T * 40), low = lowQuality(), N = low ? 16 : 30, k = IK3.P([0, -60, 0]).k * 0.62;
+  const line = (len, jag = 0) => { const pts = []; for (let j = 0; j <= N; j++) { const t = T - len * (1 - j / N), q = flPath(t), p = IK3.P([sx * q.x, Math.min(q.y - 56, -10) + flLift(t), q.z]); if (!p.on) continue; const g = jag && j && j < N ? jag * k : 0; pts.push({ x: p.x + (hash(j * 13 + tk * 7 + sd) - 0.5) * g, y: p.y + (hash(j * 29 + tk * 3 + sd) - 0.5) * g }); } return pts.length > 3 ? pts : null; };
   const trail = (len, w, c, al, jag) => { const pts = line(len, jag); if (pts) clashRibbon(pts, w * k, c, al); return pts; };
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; trail(0.1, 6, col, 0.4); trail(0.068, 44, col, 0.22); trail(0.066, 22, col, 0.95); if (!sketch) trail(0.06, 7, B.core, 1);   // (short enough that the last pass is gone before the next: only ever ONE line)
-  if (B.arc && !sketch) { const z = trail(0.066, 7, B.arc, 0.9, 26); trail(0.058, 3.4, B.hot, 1, 18); if (z) for (let b = 0; b < (low ? 1 : 3); b++) { const q = z[2 + Math.floor(hash(b * 17 + tk * 5) * (z.length - 4))]; let an = hash(b * 7 + tk * 11) * PI2, x = q.x, y = q.y; ctx.strokeStyle = b % 2 ? B.hot : B.arc; ctx.lineWidth = 2.4 * k; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(x, y); for (let m = 0; m < 4; m++) { an += (hash(b * 5 + m * 3 + tk) - 0.5) * 1.8; x += Math.cos(an) * 17 * k; y += Math.sin(an) * 17 * k; ctx.lineTo(x, y); } ctx.stroke(); } }
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; trail(0.1, 6, col, 0.4); trail(0.068, 44, col, 0.22); trail(0.066, 22, col, 0.95); if (!sketch) trail(0.06, 7, B.core, 1);   // (short enough that the last pass is gone before the next: only ever ONE line each)
+  if (B.arc && !sketch) { const z = trail(0.066, 7, B.arc, 0.9, 26); trail(0.058, 3.4, B.hot, 1, 18); if (z) for (let b = 0; b < (low ? 1 : 3); b++) { const q = z[2 + Math.floor(hash(b * 17 + tk * 5 + sd) * (z.length - 4))]; let an = hash(b * 7 + tk * 11 + sd) * PI2, x = q.x, y = q.y; ctx.strokeStyle = b % 2 ? B.hot : B.arc; ctx.lineWidth = 2.4 * k; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(x, y); for (let m = 0; m < 4; m++) { an += (hash(b * 5 + m * 3 + tk) - 0.5) * 1.8; x += Math.cos(an) * 17 * k; y += Math.sin(an) * 17 * k; ctx.lineTo(x, y); } ctx.stroke(); } }
   const e = line(0.02); if (e && !sketch) { const q = e[e.length - 1]; clashGlowBall(q.x, q.y, 36 * k, B.c, 0.8); } ctx.restore();
 }
 function flurry(T) {                                                 // EVERY HIT IS ITS OWN MOMENT: he's there, solid, the blow held, the stage gone dark and its kanji as big as the screen behind them. Only BETWEEN them is he the line
@@ -407,10 +408,10 @@ function flurry(T) {                                                 // EVERY HI
   const yw = (-0.2 + 0.42 * K) * (1 - hold) + p.s * (0.16 + 0.12 * Math.min(1, p.h / p.fz)) * hold, dist = lerp(480, big || red ? 285 : 310, hold) - 16 * j - 70 * hold * Math.min(1, p.h / 0.2), lx = p.x * 0.06 * (1 - hold) + p.s * 10 * hold; ctx.translate(W / 2, H / 2); ctx.rotate(-p.s * (0.05 * hold + 0.03 * j)); ctx.scale(1.12, 1.12); ctx.translate(-W / 2, -H / 2);
   IK3.cam([Math.sin(yw) * dist + lx, -64 + flLift(T) * 0.7 + 14 * hold, Math.cos(yw) * dist], [lx, -66 + flLift(T) * 0.85, 0], 960); quake(T, (big || red ? 26 : 17) * j + 1.2); field({ dark: 0.55, teal: red ? 0 : 0.35 }); if (red) { comp('multiply', '#ff3a24', 0.85); const q = IK3.P([0, -60, 0]); glow(q.x, q.y, 1100, 420, '#ff3a10', 0.7); } else if (!sketch) fill('#04060e', 0.62 * lit1); else fill('#ffffff', 0.55 * lit1);
   if (word && hold > 0) { const e = out((p.h + 0.012) / 0.04), x = W / 2 - p.s * (215 + 26 * p.h / p.fz), y = 300; if (!red) glow(x, y, 620, 460, big ? GD : CY, 0.42 * hold); else glow(x, y, 620, 460, '#ff7a00', 0.8); kanji(word, x, y, (big || red ? 2.05 : 1.8) + 1.3 * (1 - e) + 0.12 * p.h / p.fz, red ? GD : '#ffffff', -0.06 * p.s, hold * Math.min(1, 0.3 + e), red ? '#a80c00' : '#000000'); }
-  const behind = p.z < 0 && !on, col = red ? '#ff8a2a' : clashBeamOf(A.f).c, seen = on ? 1 : 1 - smo(0.03, 0.16, p.u) + (red ? 0 : smo(0.86, 0.95, p.u)), him_ = () => { if (seen > 0.02) { const b = flBody(T, { vx: 0, al: Math.min(1, seen), rim: on ? (red ? GD : CY) : col }); eyes(b, CY, seen, 1.3); } };
-  if (behind) { clashLine(T, red); him_(); }
+  const behind = p.z < 0 && !on, col = red ? '#ff8a2a' : clashBeamOf(A.f).c, seen = on ? 1 : 1 - smo(0.03, 0.16, p.u) + (red ? 0 : smo(0.86, 0.95, p.u)), him_ = () => { if (seen > 0.02) { const b = flBody(T, { vx: 0, al: Math.min(1, seen), rim: on ? (red ? GD : CY) : col, rimM: red ? undefined : MIRB().arc }); eyes(b, CY, seen, 1.3); } }, beams = () => { if (rgEchoOf(A.f)) clashLine(T, red, true); clashLine(T, red); };
+  if (behind) { beams(); him_(); }
   them([-p.s * (big || red ? 34 : 24) * out(p.h / 0.07) * (1 - 0.85 * smo(0.3, 1, p.u)), flLift(T) - (kind === 'upper' ? 26 : 6) * Math.sin(Math.PI * clamp(p.h / 0.24, 0, 1)), 0], Math.PI - (p.s < 0 ? Math.PI : 0) * hold, lerpPose(prev, mv(red ? RG_V.tumble : hurt, T * 9, 2), out(p.h / 0.035)), { rim: p.h < 0.06 ? '#ffffff' : undefined });
-  if (!behind) { clashLine(T, red); him_(); }
+  if (!behind) { beams(); him_(); }
   { const q = IK3.P([p.s * 6, (kind === 'upper' ? -92 : kind === 'kick' ? -74 : -64) + flLift(T), 20]), h = p.h; if (h < 0.06 && !sketch) { ctx.save(); clashGlowBall(q.x, q.y, big || red ? 420 : 240, 'rgba(255,240,215,1)', (big || red ? 0.7 : 0.4) * (1 - h / 0.06)); ctx.restore(); }
     spark(q, h / (big || red ? 0.2 : 0.14), big || red ? 1.5 : 0.85, big || red ? ['#ffffff', GD, OR] : ['#ffffff', CY, CYH]); ctx.save(); clashRing(q.x, q.y, h, big || red ? 0.28 : 0.18, big || red ? 380 : 290, (hash(i * 7) - 0.5) * 2.4); ctx.restore(); }   // (the clashes' own ring of light)
   vig(0.5); if ((big || red) && p.h < 0.03) { mono(); invert(); }
@@ -466,8 +467,8 @@ function angle2(T) {                                                 // FROM STR
 function chase(T) {                                                   // flat out after them, the length of the stage: the camera beside him, them flying ahead - and he catches up
   const u = k01(C.ch, C.a3, T), x = lerp(-1150, 620, Math.pow(u, 1.1)), gap = lerp(560, 120, smo(0, 1, u)), cx = x + lerp(120, 60, u); IK3.cam([cx - 40, -40, 330 - 60 * u], [cx, -66, 0], 900); quake(T, 4 + 6 * u); ctx.translate(W / 2, H / 2); ctx.rotate(-0.05); ctx.scale(1.08, 1.08); ctx.translate(-W / 2, -H / 2); field({ dark: 0.45, teal: 0.3 }); lines(34, T, 0.8, 0, [CY, '#ffffff', '#7fb8c8'], -7600, 0.9);
   const vx = x + gap; zip([vx, -70, 0], [vx - 260, -70, 0], 40, OR, 0.7); body(A.v, [vx, -74, 0], 1, IK3.turn(Math.PI), mv(RG_V.tumble, T * 9, 3), { rot: 1.35 }); IK3.shadow([vx, 0, 0], 40, 60, 0.35);
-  zips([x, 0, 0], [x - 900, 0, 0], 1, 1.5, 200); for (let g = 6; g > 0; g--) him([x - 56 * g, 0, -2 * g], 0, sprint(T - 0.02 * g), { tint: CY, al: 0.64 - 0.09 * g, shade: 0 }); puff([x - 90, 0, 0], 0.3 + 0.4 * u, 0.6, 9, [2.4, 0.5, 0.6]);
-  const b = him([x, 0, 6], 0, lerpPose(sprint(T), G_.back, smo(0.7, 1, u)), { vx: 0, rim: CY }); eyes(b, CY, 1, 1.4); shout(b, u); vig(0.45); fill('#ffffff', 0.6 * (1 - (T - C.ch) / 0.04));
+  if (rgEchoOf(A.f)) zips([-x, 0, 0], [900 - x, 0, 0], 1, 1.5, 200, MIRB().arc); zips([x, 0, 0], [x - 900, 0, 0], 1, 1.5, 200); for (let g = 6; g > 0; g--) him([x - 56 * g, 0, -2 * g], 0, sprint(T - 0.02 * g), { tint: CY, al: 0.64 - 0.09 * g, shade: 0 }); puff([x - 90, 0, 0], 0.3 + 0.4 * u, 0.6, 9, [2.4, 0.5, 0.6]);
+  const b = him([x, 0, 6], 0, lerpPose(sprint(T), G_.back, smo(0.7, 1, u)), { vx: 0, rim: CY, rimM: MIRB().arc }); eyes(b, CY, 1, 1.4); shout(b, u); vig(0.45); fill('#ffffff', 0.6 * (1 - (T - C.ch) / 0.04));
 }
 function angle3(T) {                                                 // CLOSE, from the side: nowhere left to go
   const hit = 11.95, h = T - hit, t = T - C.a3, near = smo(0, 0.22, t), e = out(h / 0.3); quake(T, h > 0 ? 28 * Math.max(0, 1 - h / 0.16) + 2.5 : 1.5 * near); const E = h < 0 ? [6 - 10 * near, 3, 104 - 10 * near] : [-2 + 4 * e, 2, 92 - 9 * e];
@@ -502,6 +503,7 @@ const s0 = drawReaperGodScreen; drawReaperGodScreen = function (f) {
   try { scene_(f); } catch (e) { if (flat) throw e; console.warn(e); GOC.bad = true; GOC.err = e; flat = true; scene_(f); }
 };
 GOC.scene = scene_;
+GOC.kit = { use(a) { A = a; flat = false; }, man, field, puff, spark, shock, zips, glint, lens, lines, burstLines, vig, fill, invert, quake, glow, rocks };   // (the stage through a free camera, and its light: Lance's Ultra Instinct uses them too - 82)
 
 // ================ GETTING READY (a piece at a time as a match with him in it starts) ================
 let todo = null; const parts = () => [...armCols().map((c, i) => () => i ? handM(c) : sleeveM(c)), fistM, armBonesM, brainM, faceM, jawM, toothM, neckM, ...Array.from({ length: SHARDS }, (_, i) => () => shardM(i)), ...[0, 1, 2, 3, 4].map(k => () => IK3.cloud(k, dustC())), ...['斬', '毆', '打', '反撃'].map(w => () => { kanjiPic(w, '#ffffff'); kanjiPic(w, '#000000', true); }), () => { kanjiPic('爆', GD); kanjiPic('爆', '#a80c00', true); }];

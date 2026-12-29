@@ -43,7 +43,6 @@ function spawnBeam(f, mult, c, over = 0, aim = 0) {
     owner: f, kind: 'beam', x: f.x + f.face * 30, y: f.y - 62, dir: f.face, vdir: aim, len: 0, grow: 3400 * big,
     maxLen: lanceKin(f) ? 1e5 : (640 + 160 * c) * big * 1.05, w: (18 + 28 * c) * big * 1.05 * (lanceKin(f) ? 1.15 : 1), life: 0.5, max: 0.5,   // (+5% size)   (LANCE: no range cap - it keeps going till it fades - and 15% thicker)
     tickT: 0, mult: mult * powerOf(f), color: over >= 1 ? '#ffffff' : kiColor(f), over, hit: new Set(), trail: [],
-    kx3: (f.kaioken || 0) >= 3,               // (fired in KAIOKEN x10: it goes THROUGH people - worth the damage he takes for it)
     // (aimed UP it launches them straight up; aimed DOWN it spikes them)
     tick:  { dmg: 1.9 * (lanceKin(f) ? LANCE_KAME_DMG : 1), base: 85, growth: 0, angle: aim < 0 ? 88 : aim > 0 ? -80 : 20, noStop: true },
     final: { dmg: 5 * (lanceKin(f) ? LANCE_KAME_DMG : 1), base: 320, growth: 4.3 / (1 + 0.15 * over) * (lanceKin(f) ? 0.95 : 1), angle: aim < 0 ? 88 : aim > 0 ? -75 : 33 },   // (the knockback grows slower at full / over charge)
@@ -62,38 +61,8 @@ function updateBeam(s, dt) {
   else { s.x = o.x + s.dir * 30; s.y = o.y - 62; }
   const lap = stageDef.chamber && !s.vdir ? CHAMBER.r - CHAMBER.l : 0;   // (TIME CHAMBER: out one side and in the other - all the way round to just behind him)
   if (lap) s.maxLen = Math.min(s.maxLen, lap - 60);
-  const tip0 = s.len;
   s.len = Math.min(s.maxLen, s.len + (s.grow || 3400) * dt);
-  // A NORMAL beam (not an ultimate's) can't go THROUGH people: its end stops at the first one it reaches, and stays ON them
-  // (following them as it pushes them back). If they're knocked out of it, it doesn't carry on to anyone behind them.
-  // Anyone who steps INTO it on the near side is still hit - they're in the beam - but its end never punches out the far side.
-  const ultBeam = s.ult || s.ultHit || (o.action && o.action.type === 'ultBeam');
-  if (!ultBeam && !s.kx3) {                                          // (KAIOKEN x10: straight through everyone, like an ultimate's)
-    const span = t => {                                              // where a fighter is along the beam: [near, far] - or null if not in its path
-      if (t === o || allies(o, t) || t.respawnTimer > 0 || t.halo > 0 || t.dead || t.poofT > 0 || isIntangible(t) || projPhase(t)) return null;
-      if (s.vdir) {
-        if (t.x + t.w / 2 < s.x - s.w / 2 || t.x - t.w / 2 > s.x + s.w / 2) return null;
-        return s.vdir < 0 ? [s.y - t.y, s.y - t.y + hurtH(t)] : [t.y - hurtH(t) - s.y, t.y - s.y];
-      }
-      if (t.y < s.y - s.w / 2 || t.y - hurtH(t) > s.y + s.w / 2) return null;
-      let along = (t.x - s.x) * s.dir; if (lap && along + t.w / 2 < 0) along += lap; return [along - t.w / 2, along + t.w / 2];
-    };
-    const into = t => Math.min(14, t.w * 0.4);
-    if (s.blocker) {                                                 // locked onto someone: stay on them while they're in its path
-      const sp = fighters.includes(s.blocker) ? span(s.blocker) : null;
-      if (sp && sp[1] > 0) s.capLen = s.len = clamp(sp[0] + into(s.blocker), 0, s.maxLen);
-      else s.len = Math.min(s.len, s.capLen ?? s.len);               // (knocked out of it: it ends where it was)
-    } else if (s.len > tip0) {                                       // still reaching out: does it run into anyone?
-      let stop = s.len, who = null;
-      for (const t of fighters) {
-        if (t.minion) continue;                                      // (clones don't stop it - it goes straight through them)
-        const sp = span(t); if (!sp || sp[1] <= tip0 || sp[0] > s.len) continue;
-        const at = Math.max(tip0, sp[0] + into(t)); if (at < stop) { stop = at; who = t; }
-      }
-      if (who) { s.blocker = who; s.capLen = stop; }
-      s.len = stop;
-    }
-  }
+  // (every beam goes straight THROUGH people, hitting everyone in its line - so when someone Z vanishes out, it isn't left cut off where they were)
   s.life -= dt; s.tickT -= dt;
   if (s.fkBeam) for (let n = fkRate(520, dt); n--;) {               // (PROMINENCE BURN: real fire pouring off it all the way along)
     const al = Math.random() * s.len, sd = (Math.random() - 0.5) * s.w * 0.9, sp = 200 + Math.random() * 300;
@@ -757,7 +726,7 @@ function startAttack(f, inp, btn) {
   }
   if (f.phaseT > 0) { f.phaseT = 0; ghosts.push({ fig: figureOf(f), life: 0.3, max: 0.3, color: '#b06aff' }); }   // (Hailie: attacking pulls her straight back in)
   let key = chooseMove(f, inp, btn);
-  if (key === 'runAttack' && f.look && f.look.flyDash && !f.minion) { f.atkBuf = 0; f.running = false; startFlyDash(f, f.face); return; }   // LANCE: running side J = his FLY DASH
+  if (key === 'runAttack' && f.look && f.look.flyDash && f.char !== 'LANCE' && !f.minion) { f.atkBuf = 0; f.running = false; startFlyDash(f, f.face); return; }   // (running side J = the FLY DASH. Not LANCE: his is the ROCKET HEADBUTT again - his Fly Dash is the double-tap)
   // BARE-HANDED COLBY, the buttons SWAPPED (so it's quick to set up after throwing the scythe): neutral J = JAJANKEN (ground or
   // air) - and neutral K does what J did (the start of the kick string on the ground, the air J in the air). Mid-string,
   // both buttons carry the string on as always.

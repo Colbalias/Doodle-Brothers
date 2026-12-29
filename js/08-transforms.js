@@ -245,7 +245,7 @@ function drawHunterL2Cut(f) {
   sctx.restore();
 }
 
-// HUNTER'S COMEBACK (once a match - he's Legendary 3 from then on): knocked out on his LAST stock, in LEGENDARY, with the RAGE meter FULL - the BROLY TRANSFORMATION from Dragon Ball Super:
+// HUNTER'S COMEBACK (once a match - he's Legendary 3 from then on): knocked out on one of his LAST TWO stocks with a FULL ULT METER (any form), or in LEGENDARY with the RAGE meter FULL - the BROLY TRANSFORMATION from Dragon Ball Super:
 // Broly (0:54 - 1:41 of the clip, with its own sound - sounds/battle/hunter-l3-broly.mp3, the mp3 itself is cut), beat for beat,
 // the camera on HIM the whole way (no cutaways). Seconds in:
 //   0 - 3      straining, shaking, his aura flickering       3.04  a GREEN FLASH blows out of him
@@ -277,7 +277,8 @@ function startHunterL3Cut(f) {
   f.hairGrow = 0;
   playHunterL3Song(f);
 }
-const hL3Ready = f => f.char === 'HUNTER' && !f.minion && f.hForm === 2 && (f.rage || 0) >= HUNTER_RAGE.max;   // (the RAGE meter - not the ult meter)
+const hL3Rage = f => f.char === 'HUNTER' && !f.minion && f.hForm === 2 && (f.rage || 0) >= HUNTER_RAGE.max;   // (LEGENDARY with the RAGE meter full: his comeback's free)
+const hL3Ready = f => hL3Rage(f) || (f.char === 'HUNTER' && !f.minion && (f.hForm || 0) < 3 && (f.ult || 0) >= ULT_MAX);   // (...or a full ULT meter, from ANY form)
 function startHunterL3Comeback(f) {                              // back in the middle of the stage, his damage kept (like the other comebacks)
   f.rage = 0;
   const x = stageDef.ring ? (ringL() + ringR()) / 2 : (stageL() + stageR()) / 2, y = stageDef.ring ? ringTop() : STAGE.y;
@@ -2617,6 +2618,8 @@ function endTransform(f, ko = false) {
 }
 
 // ---------------- ULTRA INSTINCT (Lance: DOWN + I on a full meter, instead of Super Saiyan) ----------------
+// (NOW: when the dash LANDS, the awakening is the 2.5D kick scene in 82-ultra-instinct-3d.js, from "HERE IT COMES" on. What's below is the
+// scene before that one: only its yell is still used, for a dash that misses.)
 // A choreographed cutscene that runs the WHOLE theme ("Goku, are you finished?" - 44.3s), every beat timed to the clip
 // (times below are seconds into the clip - see UI.beats):
 //   0 - 11.9   BEATEN DOWN: he's in a bad way - arm hanging limp, heaving with every breath, blood dripping from his head
@@ -2634,6 +2637,7 @@ function endTransform(f, ko = false) {
 // The meter doesn't drain during any of it, and nobody else can touch either of them.
 const UI = { color: '#d8e2ff', glow: '#9fb6ff', hair: '#f4f6ff',
   vol: 2.6,                                                // the clip is played LOUD (through a limiter)
+  from: 11.45, to: 41.39,                                  // the part of it that's used: "HERE IT COMES"... to the last hit before they start talking again
   beats: { bell: 11.9, scream: 14.0, barrage: 16.5, walk: 18.3, past: 19.3, chain: 20.3,
            away: 35.6, comeback: 36.3, weave: 37.6, kameCharge: 38.2, kameFire: 41.2, end: 44.3 },
   barrageHits: 3,                                          // (3 weaves - then he gets to work)
@@ -2651,7 +2655,8 @@ function startUiSong(f, from = 0) {
   const t = actx.currentTime, src = actx.createBufferSource(), g = actx.createGain(), lim = actx.createDynamicsCompressor();
   lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.2;
   src.buffer = uiAwakenBuf; g.gain.value = UI.vol; g.gain.setValueAtTime(UI.vol, t);
-  src.connect(g).connect(lim).connect(audioOut()); src.start(t, from);
+  src.connect(g).connect(lim).connect(audioOut()); const len = Math.max(0.1, UI.to - from); src.start(t, from, len + 0.35);
+  g.gain.setValueAtTime(UI.vol, t + len); g.gain.linearRampToValueAtTime(0, t + len + 0.3);   // (gone before the talking starts)
   const h = { s: src, g };
   f.uiSong = h; src.onended = () => { if (f.uiSong === h) f.uiSong = null; };
   return h;
@@ -2731,7 +2736,7 @@ function startUltraInstinct(f, target) {
   }
   // the scene plays out in the middle of the stage: Lance on the right, them on the left (they get sent to the top left)
   const cx = clamp((f.x + (v ? v.x : f.x)) / 2, STAGE.x + 470, STAGE.x + STAGE.w - 470), gy = STAGE.y;
-  f.action = { type: 'uiTransform', t: 0, songT: 0, cx, gy, ev: new Set(), n: 0 };
+  f.action = { type: 'uiTransform', t: 0, songT: UI.from, cx, gy, ev: new Set(), n: 0 };
   const a = f.action;
   f.x = cx + 35; f.y = gy; f.face = -1; f.vx = f.vy = 0; f.ground = true; f.onPlatform = null;
   if (v) {

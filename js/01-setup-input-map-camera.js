@@ -924,7 +924,7 @@ function updateCamera(dt) {
     const a = shipF.action; tx = a.x + a.dir * (a.t < SHIP.holdEnd ? 0 : SHIP.L * 0.45); ty = a.gy - 210; tz = 0.72; speed = 3;
   }
   const brC = broadsideCam(alive); if (brC) { tx = brC.x; ty = brC.y; tz = brC.z; speed = brC.speed; }   // Captain Heel's Broadside Barrage: the stage up top, his ship along the bottom
-  const uiF = alive.find(f => f.action && (f.action.type === 'fxSac' || (f.action.type === 'leeUlt' && (!f.action.comeback || f.action.cg)) || f.action.type === 'hGrindCut' || f.action.type === 'cOnePunch' || f.action.type === 'mzUlt' || f.action.type === 'hakai' || f.action.type === 'reaperGod' || f.action.type === 'kiBlade' || f.action.type === 'fallSun' || f.action.type === 'omKameCb' || f.action.type === 'madCb') && f.action.cam);   // (+ Colten's One Punch)   // (+ Hunter's Legendary 3)
+  const uiF = alive.find(f => f.action && (f.action.type === 'fxSac' || (f.action.type === 'leeUlt' && (!f.action.comeback || f.action.cg)) || f.action.type === 'hGrindCut' || f.action.type === 'cOnePunch' || f.action.type === 'mzUlt' || f.action.type === 'hakai' || f.action.type === 'reaperGod' || f.action.type === 'kiBlade' || f.action.type === 'nightLion' || f.action.type === 'fallSun' || f.action.type === 'omKameCb' || f.action.type === 'madCb') && f.action.cam);   // (+ Colten's One Punch)   // (+ Hunter's Legendary 3)
   if (uiF) { const c = uiF.action.cam; tx = c.x; ty = c.y; tz = c.z; speed = c.speed; }   // Lance's Ultra Instinct: the cutscene's own camera
   if (typeof ult !== 'undefined' && ult) {          // ultimate: push in close on the action
     const u = ult.user, v = ult.target;
@@ -1566,51 +1566,53 @@ const LANCE_MOVES = {
   // Tap J nine times, both of them higher off the floor with every hit: rising kick -> spinning backfist -> spin back kick (sends
   // them off) -> flies in, hop kick -> high side kick -> aura spin kick -> aura launcher (the big one) -> flies in, gut side kick ->
   // axe kick: the two of them crash down into the floor
+  // HIS KICKING FORM (k3 - only for drawing, see d3Build in 43 and the same kicks in 82): the knee comes up to his chest first, then his hips turn right over and he leans
+  // off it, up on the ball of a foot that points away, so the sole or the heel goes in - and swings round to us. Left leg: we see his chest. Right leg: his back.
   str1: { name: 'Rising Blade Kick', startup: 0.045, active: 0.105, endlag: 0.17, combo: 'str2', comboAfter: 0.075, lunge: 170, lungeFriction: 0.4,
     hitboxes: [{ x: 34, y: -66, r: 25, dmg: 3, base: 120, growth: 0, angle: 80, from: 0.016, to: 0.105 }, { x: 24, y: -98, r: 18, dmg: 3, base: 120, growth: 0, angle: 80, from: 0.016, to: 0.105 }],
-    wind: pose({ lean: 0.2, bob: -6, legB: [-0.75, 1.1], legA: [0.35, 0.4], armA: [0.9, -1.7] }),           // back leg loaded
-    strike: pose({ raw: true, lean: -0.5, bob: 0, legB: [2.75, 0.02], legA: [-0.08, 0.1], armA: [-0.9, -0.9] }),       // ...swung straight up through the chin
+    wind: pose({ lean: -0.05, bob: -3, legB: [1.95, 2.5], legA: [0.05, 0.25], armA: [0.8, -1.8], k3: { fl: 1, z: 1, yw: 0.3, tw: -0.6, oB: -0.35, rB: -0.4, pv: 0.8, hl: 0.25, wa: 0.4 } }),      // knee to his chest
+    strike: pose({ raw: true, lean: -0.72, bob: 2, legB: [2.62, 0], legA: [-0.14, 0.05], armA: [-1.0, -0.6], k3: { fl: 1, z: 1, yw: 0.36, tw: -0.95, rB: -0.25, pv: 1.7, hl: 0.55, wa: 0.5 } }),       // ...swung straight up through the chin
     step: lstrStep, onHit: lstrHit(1, 50, 0.5) },
   str2: { name: 'Whirling Backfist', spinBy: 0.3, startup: 0.064, active: 0.115, endlag: 0.16, combo: 'str3', comboAfter: 0.085, lunge: 200, lungeFriction: 0.4,
     hitboxes: [{ x: 40, y: -84, r: 32, dmg: 2.5, base: 120, growth: 0, angle: 70, from: 0.035, to: 0.115 }],
-    wind: pose({ lean: 0.1, bob: -8, legA: [0.5, 0.6], legB: [-0.5, 0.4], armA: [-0.6, -1.5] }),            // turning his back to them
-    strike: pose({ lean: 0.12, bob: -9, legA: [0.8, 0.75], legB: [-0.6, 0.7], armA: [1.68, 0.04] }),       // ...the fist whipped round
+    wind: pose({ lean: 0.1, bob: -8, legA: [0.5, 0.6], legB: [-0.5, 0.4], armA: [0.9, -2.2], k3: { fl: 1, tw: -0.5, hl: 0.3 } }),            // turning his back to them
+    strike: pose({ lean: 0.02, bob: -9, legA: [0.85, 0.75], legB: [-0.65, 0.6], armA: [1.68, 0.04], k3: { fl: 1, z: 0.6, tw: 0.85, pv: 0.3, hl: 0.35 } }),       // ...the fist whipped round
     step: lstrStep, onHit: lstrHit(2, 60, 0.45) },
   str3: { name: 'Whirling Back Kick', spinBy: 0.3, startup: 0.073, active: 0.135, endlag: 0.18, combo: 'str4', comboAfter: 0.105, lunge: 200, lungeFriction: 0.4,
     hitboxes: [{ x: 50, y: -76, r: 32, dmg: 3, base: 120, growth: 0, angle: 40, from: 0.045, to: 0.135 }],
-    wind: pose({ lean: 0.05, bob: 0, legA: [1.35, 2.2], legB: [0, 0.15], armA: [0.5, -1.6] }),              // spinning, knee tucked
-    strike: pose({ lean: -0.6, bob: 0, legA: [1.85, 0.02], legB: [-0.2, 0.7], armA: [-1.0, -0.5] }),      // ...heel driven through them
+    wind: pose({ lean: 0.08, bob: 0, legA: [1.8, 2.6], legB: [0, 0.2], armA: [0.6, -1.7], k3: { fl: 1, z: 1, yw: 0.3, tw: 1.1, oA: 0.3, rA: 1.1, pv: -1.4, hl: 0.35, wa: 0.4 } }),              // spinning, knee tucked
+    strike: pose({ lean: -0.95, bob: 2, legA: [1.9, 0], legB: [-0.26, 0.15], armA: [-1.0, -0.5], k3: { fl: 1, z: 1, yw: 0.4, tw: 1.45, rA: 1.35, pv: -2.2, hl: 0.4, wa: 0.4 } }),      // ...heel driven through them
     step: lstrStep, onHit: lstrHit(3, 640, 0.62, 0.1) },
   str4: { name: 'Hop Kick', startup: 0.106, active: 0.15, endlag: 0.17, combo: 'str5', comboAfter: 0.11,
     hitboxes: [{ x: 38, y: -62, r: 34, dmg: 2.5, base: 120, growth: 0, angle: 70, from: 0.04, to: 0.15 }], step: lstrChase,
-    wind: pose({ lean: 0.3, bob: 16, legA: [1.55, 2.2], legB: [0.3, 1.5], armA: [1.2, -1.5] }),             // off the floor, knees up
-    strike: pose({ lean: -0.35, bob: 15, legB: [1.65, 0.02], legA: [0.35, 1.7], armA: [-0.8, -1.0] }),      // ...switching legs in the air
+    wind: pose({ lean: 0.05, bob: 16, legA: [1.9, 2.45], legB: [0.9, 1.9], armA: [1.2, -1.5], k3: { z: 1, yw: 0.3, tw: 0.45, oA: 0.35, wa: 0.4 } }),             // off the floor, knees up
+    strike: pose({ lean: -0.62, bob: 15, legB: [1.72, 0], legA: [1.55, 2.5], armA: [-0.8, -1.0], k3: { z: 1, yw: 0.5, tw: -0.8, rB: -0.2, oA: 0.5, wa: 0.6 } }),      // ...switching legs in the air
     onHit: lstrHit(4, 70, 0.45) },
   str5: { name: 'High Side Kick', startup: 0.049, active: 0.115, endlag: 0.16, combo: 'str6', comboAfter: 0.085, lunge: 180, lungeFriction: 0.4,
     hitboxes: [{ x: 48, y: -84, r: 32, dmg: 2.5, base: 120, growth: 0, angle: 70, from: 0.035, to: 0.115 }],
-    wind: pose({ lean: -0.15, bob: 0, legA: [1.65, 2.3], legB: [0, 0.15], armA: [-0.4, -1.5] }),
-    strike: pose({ lean: -0.72, bob: 0, legA: [2.05, 0], legB: [-0.2, 0.9], armA: [-1.2, -0.5] }),
+    wind: pose({ lean: -0.2, bob: 1, legA: [2.05, 2.5], legB: [-0.02, 0.12], armA: [0.5, -1.7], k3: { fl: 1, z: 1, yw: 0.3, tw: 1.0, oA: 0.35, rA: 0.9, pv: -1.2, hl: 0.35, wa: 0.4 } }),
+    strike: pose({ lean: -0.95, bob: 3, legA: [2.08, 0], legB: [-0.22, 0.08], armA: [-1.2, -0.5], k3: { fl: 1, z: 1, yw: 0.4, tw: 1.4, rA: 1.1, pv: -2.0, hl: 0.55, wa: 0.5 } }),
     step: lstrStep, onHit: lstrHit(5, 60, 0.45) },
   str6: { name: 'Aura Whirl Kick', spinBy: 0.3, startup: 0.079, active: 0.115, endlag: 0.16, combo: 'str7', comboAfter: 0.085, lunge: 190, lungeFriction: 0.4,
     hitboxes: [{ x: 44, y: -78, r: 34, dmg: 2.5, base: 120, growth: 0, angle: 70, from: 0.035, to: 0.115 }],
-    wind: pose({ lean: 0.05, bob: 8, legB: [1.2, 2.0], legA: [-0.1, 0.5], armA: [2.0, -0.5] }),             // the aura lights up as he turns
-    strike: pose({ lean: -0.3, bob: 6, legB: [1.75, 0.02], legA: [-0.3, 0.45], armA: [1.9, -1.4] }),
+    wind: pose({ lean: 0, bob: 8, legB: [1.85, 2.45], legA: [-0.05, 0.35], armA: [1.9, -0.9], k3: { z: 1, yw: 0.15, tw: -0.8, oB: -0.5, rB: -0.9, wa: 0.5 } }),             // the aura lights up as he turns
+    strike: pose({ lean: -0.78, bob: 6, legB: [1.88, 0], legA: [-0.3, 0.5], armA: [-1.4, -0.3], k3: { z: 1, yw: 0.3, tw: -1.25, rB: -1.1, pB: 0.35, pv: 1.9, wa: 0.6 } }),
     step(f, a, dt) { if (!a.lit) { a.lit = true; ring(f.x, f.y - 55); burst(f.x, f.y - 50, [LSTR.aura, '#ffffff'], 16, 0, Math.PI, 420, { grav: -200 }); } return lstrAura(f, a, dt); },
     onHit: lstrHit(6, 50, 0.48) },
   str7: { name: 'Aura Whirl Launcher', spinBy: 0.3, startup: 0.09, active: 0.16, endlag: 0.2, combo: 'str8', comboAfter: 0.13, lunge: 210, lungeFriction: 0.4,
     hitboxes: [{ x: 50, y: -88, r: 36, dmg: 4, base: 160, growth: 0, angle: 60, from: 0.05, to: 0.16 }],
-    wind: pose({ lean: 0.25, bob: -4, legA: [1.3, 2.3], legB: [-0.1, 0.3], armA: [0.6, -1.6] }),
-    strike: pose({ lean: -0.85, bob: 0, legA: [2.15, 0], legB: [-0.25, 0.8], armA: [-1.3, -0.3] }),        // laid right back, leg locked out
+    wind: pose({ lean: 0.1, bob: -4, legA: [1.95, 2.55], legB: [-0.05, 0.35], armA: [0.6, -1.7], k3: { fl: 1, z: 1, yw: 0.3, tw: 0.8, oA: 0.35, rA: 0.5, pv: -1.0, hl: 0.3, wa: 0.5 } }),
+    strike: pose({ lean: -1.0, bob: 3, legA: [2.26, 0], legB: [-0.26, 0.08], armA: [-1.3, -0.3], k3: { fl: 1, z: 1, yw: 0.38, tw: 1.15, rA: 0.3, pv: -2.0, hl: 0.6, wa: 0.6 } }),        // laid right back, leg locked out
     step: lstrAura, onHit: lstrHit(7, 420, 0.75, 0.2) },
   str8: { name: 'Gut Side Kick', startup: 0.123, active: 0.165, endlag: 0.19, combo: 'str9', comboAfter: 0.125,
     hitboxes: [{ x: 48, y: -56, r: 36, dmg: 3, base: 140, growth: 0, angle: 40, from: 0.045, to: 0.165 }], step: lstrChase,
-    wind: pose({ lean: 0.35, bob: -6, legA: [1.5, 2.2], legB: [-0.6, 0.4], armA: [0.8, -1.6] }),            // running in, knee coming up
-    strike: pose({ lean: -0.5, bob: -4, legA: [1.55, 0], legB: [-0.4, 1.0], armA: [-0.7, -0.4] }),
+    wind: pose({ lean: 0.12, bob: -4, legA: [1.85, 2.5], legB: [-0.4, 0.4], armA: [0.8, -1.6], k3: { fl: 1, z: 1, yw: 0.3, tw: 1.0, oA: 0.3, rA: 1.0, pv: -1.0, hl: 0.35, wa: 0.4 } }),            // running in, knee coming up
+    strike: pose({ lean: -0.95, bob: 0, legA: [1.74, 0], legB: [-0.32, 0.3], armA: [-0.9, -0.5], k3: { fl: 1, z: 1, yw: 0.4, tw: 1.45, rA: 1.35, pv: -2.2, hl: 0.4, wa: 0.4 } }),
     onHit: lstrHit(8, 110, 0.6, 0.16) },
   str9: { name: 'Axe Kick Finish', startup: 0.13, active: 0.12, endlag: 0.26, sweep: true, fastFall: true, lunge: 220, lungeFriction: 0.4, hitstunBonus: 0.12,
     hitboxes: [{ x: 40, y: -40, r: 38, dmg: 1.5, base: 200, growth: 0, angle: 80, from: 0.04, to: 0.12 }],
-    wind: pose({ lean: -0.35, bob: 2, legA: [2.95, 0.05], legB: [-0.05, 0.1], armA: [-0.9, -0.6] }),        // leg straight up over his head...
-    strike: pose({ lean: 0.35, bob: -8, legA: [0.8, 0.05], legB: [-0.5, 0.3], armA: [-1.4, 0.2] }),         // ...and brought down through them
+    wind: pose({ lean: -0.45, bob: 3, legA: [2.9, 0.02], legB: [-0.1, 0.05], armA: [-0.9, -0.6], k3: { fl: 1, z: 1, yw: 0.3, tw: 0.6, pv: -1.4, hl: 0.6, wa: 0.5 } }),        // leg straight up over his head...
+    strike: pose({ lean: 0.2, bob: -8, legA: [0.95, 0.03], legB: [-0.5, 0.35], armA: [-1.4, 0.2], k3: { fl: 1, z: 1, yw: 0.3, tw: 0.5, pA: -0.25, pv: -0.9, hl: 0.4, wa: 0.4 } }),         // ...and brought down through them
     step: lstrDive,
     onHit(f, t, a, h, clean) {
       lstrFx(f, t, 0.1);
@@ -1833,4 +1835,60 @@ const LANCE_MOVES = {
       sfx.beam(0.3);
     } },
 };
+// (halfway between two poses, for the table below: lerpPose isn't loaded yet)
+const lerpFlow = (a, b, k) => { const o = { ...a }; delete o.raw; for (const q of ['lean', 'bob']) o[q] = a[q] + (b[q] - a[q]) * k; for (const q of ['legA', 'legB', 'armA']) o[q] = a[q].map((v, i) => v + (b[q][i] - v) * k);
+  o.k3 = {}; for (const q in { ...a.k3, ...b.k3 }) o.k3[q] = (a.k3[q] || 0) + ((b.k3[q] || 0) - (a.k3[q] || 0)) * k; return o; };
+// ---------------- HOW HIS KICKS FLOW (drawing only: hits, reach and timing are all in the moves above) ----------------
+// A master never holds a kick: the knee comes up, the leg snaps out, goes THROUGH them and folds straight back into the next thing. Each list is where his body
+// is, moment by moment, once the move's going: [seconds in, pose, how he gets there] - 'x' snaps out and settles, 'i' whips up to speed, nothing = smooth.
+// out = where he goes from the last one, before he's back in his stance. (See flowPose in 14.) The moves' own wind / strike stay as they were: intros and ultimates use them
+const LANCE_FLOW = (() => {
+  const P = (lean, bob, legA, legB, armA, k3) => pose({ lean, bob, legA, legB, armA, k3: { z: 0.85, yw: 0.3, wa: 0.4, ...k3 } });
+  // SHURIKEN KICK: three whirls. The leg reaches out as it comes round to them and draws in behind him (that's what whips him round), he rises and dips with it -
+  // then the knee tucks right up and the last one's a back kick, straight through
+  const out = (n, up) => P(-0.42 - 0.08 * n, -2 + up, [1.72 + 0.1 * n, 0], [0.2, 1.9], [-1.5, 0.1], { tw: 0.75, rA: 0.7, pA: 0.3, oB: 0.3 }), inn = (n, up) => P(-0.02, 5 + up, [1.45, 0.95], [0.45, 1.45], [0.7, -1.5], { tw: 0.3, rA: 0.5, oB: 0.35 });
+  const spin = { keys: [
+    [0, P(0.2, -8, [1.5, 2.2], [-0.4, 0.5], [0.9, -1.8], { tw: -0.35, rA: 0.4 })], [0.06, out(0, 0), 'x'], [0.115, inn(0, 1)], [0.2, out(1, 3), 'x'], [0.29, inn(1, 5)], [0.39, out(2, 5), 'x'],
+    [0.47, P(0.12, 4, [1.85, 2.5], [0.3, 1.2], [1.1, -1.8], { tw: 1.0, rA: 1.1, oA: 0.3 })], [0.555, P(0.05, 2, [1.95, 2.55], [0.15, 0.9], [0.7, -1.7], { tw: 1.2, rA: 1.2, oA: 0.3 })],
+    [0.61, P(-0.95, 4, [1.76, 0], [0.1, 1.3], [-1.1, -0.4], { yw: 0.4, tw: 1.45, rA: 1.35, z: 1 }), 'x'], [0.68, P(-1.08, 5, [1.86, 0], [0.3, 1.6], [-1.6, -0.1], { yw: 0.45, tw: 1.5, rA: 1.35, z: 1 })] ],
+    out: P(-0.25, 0, [1.7, 2.2], [-0.1, 0.5], [0.2, -1.4], { tw: 0.9, rA: 0.7, oA: 0.3 }) };
+  // CRESCENT FLIP KICK: coiled, the leg slashes up and pulls the rest of him over after it; the other leg scissors past, he tucks and comes down on his feet
+  const flip = low => ({ keys: [
+    [0, P(0.3, low ? 4 : 0, [1.1, 1.9], [0.3, 1.2], [1.0, -1.5], { tw: 0.2 })], [0.055, P(-0.35, 3, [2.25, 0.05], [-0.25, 0.35], [-1.0, -0.3], { tw: 0.7, rA: 0.3, pA: 0.35 }), 'x'],
+    [0.115, P(-0.6, 5, [2.95, 0], [-0.1, 0.7], [-2.1, 0.1], { tw: 0.95, rA: 0.35, pA: 0.45, z: 1 })], [0.16, P(-0.25, 4, [2.35, 0.35], [1.35, 0.5], [-1.5, -0.2], { tw: 0.4, pA: 0.3, pB: 0.3 })],
+    [0.2, P(0.25, 0, [1.35, 1.9], [1.05, 1.7], [0.5, -1.3], { tw: 0, z: 0.5 }), 'i'] ],
+    out: P(0.2, -8, [0.75, 1.0], [0.1, 0.9], [1.0, -1.0], { z: 0.3, yw: 0.15 }) });
+  // SCISSOR KICK: right leg slashes up, the hips turn over in the air, and the left goes sole-first over the top of it
+  const scissor = { keys: [
+    [0, P(0.15, 6, [1.75, 2.4], [0.7, 1.7], [0.9, -1.7], { tw: 0.35, oA: 0.3 })], [0.045, P(-0.6, 8, [2.05, 0], [0.35, 1.3], [-1.1, -0.3], { tw: 0.95, rA: 0.5, pA: 0.3, yw: 0.18 }), 'x'], [0.075, P(-0.68, 8, [2.28, 0], [0.9, 1.7], [-1.4, -0.1], { tw: 0.85, rA: 0.45, pA: 0.3, yw: 0.18 })],
+    [0.105, P(-0.3, 9, [1.6, 1.2], [1.9, 1.5], [-0.4, -1.0], { tw: -0.35, oA: 0.35, oB: -0.2 }), 'i'], [0.14, P(-0.7, 8, [1.0, 2.0], [1.85, 0], [-1.5, 0.1], { tw: -1.0, rB: -0.3, oA: 0.4, yw: 0.4, z: 1 }), 'x'], [0.2, P(-0.5, 5, [0.8, 2.1], [1.6, 0], [-1.9, 0.2], { tw: -1.15, rB: -0.35, oA: 0.4, yw: 0.4, z: 1 })] ],
+    out: P(-0.05, 2, [0.7, 1.5], [1.65, 2.2], [0.5, -1.5], { tw: -0.5, oB: -0.3 }) };
+  // SPINNING AXE KICK: over the top with the leg trailing long behind him, then the heel falls like a hammer, his whole body folding down after it
+  const axe = { keys: [
+    [0, P(0.45, 0, [1.3, 1.9], [0.8, 1.6], [0.8, -1.6], { tw: 0.2 })], [0.05, P(0.1, 4, [2.6, 0.3], [0.6, 1.9], [-1.0, -0.4], { tw: 0.5 }), 'x'], [0.085, P(-0.4, 6, [2.95, 0], [0.35, 1.7], [-1.4, -0.2], { tw: 0.6, z: 1 })],
+    [0.135, P(0.25, 0, [1.25, 0], [0.4, 1.8], [-2.1, 0.2], { tw: 0.55, pA: -0.3, z: 1 }), 'i'], [0.2, P(0.55, -3, [0.75, 0.04], [0.2, 1.7], [-2.4, 0.25], { tw: 0.4, pA: -0.3 }), 'x'] ],
+    out: P(0.35, -4, [0.9, 1.3], [0.2, 1.1], [0.4, -1.2], { tw: 0.1, z: 0.4 }) };
+  // CARTWHEEL KICK: chest to us, hand reaching for the floor. The legs open right out as they go over the top and one chases the other down; the last one comes down like an axe
+  const wide = P(-0.05, 6, [1.5, 0], [-1.5, 0], [3.1, 0], { tw: -1.05, pA: 0.35, pB: 0.35, rA: -0.3, rB: 0.3, wa: 0.05 });
+  const wheel = { keys: [
+    [0, P(0.45, -8, [1.2, 0.9], [-0.7, 0.4], [1.8, -0.4], { tw: -0.4 })], [0.06, P(0.2, 0, [1.0, 0.3], [-1.6, 0.05], [2.8, -0.1], { tw: -0.9, pB: 0.3, wa: 0.1 }), 'x'], [0.125, wide], [0.19, P(-0.1, 3, [1.75, 0.05], [-0.8, 0.5], [2.6, -0.3], { tw: -0.9, pA: 0.3, wa: 0.2 })],
+    [0.25, P(0.15, 0, [1.0, 0.6], [-0.7, 0.7], [1.8, -0.8], { tw: -0.6 })], [0.31, P(0.2, 1, [0.9, 0.3], [-1.75, 0], [2.8, -0.1], { tw: -0.95, pB: 0.35, wa: 0.1 }), 'x'], [0.375, wide],
+    [0.43, P(-0.3, 4, [2.3, 0], [-0.7, 0.4], [1.0, -0.6], { tw: 0.2, pA: 0.2, z: 1 })], [0.5, P(0.3, -4, [1.15, 0], [-0.55, 0.4], [-1.6, 0.1], { tw: 0.5, pA: -0.25, z: 1 }), 'i'] ],
+    out: P(0.2, -8, [0.8, 0.9], [-0.6, 0.5], [-0.6, -0.9], { tw: 0.3, z: 0.4 }) };
+
+  // THE KICK STRING: out of the knee-up in a snap, then on THROUGH them - the hips keep turning, he keeps going up on his toes - and the knee folds back up
+  const F = { sideGround: spin, shurikenAir: spin, upGround: flip(true), uair: flip(false), fair: scissor, dair: axe, dashAttack: wheel };
+  for (let i = 1; i < 9; i++) {
+    const m = LANCE_MOVES['str' + i], w = m.wind, s = { ...m.strike }, k = s.k3, L = s.legA[1] < 0.02 ? 'legA' : s.legB[1] < 0.02 ? 'legB' : null, thru = { ...s, lean: s.lean * 1.1, bob: s.bob + 2.5, armA: L ? [s.armA[0] - 0.45, s.armA[1] + 0.35] : [s.armA[0] + 0.4, 0.02], k3: { ...k, tw: k.tw * 1.12, hl: (k.hl || 0) + 0.18 } };
+    if (L) { thru[L] = [s[L][0] + (i === 1 ? 0.18 : 0.1), 0]; const o = L === 'legA' ? 'legB' : 'legA'; if (i === 4) thru[o] = [s[o][0] - 0.35, s[o][1] - 0.3]; }
+    F['str' + i] = { keys: [[0, w], [m.active * 0.36, s, 'x'], [m.active, thru]], out: L ? lerpFlow(thru, w, 0.8) : null };
+  }
+  // the last one: the knee drives up, the leg swings on up over his head (still climbing as he tips back off it), then the heel comes down through them
+  { const m = LANCE_MOVES.str9, w = m.wind, s = m.strike;
+    F.str9 = { pre: [[0, P(0.1, -5, [1.9, 2.4], [-0.1, 0.35], [0.7, -1.6], { fl: 1, tw: 0.4, oA: 0.3, pv: -0.9, hl: 0.2 })], [0.06, { ...w, legA: [2.65, 0.1] }, 'x'], [0.13, { ...w, lean: -0.62, bob: 6, legA: [3.05, 0], armA: [-1.5, -0.3], k3: { ...w.k3, hl: 0.8 } }]],
+      keys: [[0, { ...w, lean: -0.62, bob: 6, legA: [3.05, 0], armA: [-1.5, -0.3], k3: { ...w.k3, hl: 0.8 } }], [0.095, s, 'x'], [0.12, { ...s, lean: s.lean + 0.14, bob: s.bob - 4, armA: [-1.8, 0.2] }]], out: null }; }
+  return F;
+})();
+for (const k in LANCE_FLOW) LANCE_MOVES[k].kickPath = LANCE_FLOW[k];
+LANCE_MOVES.sideGround.spinBy = LANCE_MOVES.shurikenAir.spinBy = 0.885;   // (the last whirl's done just as the back kick goes in)
 

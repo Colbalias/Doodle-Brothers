@@ -1,12 +1,14 @@
 // =====================================================================
 //  LANCE JR - Lance's son, from an alternate timeline: lavender curtain hair, a cropped indigo jacket, a sword on his back.
-//  He borrows his father's kit for now (two arms instead of one), with three differences:
+//  He borrows his father's kit for now (two arms instead of one), with four differences:
+//    - his SIDE ultimate is ENDLESS KI BLADE (his father's is NIGHT LION)
 //    - side K is his own BURNING ATTACK instead of the Destructo Disc
 //    - no ULTRA INSTINCT: he tops out at SUPER SAIYAN 2 (see lanceTransform)
 //    - no comeback (the KO code only gives Super Saiyan God to LANCE himself)
 //  (His entry in CHARACTERS is in 04-hunter.js, with everyone else's.)
 // =====================================================================
 const JR = CHARACTERS.LANCEJR;
+JR.sideUlt = KI_BLADE_ULT;                                         // (SIDE + ult is his own: ENDLESS KI BLADE. NIGHT LION is his father's alone)
 for (const k in CHARACTERS.LANCE) if (!(k in JR)) JR[k] = CHARACTERS.LANCE[k];   // (his father's ultimates, throws and forms)
 // his skins: the same outfit in other colours (not the usual DARK one - that only shaded his skin, the clothes stayed the same)
 CHAR_ALTS.LANCEJR = [{ name: 'CLASSIC', swatch: '#ecbf95', look: { body: '#ecbf95' } }, ...[                    // (his default is his father's BLUE; this one has real skin)

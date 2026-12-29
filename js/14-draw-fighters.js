@@ -32,6 +32,10 @@ function lerpPose(a, b, k, wrap = false) {
     if (to !== undefined) out.sw2 = lerpAng(from ?? to, to, k, wrap);
   }
   // Four-armed fighters: the lower pair of arms (poses without them get a default that follows the upper arms)
+  if (a.k3 || b.k3) {                                       // LANCE's kicking form (see d3Build in 43): eases in and out - and once it's all but gone, it's gone
+    const x = a.k3 || {}, y = b.k3 || {}, o = {}; let m = 0; for (const q in { ...x, ...y }) { o[q] = lerp(x[q] || 0, y[q] || 0, k); m = Math.max(m, Math.abs(o[q])); }
+    if (b.k3 || m > 0.03) out.k3 = o;
+  }
   if (a.armC || b.armC) out.armC = L(a.armC || lowerArm(a.armA), b.armC || lowerArm(b.armA));
   if (a.armD || b.armD) out.armD = L(a.armD || lowerArm(a.armB), b.armD || lowerArm(b.armB));
   return out;
@@ -120,6 +124,22 @@ function getPose(p) { const ps = withCarry(p, basePose(p)); return p.look && p.l
 // LANCE's arm thrust up / down for an aimed Kamehameha
 const kameAimPose = aim => aim < 0 ? pose({ armA: [3.0, 0.02], lean: -0.15, bob: -8, legA: [0.75, 0.6], legB: [-0.75, 0.2] })
                                    : pose({ armA: [0.15, 0.02], lean: 0.3, bob: -4, legA: [0.8, 1.2], legB: [-0.2, 0.8] });
+// A MOVE THAT FLOWS (m.kickPath - LANCE's kicks, see LANCE_FLOW in 01): his body goes through a whole list of positions while it's out, instead of holding one
+const FLOW_EASE = { x: k => 1 - Math.pow(1 - k, 3), i: k => k * k * (1.4 - 0.4 * k), s: k => k * k * (3 - 2 * k) };
+function flowPose(p, a, m) {
+  const K = m.kickPath.keys, n = K.length - 1, last = K[n][1];
+  const at = L => { let i = 0; while (i < L.length - 2 && a.t >= L[i + 1][0]) i++; const A = L[i], B = L[i + 1]; return lerpPose(A[1], B[1], FLOW_EASE[B[2] || 's'](clamp((a.t - A[0]) / (B[0] - A[0]), 0, 1))); };
+  if (a.phase === 'startup') return m.kickPath.pre ? at(m.kickPath.pre) : { ...K[0][1] };                 // (pre: a longer wind-up that moves too)
+  if (a.phase === 'active') {
+    const s = at(K);
+    s.spin = m.flip ? p.face * (m.flipDir || 1) * Math.PI * 2 * (m.flipTurns || 1) * clamp(a.t / (m.strike2 ? m.strike2At : m.active), 0, 1) : 0;
+    if (m.mirrorSpin) s.mirror = Math.floor(a.t / m.mirrorSpin) % 2 === 1;                        // (the flat drawing styles)
+    s.raw = true; return s;
+  }
+  const k = clamp(a.t / m.endlag, 0, 1), o = m.kickPath.out, c = 0.42;
+  if (o && k < c) return lerpPose(last, o, easeOut(k / c));
+  return lerpPose(o || last, movementPose(p), easeOut(o ? (k - c) / (1 - c) : k) * 0.95, true);
+}
 function basePose(p) {
   const a = p.action;
   if (a && a.odmPose) return { ...a.odmPose };                // Sevon on his ODM gear (reeling in / Levi spin)
@@ -132,6 +152,7 @@ function basePose(p) {
     const m = a.move;
     if (m.beam && m.overcharge && a.phase === 'active' && a.t < KAME_PUSH) return lerpPose(m.wind, a.aim ? kameAimPose(a.aim) : m.strike, easeOut(clamp(a.t / (KAME_PUSH * 0.8), 0, 1)));   // LANCE's KAMEHAMEHA: his arm drives the ball out from his hip (see drawBeam in 47)
     if (a.poseOverride) return { ...a.poseOverride };       // moves that animate themselves (Alolan Whip, Cross Chop)
+    if (m.kickPath && a.phase !== 'charge') return flowPose(p, a, m);
     if (a.phase === 'startup' || a.phase === 'charge') {
       const w = m.windUp && a.phase === 'startup'                // (Colten: the wind-up RISES into place - you see it coming)
         ? lerpPose(movementPose(p), m.wind, easeOut(clamp(a.t / Math.max(0.02, m.startup * 0.85), 0, 1)))
@@ -192,7 +213,7 @@ function basePose(p) {
   // ULTIMATE poses
   if (a && a.type === 'timeStop') return { ...a.pose, raw: true };   // frozen mid-motion
   if (a && (a.type === 'shipUlt' || a.type === 'broadside') && a.pose) return { ...a.pose };
-  if (a && (a.type === 'hKunaiUlt' || a.type === 'hRasenDrop' || a.type === 'cOnePunch' || a.type === 'hakai' || a.type === 'hakaiVictim' || a.type === 'reaperGod' || a.type === 'rgVictim' || a.type === 'kiBlade' || a.type === 'kiBladeVictim' || a.type === 'fallSun' || a.type === 'fsVictim' || a.type === 'omKameCb' || a.type === 'rgEcho') && a.pose) return { ...a.pose };   // Hailie's Kunai Barrage (the throw)   // Aiden's pirate ship ultimate animates itself
+  if (a && (a.type === 'hKunaiUlt' || a.type === 'hRasenDrop' || a.type === 'cOnePunch' || a.type === 'hakai' || a.type === 'hakaiVictim' || a.type === 'reaperGod' || a.type === 'rgVictim' || a.type === 'kiBlade' || a.type === 'kiBladeVictim' || a.type === 'nightLion' || a.type === 'lionVictim' || a.type === 'fallSun' || a.type === 'fsVictim' || a.type === 'omKameCb' || a.type === 'rgEcho') && a.pose) return { ...a.pose };   // Hailie's Kunai Barrage (the throw)   // Aiden's pirate ship ultimate animates itself
   if (a && a.type === 'kiBarrage') {                  // Lance hanging in the air, hand thrust down at the stage
     const w = Math.sin(p.anim * 60) * 0.12;
     const k = a.phase === 'barrage' ? Math.sin(p.anim * 45) * 0.5 : 0;   // (barrage: his arm jerking all over as he sprays)
@@ -350,6 +371,7 @@ function basePose(p) {
     return { ...pose({ lean: 0, bob: 0, legA: [0.08, 0.05], legB: [-0.08, 0.05], armA: [2.6 + w, 0.4], armB: [-2.5 - w, -0.4],
                        spin: a.holder.action.vspin || 0 }), raw: true };
   }
+  if (a && a.type === 'thrown' && a.holder.action && a.holder.action.vpose) return { ...a.holder.action.vpose, raw: true };   // (folded over Lance's flying kick)
   if (a && a.type === 'thrown' && a.holder.action && a.holder.action.vspin !== undefined) {
     // Aiden's throws: swung round flat (giant swing) / hoisted, slammed and lying flat (elbow drop)
     const w = Math.sin(p.anim * 20) * 0.25;

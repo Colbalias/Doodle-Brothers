@@ -37,7 +37,9 @@ function d3Init() {
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
     precision highp float; in vec3 vN; in vec3 vC; in float vZ; uniform vec4 flatC, nk; out vec4 o;
     vec3 inked(vec3 c, vec3 n) { return nk.w > 0. ? mix(c, c * 0.09 + vec3(0.012, 0.010, 0.022), nk.w * (1. - smoothstep(0.10, 0.14, dot(n, nk.xyz)))) : c; }   // (an intro's hard black shadows: see D3.noir)
+    vec3 ink3(vec3 c, vec3 n) { float v = dot(n, nk.xyz) + (dot(c, vec3(0.3, 0.59, 0.11)) - 0.45) * 0.5; return v > 0.86 ? vec3(1.) : v > 0.42 ? flatC.rgb : vec3(0.02, 0.016, 0.03); }   // (an IMPACT FRAME: black, one colour, white - see 82)
     void main() {
+      if (flatC.a > 1.5) { o = vec4(ink3(vC, normalize(vN)), 1.); return; }
       if (flatC.a > 0.) { o = vec4(flatC.rgb, 1.); return; }
       float l = dot(normalize(vN), normalize(vec3(-0.35, -0.72, 0.6)));
       float k = l > 0.12 ? 1. : 0.7;                              // two flat tones, like a cel
@@ -214,9 +216,11 @@ function lhInit(gl, sh) {
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
     precision highp float; in vec3 vN; in vec2 vU; in float vZ; uniform vec4 flatC, nk; uniform vec3 col; uniform highp float bowl; out vec4 o;
     vec3 inked(vec3 c, vec3 n) { return nk.w > 0. ? mix(c, c * 0.09 + vec3(0.012, 0.010, 0.022), nk.w * (1. - smoothstep(0.10, 0.14, dot(n, nk.xyz)))) : c; }
+    vec3 ink3(vec3 c, vec3 n) { float v = dot(n, nk.xyz) + (dot(c, vec3(0.3, 0.59, 0.11)) - 0.45) * 0.5; return v > 0.86 ? vec3(1.) : v > 0.42 ? flatC.rgb : vec3(0.02, 0.016, 0.03); }   // (an IMPACT FRAME: black, one colour, white - see 82)
     void hair();
     void main() { hair(); if (flatC.a <= 0.) o.rgb = inked(o.rgb, normalize(vN)); }
     void hair() {
+      if (flatC.a > 1.5) { o = vec4(ink3(col, normalize(vN)), 1.); return; }
       if (flatC.a > 0.) { o = vec4(flatC.rgb, 1.); return; }
       vec3 n = normalize(vN); float v = vU.y, l = dot(n, normalize(vec3(-0.35, -0.72, 0.6))); vec3 c;
       if (bowl > 1.5) {                                                                    // Colby's, combed back
@@ -275,7 +279,7 @@ function d3Tick(f, dt) {
   } else {
     s.k = 0;
     if (m && a.spun !== undefined && a.phase === 'active') off = a.spun;             // (a move that keeps count of its own turns: HAILIE's Tornado Spin)
-    else if (m && m.mirrorSpin && a.phase === 'active') { const T = Math.max(1, Math.round(m.active / 0.2)); off = clamp(a.t / m.active, 0, 1) * T * Math.PI * 2; }
+    else if (m && m.mirrorSpin && a.phase === 'active') { const T = Math.max(1, Math.round(m.active / 0.2)); off = clamp(a.t / (m.active * (m.kickPath && m.spinBy || 1)), 0, 1) * T * Math.PI * 2; if (m.kickPath) off -= 0.45 * Math.sin(off); }
     else if (m && D3_SPINS[m.name] && (a.phase === 'startup' || a.phase === 'active')) {
       const k = clamp((a.phase === 'startup' ? a.t : m.startup + a.t) / (m.startup + m.active * (m.spinBy || 0.6)), 0, 1); off = D3_SPINS[m.name] * Math.PI * 2 * k;
     } else if (pz.turnX !== undefined && (pz.turnX !== 1 || s.spin)) {   // (turnX = the cosine of his turn: which half he's in comes from whether it's falling or rising)
@@ -346,13 +350,16 @@ function d3Live(pz, L) {
 function d3Build(fig, opts, extra) {
   if (fig.d3 && fig.d3.f !== undefined && fig.d3.f !== fig.face) fig = { ...fig, d3: { ...fig.d3, f: fig.face, th: Math.PI - fig.d3.th, wx: -(fig.d3.wx || 0), hair: null } };   // (a clone of him, facing the other way)
   { const w = d3Who(fig.look); if (w !== 'colby' && w !== 'lance') { R3.lite = !!opts.noHair; R3.fast = scene === 'fight' && (lowQuality() || !!opts.tint || fighters.length >= 4); try { return R3.build(fig, opts, extra, w); } finally { R3.lite = false; } } }   // (everyone else: see 45 and 46)
-  const look = fig.look, d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }, pz1 = d.up ? d3Rise(fig.pose, d.up * clamp(1.3 - Math.abs(d3Wrap(fig.pose.spin || 0)) * 3, 0, 1)) : fig.pose, sty = d.sty || 0, pz2 = sty > 0.01 ? d3Guard(pz1, sty) : pz1, pz = d.live ? d3Live(pz2, d.live) : pz2;
+  let d = fig.d3 || { th: fig.face > 0 ? D3.TURN : Math.PI - D3.TURN, w: 0, scYaw: null }; if (fig.pose.k3 && fig.pose.k3.yw) d = { ...d, th: d.th + fig.pose.k3.yw * fig.face }; const look = fig.look, pz1 = d.up ? d3Rise(fig.pose, d.up * clamp(1.3 - Math.abs(d3Wrap(fig.pose.spin || 0)) * 3, 0, 1)) : fig.pose, sty = d.sty || 0, pz2 = sty > 0.01 ? d3Guard(pz1, sty) : pz1, pz = d.live ? d3Live(pz2, d.live) : pz2;
   const ct = Math.cos(d.th), st = Math.sin(d.th), hip0 = -(LEG_UP + LEG_LOW - 1) - pz.bob * LEG_SCALE, cs = Math.cos(pz.spin || 0), sn = Math.sin(pz.spin || 0);
-  const PL = d.gr && Math.abs(d3Wrap(pz.spin || 0)) < 0.15 ? d3Plant([pz.legA, pz.legB], hip0, d.still) : { drop: 0, legs: [pz.legA, pz.legB] }, hipY = hip0 + PL.drop;
+  const K3 = pz.k3, LN = d.lens || (K3 && K3.z > 0.01 ? { D: 105, px: 0, py: 0, ph: 0.24, m: Math.min(1, K3.z) } : null);   // (in a fight: z = how much of the close-up lens, eased in; yw = turned that bit more to us)
+                                                     // (K3: a kick with real form - hips turned over, stood on the ball of the other foot. LN: seen through a real lens, close up, so a foot coming at it gets BIG. Both: Lance's Ultra Instinct, 82)
+  const PL = !K3 && d.gr && Math.abs(d3Wrap(pz.spin || 0)) < 0.15 ? d3Plant([pz.legA, pz.legB], hip0, d.still) : { drop: 0, legs: [pz.legA, pz.legB] }; if (K3 && (K3.g || K3.fl > 0.3 && d.gr)) PL.drop = clamp(D3_SOLE - 9 * Math.sin(K3.hl || 0) - hip0 - Math.max(...PL.legs.map(L => Math.cos(L[0]) * LEG_UP + Math.cos(L[0] - L[1]) * LEG_LOW)), -16, 16); const hipY = hip0 + PL.drop;
   const rot = p => { const x = p[0] * ct - p[2] * st, z = p[0] * st + p[2] * ct; return [x * cs - p[1] * sn, x * sn + p[1] * cs, z]; };
+  const lens = (x, y, z) => { const c = Math.cos(LN.ph), n = Math.sin(LN.ph), Y = (y + 50) * c + z * n, q = z * c - (y + 50) * n, s = LN.D / Math.max(LN.D - q, LN.D * 0.24); if (LN.m < 1) { const s0 = 1 + z / D3.PERSP, m = LN.m; return [lerp(x * s0, (x + LN.px) * s - LN.px, m), lerp(y * s0 + z * D3.TILT, (Y + LN.py) * s - LN.py - 50, m), lerp(z, q, m), lerp(s0, s, m)]; } return [(x + LN.px) * s - LN.px, (Y + LN.py) * s - LN.py - 50, q, s]; };
   let n = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  const put = (o, p, r) => { const q = rot([p[0], p[1] - hipY, p[2]]), s = 1 + q[2] / D3.PERSP, x = q[0] * s, y = (q[1] + hipY) * s + q[2] * D3.TILT, R = r * s, e = R + 6 + extra;
-    d3Buf[o] = x; d3Buf[o + 1] = y; d3Buf[o + 2] = q[2]; d3Buf[o + 3] = R;
+  const put = (o, p, r) => { const q = rot([p[0], p[1] - hipY, p[2]]), l = LN ? lens(q[0], q[1] + hipY, q[2]) : null, s = l ? l[3] : 1 + q[2] / D3.PERSP, x = l ? l[0] : q[0] * s, y = l ? l[1] : (q[1] + hipY) * s + q[2] * D3.TILT, R = r * s, e = R + 6 + extra;
+    d3Buf[o] = x; d3Buf[o + 1] = y; d3Buf[o + 2] = l ? l[2] : q[2]; d3Buf[o + 3] = R;
     if (x - e < x0) x0 = x - e; if (x + e > x1) x1 = x + e; if (y - e < y0) y0 = y - e; if (y + e > y1) y1 = y + e; };
   // a round-ended tube from a to b. side + flat = squash it along that direction; ol = how much outline it gets
   const cap = (a, b, ra, rb, col, side, flat = 1, ol = 1) => {
@@ -362,19 +369,20 @@ function d3Build(fig, opts, extra) {
     if (side) { const q = rot(side), l = Math.hypot(q[0], q[1], q[2]) || 1; d3Buf[o + 12] = q[0] / l; d3Buf[o + 13] = q[1] / l; d3Buf[o + 14] = q[2] / l; } else d3Buf[o + 12] = d3Buf[o + 13] = d3Buf[o + 14] = 0;
     d3Buf[o + 15] = side ? flat : 1;
   };
-  const tips = {}, tip = (k, p) => { const q = rot([p[0], p[1] - hipY, p[2]]), S = (look.scale || 1) * (fig.sizeMul || 1); tips[k] = { x: fig.x + q[0] * S, y: fig.y + (q[1] + hipY + q[2] * D3.TILT) * S }; };
+  const tips = {}, tip = (k, p) => { const q = rot([p[0], p[1] - hipY, p[2]]), S = (look.scale || 1) * (fig.sizeMul || 1); if (LN) { const l = lens(q[0], q[1] + hipY, q[2]); tips[k] = { x: fig.x + l[0] * S, y: fig.y + l[1] * S, s: l[3] }; return; } tips[k] = { x: fig.x + q[0] * S, y: fig.y + (q[1] + hipY + q[2] * D3.TILT) * S }; };
   const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
   const main = fig.color, skin = look.headColor || main, C = LEE;
-  const hip = [0, hipY, 0], sl = Math.sin(pz.lean), cl = Math.cos(pz.lean), up = [sl, -cl, 0]; let fw = [cl, sl, 0], Z = [0, 0, 1];
+  const hip = [0, hipY, 0], sl = Math.sin(pz.lean), cl = Math.cos(pz.lean), up = K3 ? [sl * Math.cos(K3.sl || 0), -cl * Math.cos(K3.sl || 0), Math.sin(K3.sl || 0)] : [sl, -cl, 0]; let fw = [cl, sl, 0], Z = [0, 0, 1];
+  if (K3) { const c = Math.cos(K3.tw || 0), s = Math.sin(K3.tw || 0), f0 = fw, z0 = [up[1] * f0[2] - up[2] * f0[1], up[2] * f0[0] - up[0] * f0[2], up[0] * f0[1] - up[1] * f0[0]]; fw = f0.map((v, i) => v * c - z0[i] * s); Z = z0.map((v, i) => v * c + f0[i] * s); }   // (his hips and shoulders turned over, about his spine)
   if (fig.pose.side) {                                                               // SIDE-ON (Lance's kick): his body turned about his spine till his chest (1) or his back (-1) is square to the camera - his head still looks where he's facing
     const a = Math.atan2(ct * fig.pose.side, st * cl * fig.pose.side), c = Math.cos(a), s = Math.sin(a), f0 = fw; fw = [f0[0] * c, f0[1] * c, s]; Z = [-f0[0] * s, -f0[1] * s, c];
   }
-  const chest = add(hip, up, TORSO), head = [chest[0] + sl * NECK, chest[1] - NECK, 0];
+  const chest = add(hip, up, TORSO), head = [chest[0] + sl * NECK, chest[1] - NECK, K3 ? chest[2] + up[2] * NECK : 0];
 
   const gi = look.lee ? null : look.gi;                                              // (LANCE: his gi)
   // LEGS: jumpsuit thighs, the ribbed leg warmers, then a sandal with a real foot on it
   const foot = (z, L, near) => {
-    const root = add(hip, fig.pose.side ? [Z[0], 0, Z[2]] : Z, z), lw = pz.legW || 0, dir = (t, k) => lw ? [Math.sin(t) * k * Math.cos(lw), Math.cos(t) * k, Math.sign(z) * (Math.sin(t) * k * Math.sin(lw) + k * 0.07)] : [Math.sin(t) * k, Math.cos(t) * k, z > 0 ? k * 0.07 : -k * 0.07], a2 = L[0] - L[1];   // (legW: a pose with his legs swung out to the sides, this far round)
+    const root = add(hip, fig.pose.side ? [Z[0], 0, Z[2]] : Z, z), lw = pz.legW || 0, ko = K3 ? (near ? K3.oA : K3.oB) || 0 : 0, dir = (t, k) => K3 ? [Math.sin(t) * k * Math.cos(ko), Math.cos(t) * k, Math.sin(t) * k * Math.sin(ko) + Math.sign(z) * k * 0.07] : lw ? [Math.sin(t) * k * Math.cos(lw), Math.cos(t) * k, Math.sign(z) * (Math.sin(t) * k * Math.sin(lw) + k * 0.07)] : [Math.sin(t) * k, Math.cos(t) * k, z > 0 ? k * 0.07 : -k * 0.07], a2 = L[0] - L[1];   // (legW: a pose with his legs swung out to the sides, this far round)
     const knee = add(root, dir(L[0], LEG_UP)), end = add(knee, dir(a2, LEG_LOW)), P = k => mix(knee, end, k);
     if (gi) {                                                                        // LANCE: baggy trousers tucked into tall boots
       const sh = [Math.sin(a2), Math.cos(a2), 0], on = Math.abs(pz.spin || 0) < 0.3 && end[1] > -10; tip(near ? 'fA' : 'fB', end);
@@ -385,7 +393,16 @@ function d3Build(fig, opts, extra) {
       if (fig.pose.side) {                                                           // SIDE-ON: the foot he stands on turned out with his body (toward the camera, and off away from the kick) - the kicking one flat out, toes up
         const v = on ? [st * 0.75 - 0.75, 0, ct * 0.75] : [Math.cos(a2), -Math.sin(a2), Math.sign(ct) * 0.3], q = Math.hypot(...v); toe = v.map(k => k / q); sole = on ? [0, 1, 0] : sh;
       }
+      if (K3) {                                                                      // (his kicks: the foot he's stood on is turned away, up on the ball of it. The other: r = rolled over, toes to the side; p = toes pointed)
+        const r = (near ? K3.rA : K3.rB) || 0, p = (near ? K3.pA : K3.pB) || 0, c = Math.cos(ko), s = Math.sin(ko);
+        if (on) { const h = K3.hl || 0, v = K3.pv || (z > 0 ? 0.16 : -0.16); toe = [Math.cos(v) * Math.cos(h), Math.sin(h), Math.sin(v) * Math.cos(h)]; sole = [-Math.cos(v) * Math.sin(h), Math.cos(h), -Math.sin(v) * Math.sin(h)]; }
+        else { const q = [Math.sin(a2) * c, Math.cos(a2), Math.sin(a2) * s], f = [Math.cos(a2) * c, -Math.sin(a2), Math.cos(a2) * s], g = [q[1] * f[2] - q[2] * f[1], q[2] * f[0] - q[0] * f[2], q[0] * f[1] - q[1] * f[0]], f2 = f.map((v, i) => v * Math.cos(r) + g[i] * Math.sin(r)); toe = f2.map((v, i) => v * Math.cos(p) + q[i] * Math.sin(p)); sole = q.map((v, i) => v * Math.cos(p) - f2[i] * Math.sin(p)); }
+      }
       const H = add(P(0.92), sole, 0.6), so = shade(gi.blue, 0.55);
+      if (K3 && LN) {                                                                // (close enough to see the bottom of his boot: a heel, and the tread)
+        const w = [toe[1] * sole[2] - toe[2] * sole[1], toe[2] * sole[0] - toe[0] * sole[2], toe[0] * sole[1] - toe[1] * sole[0]], dk = shade(gi.blue, 0.3), at = (t, k) => add(add(H, toe, t), sole, k);
+        cap(at(-1.8, 3.2), at(-0.4, 3.2), 3.3, 3.3, dk, sole, 0.42, 0.4); for (const t of [3.6, 5.8, 8, 10]) cap(add(at(t, 3.75), w, -2.1 + 0.05 * t), add(at(t, 3.75), w, 2.1 - 0.05 * t), 0.6, 0.6, dk, null, 1, 0);
+      }
       cap(add(H, toe, -1.5), add(H, toe, 7.5), 3.7, 3.4, gi.blue); cap(add(add(H, toe, -2), sole, 2.9), add(add(H, toe, 9), sole, 2.6), 3.7, 3.5, so, sole, 0.35, 0.6);
       return;
     }
@@ -405,6 +422,7 @@ function d3Build(fig, opts, extra) {
       cap(T, T, 6.7, 6.5, C.strap, td, 0.2, 0); cap(add(add(T, td, -4), Z, 6.4), add(add(T, td, 4), Z, 6.4), 3.3, 3.1, C.holster, Z, 0.6);
     }
   };
+  if (K3 && K3.lone) { foot(K3.lone === 'A' ? 4.6 : -4.6, PL.legs[K3.lone === 'A' ? 0 : 1], K3.lone === 'A'); return { n, x0, x1, y0, y1, tips, car: 0, hairC: null, lh: null, bowl: 0 }; }   // (just the one leg: where it was a moment ago)
   foot(-4.6, PL.legs[1], false); foot(4.6, PL.legs[0], true);
 
   if (gi) {                                                                          // LANCE'S BODY: the gi top, his undershirt at the neck, the sash and its tails
@@ -439,6 +457,7 @@ function d3Build(fig, opts, extra) {
     cap(root, el, 4.7, 4, main); cap(el, mix(el, hand, 0.8), 4, 3.7, main); cap(hand, hand, 4.3, 4.3, skin); };
   const sideZ = fig.pose.side ? Math.sign(ct) : 0;                                  // (side-on: his arm's on the camera's side of him, not lost behind his body)
   const arm = (root, [t, b], sd) => { if (pz.wide) { const c = Math.cos(pz.wide), n = Math.sin(pz.wide) * sd, at = (p, a, l, c1 = c, n1 = n) => [p[0] + Math.sin(a) * l * c1, p[1] + Math.cos(a) * l, p[2] + Math.abs(Math.sin(a)) * l * n1], e = at(root, t, 16), fw2 = pz.armW ?? pz.wide; drawArm(root, e, at(e, t - b, 15, Math.cos(fw2), Math.sin(fw2) * sd), sd); return; }   // (wide: an intro pose with the arms swung out to the sides, this far round. armW: the forearms, if they go another way)
+    if (K3 && K3.wa) { const c = Math.cos(K3.wa), n = Math.sin(K3.wa), at = (p, a, l) => [p[0] + Math.sin(a) * l * c, p[1] + Math.cos(a) * l, p[2] + Math.sin(a) * l * n], e = at(root, t, 16); drawArm(root, e, at(e, t - b, 15), sd); return; }
     const el = [root[0] + Math.sin(t) * 16, root[1] + Math.cos(t) * 16, root[2] + sd * 3.2 + sideZ * 5], a2 = t - b; drawArm(root, el, [el[0] + Math.sin(a2) * 15, el[1] + Math.cos(a2) * 15, el[2] - sd * 1.6 + sideZ * 6], sd); };
   const reach = (root, T, sd) => {                                                  // two bones to a point, the elbow hanging down and out
     let v = [T[0] - root[0], T[1] - root[1], T[2] - root[2]], D = Math.hypot(...v) || 0.01; const st2 = clamp(D / 30.5, 1, 1.18), l1 = 16 * st2, l2 = 15 * st2;
@@ -500,8 +519,8 @@ function d3Build(fig, opts, extra) {
   const hairC = opts.noHair ? null : ss ? look.ssjHair : gi ? bowlC : look.longHair || '#6b4426';
   let lh = null;                                                                      // (the hair meshes to draw)
   if (hairC) {
-    const rot0 = p => { const x = p[0] * ct - p[2] * st; return [x * cs - p[1] * sn, x * sn + p[1] * cs, p[0] * st + p[2] * ct]; }, H = rot([head[0], head[1] - hipY, 0]), e = 6 + extra;
-    const put3 = (V, w, X, Y, zz) => { const s = 1 + zz / D3.PERSP, x = X * s, y = (Y + hipY) * s + zz * D3.TILT; V[w] = x; V[w + 1] = y; V[w + 2] = zz;
+    const rot0 = p => { const x = p[0] * ct - p[2] * st; return [x * cs - p[1] * sn, x * sn + p[1] * cs, p[0] * st + p[2] * ct]; }, H = rot([head[0], head[1] - hipY, head[2]]), e = 6 + extra;
+    const put3 = (V, w, X, Y, zz) => { const l = LN ? lens(X, Y + hipY, zz) : null, s = 1 + zz / D3.PERSP, x = l ? l[0] : X * s, y = l ? l[1] : (Y + hipY) * s + zz * D3.TILT; V[w] = x; V[w + 1] = y; V[w + 2] = l ? l[2] : zz;
       if (x - e < x0) x0 = x - e; if (x + e > x1) x1 = x + e; if (y - e < y0) y0 = y - e; if (y + e > y1) y1 = y + e; };
     lh = [lhMesh(ss ? (fig.lanceForm === 2 ? 'ss2' : 'ss1') : gi ? 'bowl' : 'slick')]; lhPlace(lh[0], H, rot0, put3);
     if (!gi) { lh.push(hrTail(H, rot0, d.hair, pz.lean, pz.spin || 0, put3)); const T = HR.T, t = (k, y) => add(head, [T[0] * k - 0.4, T[1] * k + y, 0]); cap(t(13.6, 0), t(16.2, -0.3), 3.5, 3.1, '#b3262e'); }   // (the red tie)
@@ -539,7 +558,7 @@ function d3Draw(fig, opts) {
   const hc = d3Col(b.hairC || '#000000');
   const pass = (ol, col) => { const c = col ? d3Col(col) : null;
     for (const [pr, u] of b.lh ? [[D3.pr, D3.u], [LNH.pr, LNH.u]] : [[D3.pr, D3.u]]) {
-      gl.useProgram(pr); gl.uniform4f(u.box, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, bw / 2, bh / 2); gl.uniform1f(u.ol, ol); if (c) gl.uniform4f(u.flat, c[0], c[1], c[2], 1); else gl.uniform4f(u.flat, 0, 0, 0, 0); gl.uniform4f(u.nk, ...(D3.noir || NOIR0));
+      gl.useProgram(pr); gl.uniform4f(u.box, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, bw / 2, bh / 2); gl.uniform1f(u.ol, ol); if (c) gl.uniform4f(u.flat, c[0], c[1], c[2], 1); else if (D3.ink) gl.uniform4f(u.flat, ...D3.ink.c, 2); else gl.uniform4f(u.flat, 0, 0, 0, 0); gl.uniform4f(u.nk, ...(D3.ink ? D3.ink.L : D3.noir || NOIR0));
       if (u === D3.u) { gl.bindVertexArray(null); gl.drawElementsInstanced(gl.TRIANGLES, D3.idx, gl.UNSIGNED_SHORT, 0, b.n); }
       else { gl.uniform3f(u.col, hc[0], hc[1], hc[2]); gl.uniform1f(u.bowl, b.bowl); for (const M of b.lh) { gl.bindVertexArray(M.vao); gl.drawElements(gl.TRIANGLES, M.I.length, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null); }
     } if (b.jobs) R3.pass(gl, b, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, bw / 2, bh / 2], ol, c); };
@@ -547,7 +566,7 @@ function d3Draw(fig, opts) {
   else { if (pend) pass(line, pend.c); pass(0, opts.tint || null); if (b.jobs && opts.tint && b.nAll > b.nE) { gl.bindBuffer(gl.ARRAY_BUFFER, D3.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d3Buf, b.nE * D3_F, (b.nAll - b.nE) * D3_F); gl.useProgram(D3.pr); gl.uniform4f(D3.u.flat, ...d3Col(opts.eye), 1); gl.bindVertexArray(null); gl.drawElementsInstanced(gl.TRIANGLES, D3.idx, gl.UNSIGNED_SHORT, 0, b.nAll - b.nE); } }
   ctx.save(); ctx.globalAlpha = opts.alpha ?? 1; ctx.imageSmoothingEnabled = true;
   ctx.translate(fig.x, fig.y); ctx.scale(S * (1 + sq * 0.5), S * (1 - sq * 0.5));
-  if (b.under) b.under(); if (b.trail && b.trail.length && opts.bladeOf && !opts.tint) R3.trails(b, opts.bladeOf);
+  if (b.under && !D3.ink) b.under(); if (b.trail && b.trail.length && opts.bladeOf && !opts.tint) R3.trails(b, opts.bladeOf);
   ctx.drawImage(D3.cv, 0, D3.size - h, w, h, b.x0, b.y0, bw, bh); ctx.restore(); D3.n++;
   if (sk) { let P = D3S.m.get(sk); if (!P) { if (D3S.m.size >= 60) D3S.m.clear(); D3S.m.set(sk, P = { cv: document.createElement('canvas') }); } const c = P.cv.getContext('2d'); if (P.cv.width < w || P.cv.height < h) { P.cv.width = Math.max(P.cv.width, w); P.cv.height = Math.max(P.cv.height, h); } else c.clearRect(0, 0, P.cv.width, P.cv.height);
     c.drawImage(D3.cv, 0, D3.size - h, w, h, 0, 0, w, h); Object.assign(P, { look: fig.look, t: time - Math.random() * 0.02, w, h, x: b.x0, y: b.y0, bw, bh, sx: S * (1 + sq * 0.5), sy: S * (1 - sq * 0.5) }); }

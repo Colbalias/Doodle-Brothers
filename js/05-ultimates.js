@@ -1504,7 +1504,7 @@ function rgTrail(f, a, key, color, life) {
   a[key] = { x: f.x, y: f.y };
 }
 // =====================================================================
-//  LANCE'S SIDE ULTIMATE (SIDE + ult): ENDLESS KI BLADE
+//  LANCE JR'S SIDE ULTIMATE (SIDE + ult): ENDLESS KI BLADE (it was Lance's, till he got NIGHT LION, below)
 //  A DASH CATCH: he lights a sword (a real handle, a blade of ki) and cuts across them as he dashes. (Dodge it, or PERFECT BLOCK it to repel him.) If it
 //  lands, the song starts (sounds/battle/lance-ki-blade.mp3 = the song's 0:51 - 1:16, with 128 half-beats (16 whole bars) cut
 //  out of the flurry from 7.59 s, so it's 12.25 s long). On its clock, in REAL seconds:
@@ -1556,7 +1556,7 @@ const KB_V = {   // them
   hang:   pose({ lean: -0.15, bob: -4, armA: [-0.5, 0.3], armB: [-0.8, 0.3], legA: [0.35, 0.5], legB: [-0.15, 0.6] }),
   hitB:   pose({ lean: 0.5, bob: -6, armA: [-1.2, 0.5], armB: [2.4, -0.4], legA: [0.2, 0.9], legB: [-0.8, 0.5] }),
 };
-CHARACTERS.LANCE.sideUlt = { name: 'ENDLESS KI BLADE', kiBlade: true };
+const KI_BLADE_ULT = { name: 'ENDLESS KI BLADE', kiBlade: true };   // (given to him in 36-lance-jr.js)
 function playKbSong(f) {
   stopKbSong(f);
   if (!soundOn) return null;
@@ -1597,6 +1597,71 @@ function startKiBlade(f) {
   f.flight = null; f.vx = f.vy = 0; f.running = false;
   f.action = { type: 'kiBlade', t: 0, ph: 'dash', victim: null, F: f.face, pose: KB_P.wind, lit: 0, waves: [], arcs: [], caught: [], starts: [], ev: new Set(), cam: null };
   sfx.beam(0.4);
+}
+// =====================================================================
+//  LANCE'S SIDE ULTIMATE (SIDE + ult): NIGHT LION
+//  He drops into a crouch and his ki boils up red, line by line, into a LION with him inside it - then he goes, boot first, and
+//  the lion goes with him. The lion's head is what hits (dodge it, or PERFECT BLOCK it to repel him). If it lands, on its own
+//  clock, in REAL seconds:
+//    0 - 0.42      his BOOT goes into their ribs
+//    0.42 - 1.15   he drives them along on the end of it, the lion tearing at them all the way
+//    1.15 - 1.75   the lion opens its jaws, and at 1.52 they SHUT on them
+//    1.75 - 2.62   the whole lion goes up at once
+//    2.62          they're launched out of it (and the blast catches anyone else standing close)
+//  1 v 1, it's seen through a camera of its own (85-night-lion-3d.js: only the drawing). With anyone else still fighting, or no
+//  3D, it plays out on the stage just the same.
+// =====================================================================
+const NIGHT_LION = { wind: 0.36, v: 2000, time: 0.42, r: 84, ahead: 80, up: 56, rise: 26, miss: 0.6, gap: 66,
+  drive: 0.42, jaws: 1.15, bite: 1.52, boom: 1.75, out: 2.62, len: 2.72, far: 420, hits: 8, blast: 220,
+  dmg: { catch: 7, drive: 0.9, bite: 9 },
+  koAt: 220,                                                                   // (THE KILL: a sure KO on anyone at this % or more WHEN HE CAUGHT THEM - below it, a launch that doesn't kill)
+  end: { dmg: 9, base: 520, growth: 0.5, angle: 42, ultFinal: true },
+  endOther: { dmg: 6, base: 560, growth: 0.5, angle: 45, ultHit: true } };
+const NL_P = {   // him
+  wind: pose({ lean: 1.0, bob: -26, armA: [0.75, 0.05], armB: [-1.5, -0.2], legA: [1.25, 1.75], legB: [-0.75, 0.9] }),                // down on his hand, like a sprinter in the blocks
+  dig:  pose({ lean: 1.15, bob: -30, armA: [0.65, 0.1], armB: [-1.8, -0.2], legA: [1.4, 2.0], legB: [-0.95, 0.75] }),               // ...and a bit lower, just before he goes
+  kick: pose({ lean: -0.85, bob: 0, armA: [-0.95, -0.7], armB: [1.9, -1.3], legA: [1.55, 0], legB: [1.15, 2.3] }),                     // THE KICK: laid back behind his own boot
+  push: pose({ lean: -0.7, bob: -2, armA: [-1.5, -0.4], armB: [1.6, -1.2], legA: [1.6, 0.12], legB: [0.9, 2.2] }),
+  done: pose({ lean: 0.25, bob: -14, armA: [-0.8, -0.6], armB: [0.8, -0.8], legA: [0.95, 0.9], legB: [-0.8, 0.5] }),
+};
+const NL_V = {   // them
+  fold: pose({ lean: 0.95, bob: -4, armA: [1.7, -0.3], armB: [1.4, -0.4], legA: [1.25, 0.3], legB: [0.9, 0.4] }),                    // bent double round it
+  drag: pose({ lean: 0.55, bob: -4, armA: [2.2, -0.2], armB: [1.7, -0.5], legA: [1.0, 0.5], legB: [0.5, 0.7] }),
+  hang: pose({ lean: -0.45, bob: -2, armA: [2.4, -0.2], armB: [-1.9, 0.3], legA: [0.7, 0.4], legB: [-0.4, 0.8] }),
+};
+CHARACTERS.LANCE.sideUlt = { name: 'NIGHT LION', nightLion: true };
+const nlEnd = (h, start) => start >= NIGHT_LION.koAt ? { ...h, koAt: 0.001 } : { ...h, noCrit: true };   // (start: their % before any of this ultimate's damage)
+// ITS ROAR, made from scratch: a rough low voice, a throat round it that opens and shuts, and breath over the top. (deep: 1 = the usual size, more = bigger)
+function sfxLion(vol = 1, len = 0.9, deep = 1) {
+  if (!soundOn || !actx) return;
+  const ac = actx, t = ac.currentTime, out = ac.createGain(), pre = ac.createGain(), shape = ac.createWaveShaper(), curve = new Float32Array(257);
+  for (let i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 3.2);
+  shape.curve = curve; pre.gain.value = 0.55;
+  out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5 * vol, t + 0.07); out.gain.setValueAtTime(0.5 * vol, t + len * 0.5); out.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  for (const [k, g] of [[1, 0.5], [1.012, 0.4], [0.5, 0.55]]) {                                                      // the voice
+    const o = ac.createOscillator(), a = ac.createGain(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(78 * k / deep, t); o.frequency.exponentialRampToValueAtTime(136 * k / deep, t + len * 0.22); o.frequency.exponentialRampToValueAtTime(58 * k / deep, t + len);
+    a.gain.value = g; o.connect(a).connect(pre); o.start(t); o.stop(t + len + 0.02);
+  }
+  const rough = ac.createGain(), lfo = ac.createOscillator(), amt = ac.createGain();                                // the rattle in it
+  rough.gain.value = 0.62; amt.gain.value = 0.38; lfo.type = 'triangle'; lfo.frequency.setValueAtTime(38, t); lfo.frequency.linearRampToValueAtTime(21, t + len);
+  lfo.connect(amt).connect(rough.gain); lfo.start(t); lfo.stop(t + len + 0.02);
+  if (noiseBuf) { const n = ac.createBufferSource(), a = ac.createGain(); n.buffer = noiseBuf; n.loop = true; a.gain.value = 0.42; n.connect(a).connect(pre); n.start(t); n.stop(t + len + 0.02); }   // the breath
+  pre.connect(rough).connect(shape);
+  for (const [f0, f1, f2, q, g] of [[300, 640, 260, 2.2, 1.0], [800, 1350, 620, 3, 0.6], [2300, 2900, 1900, 2.5, 0.22]]) {   // the throat and the mouth
+    const b = ac.createBiquadFilter(), a = ac.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0 / deep, t); b.frequency.linearRampToValueAtTime(f1 / deep, t + len * 0.25); b.frequency.linearRampToValueAtTime(f2 / deep, t + len);
+    a.gain.value = g; shape.connect(b).connect(a).connect(out);
+  }
+  out.connect(audioOut());
+}
+function startNightLion(f) {
+  const dir = f.lastInp && f.lastInp.dir;
+  if (f.controller === 'dummy') { const o = nearestFoe(f); if (o) f.face = Math.sign(o.x - f.x) || f.face; }
+  else if (dir) f.face = dir;                                      // (the way he's holding)
+  const low = f.ground && f.y >= STAGE.y - 1 && !wideFloor();
+  f.flight = null; f.vx = f.vy = 0; f.running = false;
+  f.action = { type: 'nightLion', t: 0, ph: 'dash', victim: null, F: f.face, pose: NL_P.wind, lit: 0, y0: f.y, x0: f.x, low, ev: new Set(), cam: null };
+  sfx.beam(0.4); sfxLion(0.5, 0.5, 1.3);
 }
 // ================= FLAME KING: AMATERASU (SIDE + I, transformed) - THE BLACK FLAME =================
 // The match stops. Close in on his face: his eye shut... a tear of blood runs down... the eye SNAPS OPEN, its black heart
@@ -1647,7 +1712,7 @@ function amaIgnite(t, by) {
   if (!t.amaBurn) { t.amaBurn = { by, tick: AMA.burn.every }; painTexts.push({ x: t.x, y: t.y - 120, t: 0.9, max: 0.9, text: 'AMATERASU', big: true }); }
   else t.amaBurn.by = by;
 }
-// TRANSFORMED FLAME KING: wreathed in a blazing aura, and every hit he lands sets them BURNING: FK_TF_BURN.dmg every .every
+// TRANSFORMED FLAME KING: wreathed in a blazing aura (drawn in 86-auras-3d.js), and every hit he lands sets them BURNING: FK_TF_BURN.dmg every .every
 // seconds for .time seconds (a new hit starts it again)
 const FK_TF_BURN = { time: 3, every: 0.5, dmg: 0.6 };
 function fkTfIgnite(t, by) {
@@ -1657,9 +1722,9 @@ function fkTfIgnite(t, by) {
 }
 function fkTfStep(f, dt) {
   if (f.ground && f.corkAir) f.corkAir = false;                     // (COLBY: his air Corkscrew Kick's lift comes back when he lands)
-  if (f.char === 'FLAMEKING' && f.transformed && !f.minion && f.respawnTimer <= 0 && !f.out) {   // THE AURA: real fire rising off him
+  if (f.char === 'FLAMEKING' && f.transformed && !f.minion && f.respawnTimer <= 0 && !f.out) {   // a few embers rising off him (the aura's the fire now: loose flames all over him hid him)
     const sc = (f.look && f.look.scale) || 1;
-    for (let n = fkRate(110, dt); n--;) fkEmit(f.x + (Math.random() - 0.5) * 54 * sc, f.y - Math.random() * 105 * sc, (Math.random() - 0.5) * 50, -150 - Math.random() * 170, 6 + Math.random() * 7, 0.22 + Math.random() * 0.14);
+    for (let n = fkRate(8, dt); n--;) fkEmit(f.x + (Math.random() < 0.5 ? -1 : 1) * (24 + Math.random() * 14) * sc, f.y - Math.random() * 105 * sc, (Math.random() - 0.5) * 50, -150 - Math.random() * 170, 3 + Math.random() * 3, 0.22 + Math.random() * 0.14);
   }
   const B = f.tfBurn; if (!B) return;
   if (f.respawnTimer > 0 || f.out || f.dead || (B.t -= dt) <= 0) { f.tfBurn = null; return; }
@@ -1792,7 +1857,7 @@ function drawAmaCut(f) {
   }
 }
 // is he / are they in the middle of it? (nothing else can touch or move either of them till it's over)
-const sceneHeld = f => !!(f && f.action && (f.action.type === 'fallSun' || f.action.type === 'fsVictim' || f.action.type === 'kiBladeVictim' || (f.action.type === 'kiBlade' && f.action.ph === 'scene')));
+const sceneHeld = f => !!(f && f.action && (f.action.type === 'fallSun' || f.action.type === 'fsVictim' || f.action.type === 'kiBladeVictim' || f.action.type === 'lionVictim' || ((f.action.type === 'kiBlade' || f.action.type === 'nightLion') && f.action.ph === 'scene')));
 // where it all happens, worked out once, as he catches them: gy = the floor, D = the way they're taken, edge = where he stops
 function kbPlaces(f, v) {
   const ringStage = !!stageDef.ring, pit = !!stageDef.pit, K = KI_BLADE;
@@ -2141,6 +2206,119 @@ function drawKiBlade() {
     if (!sketch) { ctx.fillStyle = bodyColorOf(f); ctx.beginPath(); ctx.arc(fist.x, fist.y, 4.6 * B.S, 0, Math.PI * 2); ctx.fill(); }   // (his fist, closed round the grip)
   }
 }
+// NIGHT LION: how wide a floor there is to drive them along
+function nlPlaces(f, v) {
+  const ringStage = !!stageDef.ring, L = ringStage ? ringL() : stageL(), R = ringStage ? ringR() : stageR(), gy = ringStage ? ringTop() : STAGE.y;
+  return { gy, x1: clamp(clamp(v.x, L + 60, R - 60) + f.face * NIGHT_LION.far, L + 90, R - 90) };
+}
+function nlCatch(f, a, v) {                                        // THE BOOT LANDS
+  const K = NIGHT_LION, F = a.F, pw = powerOf(f) * (f.ultPower || 1) * (CHAR_DMG[f.char] || 1);
+  stopKameCharge(v); stopShotCharge(v);
+  Object.assign(a, nlPlaces(f, v));
+  Object.assign(a, { ph: 'scene', t: 0, songT: 0, victim: v, startDmg: v.damage, vx0: v.x, vy0: v.y, fx0: f.x, fy0: f.y, n: 0, pc: null, freeze: !fighters.some(o => o !== f && o !== v && !o.minion && !o.out && !o.dead && !(o.halo > 0)) });   // (freeze: only the two of them left - the match waits, and it gets its own camera)
+  Object.assign(v, { vx: 0, vy: 0, shielding: false, flight: null, running: false, crouching: false });
+  v.action = { type: 'lionVictim', t: 0, by: f, pose: NL_V.fold }; v.face = -F;
+  f.vx = f.vy = 0;
+  v.damage += K.dmg.catch * pw; v.hitFlash = 0.2; v.lastHitBy = f; v.lastHitAt = time;
+  burst(v.x, v.y - 55, ['#ff3a1e', '#ffd08a', '#ffffff'], 40, F > 0 ? 0 : Math.PI, 0.7, 1200, { grav: 0 }); ring(v.x, v.y - 55);
+  hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 24); camPunch = 1; sfx.huge(); sfx.clash();
+}
+function nlFinish(f, a, v, pw) {                                  // ...and they come out of the other side of it
+  const K = NIGHT_LION, x = v.x, y = v.y - 50;
+  a.ended = true; a.victim = null; a.cam = null; a.freeze = false; v.action = null;
+  knock(v, nlEnd(K.end, a.startDmg), a.F, pw, x, y, { fighter: f }); v.lastHitBy = f; v.lastHitAt = time;
+  for (let q = 0; q < 3; q++) auraWaves.push({ x, y, t: -q * 0.05, dur: 0.5, max: 170 + 90 * q, color: q === 1 ? '#ffe2b0' : '#ff3a1e' });
+  burst(x, y, ['#ff3a1e', '#ffb04a', '#ffffff'], 60, a.F > 0 ? 0 : Math.PI, 0.8, 1400, { grav: 0 });
+  impactFrame = Math.max(impactFrame, 0.1); impactAt = { x, y, ang: 0, all: false, focus: true };
+  hitstop = Math.max(hitstop, 0.14); shake = Math.max(shake, 30); camPunch = 1; sfx.huge();
+  for (const t of fighters) {                                      // (anyone else stood in it)
+    if (t === f || t === v || allies(f, t) || t.respawnTimer > 0 || t.out || t.dead || t.poofT > 0 || t.halo > 0 || isIntangible(t) || !circleHitsFighter(x, y, K.blast, t)) continue;
+    applyHit(t, nlEnd(K.endOther, t.damage), Math.sign(t.x - x) || a.F, powerOf(f) * (f.ultPower || 1), t.x, t.y - 50, { by: f });
+    if (f.action !== a) return;
+  }
+}
+function stepNightLion(f, a, dt) {
+  const K = NIGHT_LION, F = a.F, pw = powerOf(f) * (f.ultPower || 1) * (CHAR_DMG[f.char] || 1), ev = k => (a.ev.has(k) ? false : (a.ev.add(k), true));
+  f.vx = f.vy = 0;
+  if (a.ph === 'dash') {                                          // ---- THE LION, AND THE DASH ----
+    f.face = F;
+    if (a.t < K.wind) {
+      const u = a.t / K.wind; a.lit = u; a.pose = { ...lerpPose(NL_P.wind, NL_P.dig, u), raw: true };
+      if (Math.random() < dt * 60) { const g = Math.random() * Math.PI * 2, r = 90 + Math.random() * 60; particles.push({ x: f.x + Math.cos(g) * r, y: f.y - 45 + Math.sin(g) * r * 0.7, vx: -Math.cos(g) * r * 3.4, vy: -Math.sin(g) * r * 2.4, life: 0.26, max: 0.26, size: 2 + Math.random() * 3, color: Math.random() < 0.6 ? '#ff3a1e' : '#ffc0a0', type: 'bit', grav: 0 }); }
+      return;
+    }
+    a.lit = 1;
+    if (ev('go')) { sfx.whoosh(true); sfxLion(1, 0.95); burst(f.x, f.y - 40, ['#ff3a1e', '#ffc0a0', '#ffffff'], 26, F > 0 ? Math.PI : 0, 0.7, 800, { grav: 0 }); if (f.ground) dust(f.x, f.y, 10, 1.6); shake = Math.max(shake, 8); f.ground = false; f.onPlatform = null; }
+    const u = clamp((a.t - K.wind) / K.time, 0, 1);
+    a.pose = { ...lerpPose(NL_P.dig, NL_P.kick, easeOut(clamp(u / 0.16, 0, 1))), raw: true };
+    let nx = f.x + F * K.v * dt;
+    if (a.low) nx = clamp(nx, Math.min(a.x0, STAGE.x + 12), Math.max(a.x0, STAGE.x + STAGE.w - 12));   // (stops at the edge)
+    f.x = nx; f.y = a.y0 - K.rise * easeOut(clamp(u / 0.2, 0, 1)); f.ground = false; rgTrail(f, a, 'pc', '#ff3a1e', 0.2);
+    const hx = f.x + F * K.ahead, hy = f.y - K.up;
+    ubSweep(f, hx, hy, K.r, 8 * pw, F, a, 'nightLion');
+    for (const t of fighters) {
+      if (t === f || a.ev.has(t) || allies(f, t) || t.respawnTimer > 0 || t.out || t.dead || t.poofT > 0 || t.halo > 0 || isIntangible(t)) continue;
+      if (!circleHitsFighter(hx, hy, K.r, t)) continue;
+      if (dashUltParried(f, t, hx, hy)) { if (f.action === a) f.action = { type: 'land', t: 0, dur: K.miss }; return; }   // (a perfect block repels it)
+      if (t.minion || powerUpLocked(t) || unstoppable(t)) {        // (a clone, or someone who can't be held: just the hit - he carries on)
+        a.ev.add(t); applyHit(t, { dmg: 8, base: 300, growth: 3, angle: 40, ultHit: true }, F, powerOf(f) * (f.ultPower || 1), hx, hy, { fighter: f });
+        if (f.action !== a) return;
+        continue;
+      }
+      nlCatch(f, a, t); return;
+    }
+    if (u >= 1) { painTexts.push({ x: f.x, y: f.y - 140, t: 0.6, max: 0.6, text: 'MISSED!', big: false }); f.action = { type: 'land', t: 0, dur: K.miss }; }
+    return;
+  }
+  // ---- IT CONNECTED ----
+  a.songT += dt / uiRealRate();
+  const T = a.songT; let v = a.victim;
+  if (v && (!fighters.includes(v) || v.respawnTimer > 0 || v.out)) v = a.victim = null;
+  if (!v && !a.ended) { f.action = { type: 'land', t: 0, dur: 0.3 }; return; }   // (they're gone)
+  a.lit = 1; f.face = F; f.onPlatform = null;
+  if (v) {
+    const hit = (d, flash) => { v.damage += d * pw; v.hitFlash = flash; v.lastHitBy = f; v.lastHitAt = time; };
+    const m = rgSmooth(clamp((T - 0.3) / (K.jaws + 0.1 - 0.3), 0, 1)), sink = easeOut(clamp(T / 0.12, 0, 1)), jit = T < K.jaws ? Math.sin(T * 90) * 3 : 0;
+    v.x = lerp(a.vx0, a.x1, m); v.y = lerp(a.vy0, a.gy, rgSmooth(clamp(T / 0.7, 0, 1))) - 34 * Math.sin(Math.PI * clamp((T - 0.3) / (K.boom - 0.3), 0, 1));
+    f.x = lerp(a.fx0, v.x - F * (K.gap - 12 * sink), clamp(T / 0.08, 0, 1)); f.y = lerp(a.fy0, v.y - 6, clamp(T / 0.1, 0, 1)); v.x += jit; v.face = -F; f.ground = v.ground = false;
+    a.pose = { ...lerpPose(NL_P.kick, NL_P.push, clamp((T - 0.3) / 0.5, 0, 1)), raw: true };
+    a.pose.lean += 0.05 * Math.sin(T * 21); a.pose.armA = [a.pose.armA[0] + 0.12 * Math.sin(T * 17), a.pose.armA[1]];
+    const sh = Math.sin(T * 26); v.action.pose = { ...lerpPose(lerpPose(NL_V.fold, NL_V.drag, 0.5 + 0.5 * sh), NL_V.hang, clamp((T - K.bite) / 0.12, 0, 1)), raw: true };
+    if (T >= K.drive && T < K.jaws) {                              // driven along on it
+      const n = Math.min(K.hits, 1 + Math.floor((T - K.drive) / (K.jaws - K.drive) * K.hits));
+      while (a.n < n) { a.n++; hit(K.dmg.drive, 0.05); burst(v.x, v.y - 55, ['#ff3a1e', '#ffd08a'], 8, F > 0 ? Math.PI : 0, 0.9, 700, { grav: 0 }); shake = Math.max(shake, 9); if (a.n % 2) sfx.hit(0.45); }
+      rgTrail(f, a, 'pc', '#ff3a1e', 0.16);
+      if ((a.dustT = (a.dustT || 0) - dt) <= 0) { a.dustT = 0.05; if (Math.abs(v.y - a.gy) < 60) dust(v.x, a.gy, 3, 1.2); }
+    }
+    if (T >= K.drive && ev('roar')) sfx.whoosh(true);
+    if (T >= K.jaws && ev('jaws')) sfxLion(1.1, 0.62, 1.1);
+    if (T >= K.bite && ev('bite')) { hit(K.dmg.bite, 0.2); shake = Math.max(shake, 26); sfx.slam(); sfx.huge(); burst(v.x, v.y - 55, ['#ff3a1e', '#ffffff'], 34, 0, Math.PI * 2, 900, { grav: 0 }); }
+    if (T >= K.boom && ev('boom')) { shake = Math.max(shake, 30); camPunch = 1; sfx.huge(); sfx.beam(0.8); sfxLion(1.2, 1.1, 1.35); for (let q = 0; q < 3; q++) auraWaves.push({ x: v.x, y: v.y - 50, t: -q * 0.12, dur: 0.6, max: 200 + 60 * q, color: q % 2 ? '#ffe2b0' : '#ff3a1e' }); }
+    if (T >= K.boom) { shake = Math.max(shake, 8); v.action.pose = { ...NL_V.hang, raw: true }; }
+    if (T >= K.out) nlFinish(f, a, v, pw);
+    if (f.action !== a) return;
+  } else { f.x -= F * 160 * dt; a.pose = { ...lerpPose(NL_P.push, NL_P.done, clamp((T - K.out) / 0.1, 0, 1)), raw: true }; }
+  const duel = v && !fighters.some(o => o !== f && o !== v && !o.minion && !o.out && !allies(f, o));   // (the camera: only when it's just the two of them)
+  a.cam = !duel ? null : { x: v.x - F * 20, y: v.y - 60, z: T < K.boom ? 1.35 : 1.1, speed: 9 };
+  if (T >= K.len) f.action = { type: 'land', t: 0, dur: 0.35 };
+}
+// THE LION, FLAT (SKETCH and PIXEL mode, or no 3D: 85-night-lion-3d.js draws the real one): a head, jaws and mane in one line round him
+function nlFlat(f, a, over) {
+  const F = a.F, T = a.songT || 0, scene = a.ph === 'scene', k = scene ? clamp((NIGHT_LION.out - T) / 0.4, 0, 1) : clamp(a.lit || 0, 0, 1), go = scene || a.t > NIGHT_LION.wind, jaw = scene ? (T < NIGHT_LION.jaws ? 0.55 : T < NIGHT_LION.bite ? 0.9 : 0.05) : go ? 0.7 : 0.15 + 0.2 * k;
+  if (k <= 0) return;
+  ctx.save(); ctx.translate(f.x + F * 8, f.y - 56); ctx.scale(F * (0.7 + 0.3 * k), 0.7 + 0.3 * k); ctx.lineJoin = 'round'; ctx.globalAlpha = k * (over ? 0.28 : 0.8);
+  const m = [], n = 13; for (let i = 0; i <= n * 2; i++) { const g = lerp(-1.15, -Math.PI * 2 + 1.0, i / (n * 2)), r = i % 2 ? 84 : 128 + 16 * Math.sin(i * 2.1 + time * 17), q = go ? Math.max(0, -Math.cos(g)) * 90 * (i % 2 ? 0.2 : 1) : 0; m.push([Math.cos(g) * r * 0.85 - 14 - q, Math.sin(g) * r]); }
+  ctx.fillStyle = '#c4122a'; ctx.strokeStyle = over ? '#ff3a4e' : '#ffc4b4'; ctx.lineWidth = 3;
+  const shape = (P, fill = true) => { ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); if (fill && !sketch) { const g = ctx.globalAlpha; ctx.globalAlpha = g * 0.5; ctx.fill(); ctx.globalAlpha = g; } ctx.stroke(); };
+  shape(m);
+  shape([[-20, -52], [22, -62], [48, -44], [92, -34], [106, -22], [104, -2], [70, 2], [30, 6], [0, 6]]);                                 // the top of its head
+  ctx.save(); ctx.translate(4, 6); ctx.rotate(jaw * 0.8); shape([[0, 0], [34, 8], [84, 4], [90, 20], [62, 34], [10, 28]]); shape([[70, 5], [74, -14], [80, 5]]); ctx.restore();
+  shape([[80, 0], [86, 20], [92, 0]]); shape([[56, 2], [60, 14], [65, 2]]);
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(30, -40); ctx.lineTo(54, -32); ctx.lineTo(36, -28); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawNightLionBack() { for (const f of fighters) { const a = f.action; if (a && a.type === 'nightLion' && f.respawnTimer <= 0) nlFlat(f, a, false); } }
+function drawNightLion() { for (const f of fighters) { const a = f.action; if (a && a.type === 'nightLion' && f.respawnTimer <= 0) nlFlat(f, a, true); } }
 // =====================================================================
 //  FLAME KING'S COMEBACK: FALLING SUN
 //  Knocked out - on ANY stock - with a FULL meter (once a match): he hangs right where he went out, and burns. On the song's

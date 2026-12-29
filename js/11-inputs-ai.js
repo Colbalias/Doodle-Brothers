@@ -423,7 +423,7 @@ const AI_CB = {
   COLBALIAS: { used: f => f.madCbUsed, need: ULT_MAX / 2 },      // THE ENDLESS ARMY - last stock, ONE bar is enough
   AIDEN:     { used: f => f.heelCbUsed, two: true },             // CAGE MATCH - either of his last TWO stocks
   LANCE:     { used: f => f.sgUsed, lance: true },               // SUPER SAIYAN GOD - his SECOND or LAST stock
-  HUNTER:    { used: () => false, rage: true },                  // LEGENDARY 3 - last stock, at Legendary with full RAGE
+  HUNTER:    { used: () => false, rage: true },                  // LEGENDARY 3 - either of his last TWO stocks: a full ult meter (any form), or Legendary with full RAGE
 };
 // is their comeback LIVE right now (would it fire if they were knocked out this second, meter aside)? and is there
 // still a later stock it could come on?
@@ -431,7 +431,7 @@ function aiCbLive(f) {
   const R = AI_CB[f.char];
   if (!R || f.minion || ultBallMode() || R.used(f)) return null;
   const inf = !isFinite(f.stocks), last = f.stocks === 1;
-  if (R.rage) return last && f.hForm === 2 ? { later: false } : null;
+  if (R.rage) return f.stocks <= 2 && (f.hForm || 0) < 3 ? { later: !last } : null;
   if (R.any) return { later: inf || !last };
   if (R.two) return inf || f.stocks <= 2 ? { later: !inf && f.stocks === 2 } : null;
   if (R.lance) { const st0 = gameOptions.stocks > 0 ? gameOptions.stocks : Infinity; return inf || !isFinite(st0) || last || f.stocks === st0 - 1 ? { later: !inf && !last } : null; }
@@ -439,7 +439,7 @@ function aiCbLive(f) {
 }
 // HOLD: don't spend the meter its comeback needs
 function aiCbHold(f) {
-  const C = aiCbLive(f); if (!C || AI_CB[f.char].rage) return false;
+  const C = aiCbLive(f); if (!C || (AI_CB[f.char].rage && hL3Rage(f))) return false;   // (Hunter with his RAGE full: that pays for it, the ult meter's free to use)
   return !C.later || (f.damage || 0) >= AI_CB.holdAt;
 }
 // ARMED: the comeback would fire if they went out right now - and they're in KO range
@@ -1323,7 +1323,7 @@ function aiDecide(f, o, ai, L) {
   if (CHARACTERS[f.char].uiTransform && f.ground && !f.transformed && (f.ult || 0) < ULT_MAX && adx > (cbCharge ? 340 : 480) && !(oa && oa.type === 'attack') && Math.random() < (cbCharge ? 0.3 : 0.18)) {
     ai.down = true; ai.dir = 0; ai.tapSpc = true; ai.holdBtn = 'spc'; ai.hold = 1.2 + Math.random() * 2.3; return;
   }
-  if (ultBallMode() && f.ultBall && Math.random() < 0.08 && aiUltGo(f, ai, o, adx, dy, toward, oa, true)) return;   // ULT BALL: any of their ultimates that reaches them from here   // (Lance: half the time his side one, Endless Ki Blade)   // ULT BALL: use it once they're in range
+  if (ultBallMode() && f.ultBall && Math.random() < 0.08 && aiUltGo(f, ai, o, adx, dy, toward, oa, true)) return;   // ULT BALL: any of their ultimates that reaches them from here   // (Lance: half the time his side one, Night Lion)   // ULT BALL: use it once they're in range
   // COLBALIAS (two bars): transforms as soon as a bar's full; transformed, his ults lock on by themselves, so any range will do
   if (f.look && f.look.doubleUlt) {
     const left = (f.ult || 0) - (f.tfFloor || 0);
@@ -1721,6 +1721,7 @@ function aiUltFits(f, def, o, adx, dy, oa) {
   if (def.beamUlt) return (adx < 900 && lined) || (adx < 80 && dy < -120);                       // beams (they aim up / down by themselves)
   if (def.amaterasu) return adx < 950 && Math.abs(dy) < 60 && !o.amaBurn;
   if (def.kiBlade) return adx < 480 && lined && !dodging;
+  if (def.nightLion) return adx < 620 && lined && !dodging;
   if (def.rush) return adx < 450 && lined && !dodging;
   if (def.ecw) return adx < 520 && Math.abs(dy) < 80 && !dodging && !o.jarred;   // (the wave rolls along the floor)
   if (def.godChidori) return adx < 520 && lined && !dodging;

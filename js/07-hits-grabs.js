@@ -532,7 +532,7 @@ const THROW_ANIM = {
 };
 
 // ---------------- LANCE'S GRABS ----------------
-//  side grab = BAKURETSU MASHO: a gut kick - they're left STUCK folded over his foot for a second, his aura blazing
+//  side grab = BAKURETSU MASHO: a FLYING gut kick, his body flat in the air - they're left STUCK folded over his foot for a second, his aura blazing
 //              out behind him, then the kick drives them away
 //  down grab = SPECIAL BEAM CANNON: shoves them off, hops back with two fingers to his forehead charging it, lands and
 //              fires the drilling, spiralling beam straight through them
@@ -541,45 +541,97 @@ const THROW_ANIM = {
 const MASHO = { wind: 0.12, kick: 0.05, hold: 1.0, endlag: 0.22, gutDmg: 3 };
 const SBC = { push: 0.12, hop: 0.42, hopDist: 190, hopH: 70, aim: 0.3, beam: 0.32, endlag: 0.2, reach: 1100 };
 const GOD_BIND = { reach: 0.32, lift: 30, dur: 2.0, endlag: 0.3, dmg: 3, color: '#ff3a1a', glow: '#ff9a2a' };
+// (like Gohan's kick into Cell: he LEAPS, his whole body laid out FLAT in the air - one leg straight into their gut, the other knee tucked, fist out
+//  wide - and they're folded round his foot. Neither of them touches the floor till it's over. The aura wings + speed lines: drawMashoBack)
+const MASHO_AIR = { h: 34, lean: -1.42, reach: 64 };           // how high he hangs, how far back his body lies, foot to their hips
+const mashoPose = (u, w = 0) => pose({ lean: lerp(-0.1, MASHO_AIR.lean, u), bob: 0, legA: [lerp(1.5, 1.57, u), lerp(1.8, 0, u)], legB: [lerp(0.2, 1.1, u) + w * 0.5, lerp(0.6, 2.25, u)],
+  armA: [lerp(-0.5, -0.25, u) + w, lerp(-1.2, -1.0, u)], armB: [lerp(0.6, 2.9, u) - w, lerp(-1.2, 0.9, u)] });
+const mashoFold = (u, w = 0) => pose({ lean: lerp(-0.1, 0.98, u), bob: 0, legA: [lerp(0.2, 0.95, u) + w, lerp(0.2, 0.35, u)], legB: [lerp(-0.2, 0.6, u) - w, lerp(0.2, 0.3, u)],
+  armA: [lerp(0.4, 1.2, u) + w, -0.2], armB: [lerp(-0.4, 0.85, u) - w, -0.25] });
 function stepMasho(f, a, dt) {
   const v = a.victim, T = a.t;
   f.vx = 0;
-  if (a.released) return;
-  if (a.D === undefined) { a.D = f.face; a.gy = f.y; }
-  const D = a.D;
-  v.vx = v.vy = 0; v.face = -D;
-  if (T < MASHO.wind) {                                          // the knee comes up...
-    const u = T / MASHO.wind;
-    a.pose = pose({ lean: -0.1, bob: -6, legA: [lerp(0.3, 1.5, u), lerp(0.1, 1.8, u)], legB: [-0.3, 0.2], armA: [-0.5, -1.2] });
-    v.x = f.x + D * 42; v.y = a.gy;
+  if (a.released) {                                              // tucks, swings his legs under him, and drops onto his feet
+    a.pose = lerpPose(a.kickPose, pose({ lean: 0.15, bob: -8, legA: [0.6, 0.9], legB: [-0.35, 0.7], armA: [-0.5, -0.9] }), easeOut(clamp((T - a.relT) / (MASHO.endlag * 0.8), 0, 1)));
     return;
   }
-  const t1 = T - MASHO.wind, u = clamp(t1 / MASHO.kick, 0, 1);
-  // ...and the foot DRIVES into their gut - and they hang there on it, folded over
-  a.pose = pose({ lean: -0.38, bob: -4, legA: [1.62, 0], legB: [-0.35, 0.25], armA: [-1.3, -0.3] });
-  const jit = t1 > MASHO.kick ? (Math.random() - 0.5) * 3 : 0;
-  v.x = f.x + D * lerp(42, 62, u) + jit; v.y = a.gy - 10 * u;
-  thrownSpin(a, -D * 0.35 * u);                                  // (bent forward over his foot)
+  if (a.D === undefined) { a.D = f.face; a.gy = f.y; }
+  const D = a.D, air = a.gy - MASHO_AIR.h;
+  const size = q => ((q.look && q.look.scale) || 1) * (q.sizeMul || 1), sf = size(f), sv = size(v);
+  const vAir = Math.min(a.gy - 8, air + 48 * (sv - sf)), reach = MASHO_AIR.reach + 49 * (sf - 1) + 9 * (sv - 1);   // (big or small, it's their GUT on his foot - and never their feet on the floor)
+  v.vx = v.vy = 0; v.face = -D; v.drawZ = -0.5; f.vy = 0; f.ground = false; v.ground = false;
+  if (T < MASHO.wind) {                                          // he LEAVES the ground, knee up, already tipping back...
+    const u = T / MASHO.wind;
+    f.y = lerp(a.gy, air, easeOut(u)) - 0.5;
+    a.pose = mashoPose(u * 0.45);
+    v.x = f.x + D * 42; v.y = a.gy; a.vpose = mashoFold(0);
+    return;
+  }
+  const t1 = T - MASHO.wind, u = clamp(t1 / MASHO.kick, 0, 1), h = clamp((t1 - MASHO.kick) / MASHO.hold, 0, 1);
+  // ...and flies in FLAT, the foot DRIVING into their gut - and they hang there on it, folded over
+  const w = u >= 1 ? Math.sin(t1 * 38) * 0.05 : 0, push = u >= 1 ? Math.sin(t1 * 46) * 1.6 + 5 * h : 0;
+  f.y = air + (u >= 1 ? Math.sin(t1 * 9) * 1.5 : 0);
+  a.pose = mashoPose(lerp(0.45, 1, u), w);
+  const jit = u >= 1 ? (Math.random() - 0.5) * 2 : 0;
+  v.x = f.x + D * (lerp(42, reach, u) + push) + jit; v.y = lerp(a.gy, vAir, u);
+  a.vpose = mashoFold(u, w * 1.6);
+  const gut = f.y - 48 * sf;                                          // (where his foot is)
   if (u >= 1 && !a.hitGut) {
-    a.hitGut = true;
+    a.hitGut = true; a.hitT = T;
     v.damage += MASHO.gutDmg; if (!v.transformed) v.ult = Math.min(ULT_MAX, (v.ult || 0) + MASHO.gutDmg);
     v.hitFlash = 0.12; v.squash = -0.35;
-    impactFrame = Math.max(impactFrame, 0.1); impactAt = { x: v.x, y: v.y - 45, ang: 0, all: false, focus: true };
+    impactFrame = Math.max(impactFrame, 0.1); impactAt = { x: v.x, y: gut, ang: 0, all: false, focus: true };
     hitstop = Math.max(hitstop, 0.12); shake = Math.max(shake, 14); sfx.hit(1); sfx.clash(true);
-    ring(v.x, v.y - 45);
-    burst(v.x, v.y - 45, ['#ffe066', '#ffffff'], 18, D > 0 ? 0 : Math.PI, 0.8, 600, { grav: 0 });
+    ring(v.x, gut);
+    burst(v.x, gut, ['#ffe066', '#ffffff'], 18, D > 0 ? 0 : Math.PI, 0.8, 600, { grav: 0 });
     painTexts.push({ x: v.x, y: v.y - 130, t: 0.9, max: 0.9, text: 'BAKURETSU MASHO!', big: true });
   }
-  if (a.hitGut && Math.random() < dt * 70) {                     // his aura streaming out BEHIND him, yellow speed lines
-    const ly = a.gy - 20 - Math.random() * 90;
-    particles.push({ x: f.x - D * (10 + Math.random() * 30), y: ly, vx: -D * (900 + Math.random() * 500), vy: 0, life: 0.18, max: 0.18,
+  if (a.hitGut && Math.random() < dt * 30) {                     // flecks of ki torn off the aura, out BEHIND him
+    particles.push({ x: f.x - D * (10 + Math.random() * 60), y: gut + (Math.random() - 0.5) * 90, vx: -D * (900 + Math.random() * 500), vy: 0, life: 0.18, max: 0.18,
                      size: 2 + Math.random() * 3, color: Math.random() < 0.6 ? '#ffe066' : '#ffffff', type: 'bit', grav: 0 });
   }
-  if (a.hitGut && Math.random() < dt * 8) auraWaves.push({ x: v.x, y: v.y - 45, t: 0, dur: 0.25, max: 60, color: '#ffe066' });
   if (t1 >= MASHO.kick + MASHO.hold) {                           // the kick follows through: sent flying
-    a.pose = pose({ lean: -0.3, bob: -2, legA: [1.9, 0], legB: [-0.3, 0.25], armA: [-1.3, -0.3] });
-    finishThrow(f, a, v, THROWS.masho, D, v.x, v.y - 45, MASHO.endlag);
+    a.kickPose = a.pose = mashoPose(1); a.relT = T;
+    finishThrow(f, a, v, THROWS.masho, D, v.x, gut, MASHO.endlag);
     shake = Math.max(shake, 16); sfx.launch(1);
+  }
+}
+// (drawing, in the world, BEHIND the two of them) Bakuretsu Masho: his aura as two ragged WINGS, swept back from the foot past his head on both sides,
+// redrawn a dozen times a second like the anime's brush strokes - and thin black speed lines tearing past
+function drawMashoBack() {
+  for (const f of fighters) {
+    const a = f.action;
+    if (!a || a.type !== 'throw' || a.kind !== 'masho' || !a.hitGut || f.respawnTimer > 0) continue;
+    const k = a.released ? clamp(1 - (a.t - a.relT) / 0.16, 0, 1) : easeOut(clamp((a.t - a.hitT) / 0.1 + 0.25, 0, 1));
+    if (k <= 0) continue;
+    const S = ((f.look && f.look.scale) || 1) * (f.sizeMul || 1), fr = Math.floor(a.t * 14), R = n => hash(fr * 7.31 + n * 3.17 + 0.5);
+    ctx.save();
+    ctx.translate(f.x + a.D * 50 * S, f.y - 48 * S); ctx.scale(a.D * S, S);   // (0, 0 = his foot, +x = the way he's kicking)
+    { const g = ctx.createRadialGradient(-95, 0, 8, -95, 0, 100);   // the haze between the wings
+      g.addColorStop(0, 'rgba(255,226,90,0.42)'); g.addColorStop(1, 'rgba(255,205,40,0)');
+      ctx.globalAlpha = k; ctx.fillStyle = g; ctx.fillRect(-200, -105, 210, 210); }
+    const LAYERS = [['#c99a12', 1, 0.62], ['#f2c91f', 0.86, 0.8], ['#fff08a', 0.6, 0.75]];
+    for (const sd of [-1, 1]) LAYERS.forEach(([col, m, al], L) => {
+      const N = 6, len = 205 * (0.55 + 0.45 * k) * (0.72 + 0.28 * m), P = [[4, sd * 4]];
+      for (let i = 1; i <= N; i++) {                             // the outer edge: a flame's point flicked back, then a notch
+        const q = i / N, n = i + L * 11 + (sd > 0 ? 40 : 0), x = -len * q * 0.74, y = 8 + 66 * Math.pow(q, 0.8) * (0.7 + 0.3 * m);
+        P.push([x - 24 - 34 * R(n), sd * (y + 10 + 13 * R(n + 20))], [x - 9, sd * (y - 5)]);
+      }
+      for (let i = 4; i >= 1; i--) {                             // the back: long points streaming away; the inside runs home along his body
+        const q = i / 4, n = 60 + i + L * 9 + (sd > 0 ? 30 : 0), y = 14 + 40 * q * m;
+        P.push([-len * (0.86 + 0.26 * R(n)), sd * y], [-len * (0.5 + 0.1 * q), sd * (y - 6)]);
+      }
+      P.push([-len * 0.3, sd * 17]);
+      ctx.globalAlpha = al * k; ctx.fillStyle = col;
+      ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
+    });
+    ctx.lineCap = 'butt';                                        // the speed lines
+    for (let i = 0; i < 17; i++) {
+      const y = -112 + i * 14 + (R(i + 90) - 0.5) * 9, L = 50 + 120 * R(i + 120), x = 70 - 300 * ((hash(i * 5.3 + 1) + a.t * 5) % 1);
+      ctx.globalAlpha = (i % 4 === 3 ? 0.7 : 0.8) * k; ctx.strokeStyle = i % 4 === 3 ? '#ffffff' : '#14100c'; ctx.lineWidth = 1 + 1.3 * R(i + 150);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - L, y); ctx.stroke();
+    }
+    ctx.restore();
   }
 }
 function stepBeamCannon(f, a, dt) {
@@ -1058,7 +1110,7 @@ let SHOW_FIGHT_TEXT = false;   // (on in SANDBOX: the controls list and the figh
 let sandbox = false;
 // ...plus these, which always show: CLASH text (the clash and its power-bar duel) and CRITICAL hits
 const KEEP_TEXTS = new Set(['CRITICAL!', 'WIN!', 'CLASH WON!', 'BROKEN!', 'YARRKO!']);
-const ultRunning = () => !!ult || fighters.some(f => f.action && ['fallSun', 'kiBlade', 'shipUlt', 'broadside', 'ultBeam', 'flameDragon', 'uiTransform', 'ssj2Cut', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'hDome', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'ultStart', 'ultSeq'].includes(f.action.type));
+const ultRunning = () => !!ult || fighters.some(f => f.action && ['fallSun', 'kiBlade', 'nightLion', 'shipUlt', 'broadside', 'ultBeam', 'flameDragon', 'uiTransform', 'ssj2Cut', 'hL3Cut', 'ss1Cut', 'tsukuyomi', 'hDome', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'ultStart', 'ultSeq'].includes(f.action.type));
 painTexts.push = function (...items) { for (const p of items) if (p && p.ult === undefined) p.ult = ultRunning(); return Array.prototype.push.apply(this, items); };
 function drawCracks() {
   for (const c of cracks) {
@@ -1645,7 +1697,8 @@ function startUltimate(f, alt = false, up = false, side = false) {   // (side = 
   if (def.hRasenDrop) startHailieRasenDrop(f);     // Hailie: Rasengan Drop
   if (def.cOnePunch) startColtenOnePunch(f);       // Colten: One Punch
   if (def.reaperGod) startReaperGod(f);            // Colby: God of Combat
-  if (def.kiBlade) startKiBlade(f);                // Lance: Endless Ki Blade
+  if (def.kiBlade) startKiBlade(f);                // Lance Jr: Endless Ki Blade
+  if (def.nightLion) startNightLion(f);            // Lance: Night Lion
   if (def.amaterasu) startAmaterasu(f);            // Flame King: Amaterasu
   if (def.fkBeam) playPbSong(f, def.windTime + 0.4);   // (+0.4: the freeze as it starts)   // Flame King: Prominence Burn (its sound)
   if (def.cAirStrike) startColtenAirStrike(f);     // Colten: Air Support
@@ -2977,12 +3030,13 @@ const KI_YELLOW_HEX = '#ffd23f';
 // 4. (the fight starts again here) - hanging in the air, he rains a BARRAGE of small yellow ki blasts straight down
 //    ONTO the one he grounded (a tight cone at them), then fires one GIANT yellow ki ball straight at the one he
 //    grounded (it can catch anyone it passes, too).
-const RUSH = { dash: 2600, dashTime: 0.24, talk: 5.67, voiceVol: 2.4,
-               flurry: 0.55, flurryEvery: 0.05, vanish: 0.08, kick: 0.2, kickFrom: 420, pop: 0.2, popH: 210, grab: 0.08,
-               swing: 0.34, swingR: 72, throwT: 0.14, settle: 0.12,
-               perHit: 0.7, kickDmg: 4, slamDmg: 5,
-               barrage: 0.75, blastEvery: 0.016, blastSpeed: 1450, ballCharge: 0.3, ballSpeed: 1050, ballR: 48, endlag: 0.35,
-               riseT: 0.16, barrageH: 430, spread: 0.09,     // he shoots up to barrageH above the stage first; spread = the cone (+- radians either side of the target)
+// (the times: long enough to SEE each beat through its own camera - 84-my-turn-3d.js. The damage adds up to what it always did)
+const RUSH = { dash: 2600, dashTime: 0.24, talk: 5.67 * 1.1, voiceVol: 2.4,   // (x 1.1 = GAME_SPEED: he finishes his line before the first blow)
+               flurry: 1.08, flurryEvery: 0.0675, vanish: 0.08, kick: 0.34, kickFrom: 420, pop: 0.3, popH: 210, grab: 0.16,
+               swing: 0.62, swingR: 72, throwT: 0.16, settle: 0.42,
+               perHit: 0.5, kickDmg: 4, slamDmg: 5,
+               barrage: 0.95, blastEvery: 0.0203, blastSpeed: 1450, ballCharge: 0.6, ballSpeed: 1050, ballR: 48, endlag: 0.35,
+               riseT: 0.3, barrageH: 430, spread: 0.09,     // he shoots up to barrageH above the stage first; spread = the cone (+- radians either side of the target)
                blast: { r: 11, dmg: 0.3, base: 110, growth: 0, angle: 75, noStop: true, ultHit: true, stun: 0.45, stunColor: KI_YELLOW_HEX } };   // (stun: anyone else a blast hits is stunned for a moment) (dmg 0.3: they almost all land now, ~12% in all)
 const KI_YELLOW = '#ffd23f';
 let myTurnBuf = null;

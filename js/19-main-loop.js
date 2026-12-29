@@ -15,10 +15,11 @@ playOnePunchSong = gateSound('opSong', playOnePunchSong, (h, [f]) => { if (h && 
 playMegazordSong = gateSound('mzSong', playMegazordSong, (h, [f]) => { if (h && f) f.mzSong = h; });   // (Sevon's Megazord comeback)
 playHakaiSong = gateSound('hkSong', playHakaiSong, (h, [f]) => { if (h && f) f.hkSong = h; });   // (Colby's HAKAI)
 playKbSfx = gateSound('kbSfx', playKbSfx);
+playKbSong = gateSound('kbSong', playKbSong, (h, [f]) => { if (h && f) f.kbSong = h; });   // (Lance Jr's ENDLESS KI BLADE)
+sfxLion = gateSound('sfxLion', sfxLion);   // (Lance's NIGHT LION: its roar)
 playFsSong = gateSound('fsSong', playFsSong, (h, [f]) => { if (h && f) f.fsSong = h; });   // (Flame King's FALLING SUN)
-playKbSong = gateSound('kbSong', playKbSong, (h, [f]) => { if (h && f) f.kbSong = h; });
 playAmSong = gateSound('amSong', playAmSong, (h, [f]) => { if (h && f) f.amSong = h; });
-playPbSong = gateSound('pbSong', playPbSong, (h, [f]) => { if (h && f) f.pbSong = h; });   // (Flame King's PROMINENCE BURN)   // (Flame King's AMATERASU)   // (Lance's ENDLESS KI BLADE)
+playPbSong = gateSound('pbSong', playPbSong, (h, [f]) => { if (h && f) f.pbSong = h; });   // (Flame King's PROMINENCE BURN)   // (Flame King's AMATERASU)
 playRgSong = gateSound('rgSong', playRgSong, (h, [f]) => { if (h && f) f.rgSong = h; });
 playOmSong = gateSound('omSong', playOmSong, (h, [f]) => { if (h && f) f.omSong = h; });
 playAsSong = gateSound('asSong', playAsSong, (h, [f]) => { if (h && f) f.asSong = h; });

@@ -18,7 +18,7 @@ const hScale = f => ((f.look && f.look.scale) || 1) * (f.sizeMul || 1);   // how
 const hbx = (x, y, r, o) => ({ x: x * HS, y: y * HS, r: r * HS, ...o });
 // THE RAGE METER: fills slowly by itself (passive per second), from damage he takes (perDmg per %) and near LANCE (nearLance per second).
 // Full = one form up (as far as LEGENDARY), and it starts filling again. Forms are kept through KOs. In LEGENDARY it fills and HOLDS:
-// knocked out on his LAST stock with it full = LEGENDARY SUPER SAIYAN 3, his COMEBACK (see startHunterL3Comeback).
+// knocked out on one of his LAST TWO stocks with it full (or, in ANY form, with a full ULT meter) = LEGENDARY SUPER SAIYAN 3, his COMEBACK (see startHunterL3Comeback).
 const HUNTER_RAGE = { max: 100, passive: 0.55, perDmg: 0.45, nearLance: 0.6, lanceR: 420, formCost: 0.15, color: '#ff3a1a' };   // (a slow, steady build)
 const hSpd = f => f.look && f.look.rage ? 1 + 0.008 * (f.hForm || 0) : 1;   // (Hunter: a TINY bit faster each rage form - still the slowest)
 // HUNTER'S FORM ARMOR: in his LEGENDARY forms he can just TAKE hits - Legendary Super Saiyan soaks 1, Legendary 3 soaks 2
@@ -2104,14 +2104,15 @@ function drawFkBomb(s) {
 }
 // THE FLAME WAVE (side J / up J): a giant crescent of fire round half of him that ROLLS OUTWARD - everything it sweeps through
 // is hit once. side = the front half (over his head, out in front, down to his feet); up = the top half (side to side, over him)
-const FK_ARC = { r0: 36, r1: 175, grow: 0.24, fade: 0.16, band: 34, air: 0.7, airW: 0.65,   // (air: how big the AIR versions are - 70%; airW: and how WIDE they are for their height - they reached too far out to the sides)
+const FK_ARC = { r0: 36, r1: 175, grow: 0.24, fade: 0.16, band: 34, air: 0.5, airW: 0.65,   // (air: how big the AIR versions are - 50%, it was 70%: they were huge; airW: and how WIDE they are for their height - they reached too far out to the sides)
                  side: { th0: -Math.PI / 2 - 0.15, th1: Math.PI / 2 + 0.05, hit: { dmg: 12, base: 380, growth: 5, angle: 40 } },
                  up:   { th0: -Math.PI - 0.08, th1: 0.08, hit: { dmg: 11, base: 370, growth: 5, angle: 86 } } };
 function fkArcSpawn(f, kind, air = false) {
   const sc = ((f.look && f.look.scale) || 1) * (air ? FK_ARC.air : 1);
   projectiles.push({ kind: 'fkArc', fkZone: true, arc: kind, owner: f, face: f.face, x: f.x, y: f.y - 50 * ((f.look && f.look.scale) || 1), vx: 0, vy: 0, r: FK_ARC.r0 * sc, sc, w: air ? FK_ARC.airW : 1, bs: (f.look && f.look.scale) || 1, t: 0,
     life: FK_ARC.grow + FK_ARC.fade, max: FK_ARC.grow + FK_ARC.fade, hit: new Set(), trail: [] });
-  fkFlames(f.x + (kind === 'up' ? 0 : f.face * 40), f.y - (kind === 'up' ? 90 : 50), 18, 1.4, 460);
+  const k = air ? FK_ARC.air : 1;                                   // (the loose fire's scaled down with it, so it doesn't fly out past what hits)
+  fkFlames(f.x + (kind === 'up' ? 0 : f.face * 40 * k), f.y - 50 - (kind === 'up' ? 40 * k : 0), air ? 10 : 18, 1.4, 460 * k);
   shake = Math.max(shake, 7); sfx.whoosh(true); sfx.blast ? sfx.blast() : sfx.huge();
 }
 const fkArcAng = (s, th) => ({ x: s.x + Math.cos(th) * s.face * s.r * s.w, y: s.y + Math.sin(th) * s.r });   // (th = 0: straight out in front; s.w: narrower in the air)
@@ -2125,7 +2126,8 @@ function updateFkArc(s, dt) {
   for (let q = 0; q <= n; q++) {                                    // the fire rolling outward
     if (Math.random() > dt * 60 * (g < 1 ? 1 : 0.35)) continue;
     const th = D.th0 + (D.th1 - D.th0) * (q / n), P = fkArcAng(s, th), ox = Math.cos(th) * s.face, oy = Math.sin(th);
-    fkEmit(P.x, P.y, ox * (220 + Math.random() * 200), oy * (220 + Math.random() * 200) - 60, 8 + Math.random() * 8, 0.16 + Math.random() * 0.1);
+    const k = s.sc / s.bs;
+    fkEmit(P.x, P.y, ox * (220 + Math.random() * 200) * k, (oy * (220 + Math.random() * 200) - 60) * k, (8 + Math.random() * 8) * k, 0.16 + Math.random() * 0.1);
   }
   if (g < 1) {                                                      // the hit: the whole band, as it sweeps out
     for (const t of fighters) {
@@ -2730,14 +2732,14 @@ function fkAmbient(f, dt) {
     const J = fkJoints(f);
     if (J) {
       const R = Math.random, H = J.head, S = J.sh, fc = J.f, sc = J.sc;
-      const busy = f.action && f.action.type === 'attack';
-      for (let i = fkRate(26, dt); i--;) { const k = Math.floor(R() * 5) - 2;                                           // little flames off the tips of his hair
+      const busy = f.action && f.action.type === 'attack', lit = f.transformed ? 0.12 : 0.34;   // (lit: how much of his everyday fire there is - just a flicker, less still under his transformed aura, so you can SEE him. His attacks' fire is all still there)
+      for (let i = fkRate(26 * lit, dt); i--;) { const k = Math.floor(R() * 5) - 2;                                           // little flames off the tips of his hair
         fkEmit(H.x + (k * 5 + (R() - 0.5) * 3) * sc, H.y - (18 + (2 - Math.abs(k)) * 3) * sc, (R() - 0.5) * 30, -90 - R() * 80, (3.5 + R() * 2.5) * sc, 0.12 + R() * 0.1); }
-      for (let i = fkRate(60, dt); i--;) { const side = R() < 0.55 ? 1 : -1;                                               // the SHOULDERS (rolling up behind the pads)
+      for (let i = fkRate(60 * lit, dt); i--;) { const side = R() < 0.55 ? 1 : -1;                                               // the SHOULDERS (rolling up behind the pads)
         fkEmit(S.x + side * fc * (11 + R() * 8) * sc, S.y + 2 * sc, side * fc * (60 + R() * 70), -110 - R() * 90, (4.5 + R() * 3.5) * sc, 0.18 + R() * 0.1); }   // (out to the SIDES - his face stays clear)
-      for (const w of [J.wA, J.wB]) for (let i = fkRate(busy ? 55 : 22, dt); i--;) { const ang = R() * Math.PI * 2;      // FLAMING CUFFS (a ring of fire at each wrist)
+      for (const w of [J.wA, J.wB]) for (let i = fkRate((busy ? 55 : 22) * lit, dt); i--;) { const ang = R() * Math.PI * 2;      // FLAMING CUFFS (a ring of fire at each wrist)
         fkEmit(w.x + Math.cos(ang) * 6 * sc, w.y + Math.sin(ang) * 4 * sc, Math.cos(ang) * 30, -70 - R() * 90, (3.5 + R() * 2.5) * sc, 0.14 + R() * 0.1); }
-      for (const an of [J.aA, J.aB]) for (let i = fkRate(Math.abs(f.vx) > 220 ? 36 : 18, dt); i--;) { const ang = R() * Math.PI * 2;   // FLAMING ANKLES
+      for (const an of [J.aA, J.aB]) for (let i = fkRate((Math.abs(f.vx) > 220 ? 36 : 18) * lit, dt); i--;) { const ang = R() * Math.PI * 2;   // FLAMING ANKLES
         fkEmit(an.x + Math.cos(ang) * 8 * sc, an.y + Math.sin(ang) * 3 * sc, Math.cos(ang) * 40, -60 - R() * 80, (4.5 + R() * 3) * sc, 0.16 + R() * 0.1); }
       { const sa = f.action, sm = sa && sa.type === 'attack' && sa.move;     // FIREBALL SPIN: a fireball in each hand + a ring of fire round him
         if (sm && sm.fkSpin && sa.phase !== 'end') {
@@ -2899,7 +2901,7 @@ for (const k of ['nairR', 'fairR', 'bairR', 'dairR']) delete OM_BASE[k];
 const OM_KAME = { full: 1.0, maxHold: 1.5, grow: 2.4, holdDmg: 0.6 };   // (maxHold was 3: it went on too long)   (holdDmg: the ticks once it's been held a while - so it can't melt someone)
 // swing a firing beam round to a new aim (-1 up, 0 ahead, 1 down) - it shoots out again from his hands that way
 function omKameAim(f, b, aim) {
-  b.vdir = aim; b.dir = f.face; b.len = 0; b.blocker = null; b.capLen = undefined; b.hit = new Set();
+  b.vdir = aim; b.dir = f.face; b.len = 0; b.hit = new Set();
   b.tick = { ...b.tick, angle: aim < 0 ? 88 : aim > 0 ? -80 : 20 }; b.final = { ...b.final, angle: aim < 0 ? 88 : aim > 0 ? -75 : 33 };
   Object.assign(b, beamOrigin(f, b));
 }

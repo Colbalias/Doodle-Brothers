@@ -1,6 +1,6 @@
 'use strict';
 // ---------------- HUNTER'S COMEBACK: UNFAZED ----------------
-// Knocked out on his LAST stock, in LEGENDARY, with the RAGE bar full: he's back on the stage and goes into LEGENDARY 3 (this is the only way he gets
+// Knocked out on one of his LAST TWO stocks with a full ULT meter (any form), or in LEGENDARY with the RAGE bar full: he's back on the stage and goes into LEGENDARY 3 (this is the only way he gets
 // it), TELEPORTS to whoever knocked him out and folds them over ONE punch to the gut. They hit the floor, get back up and throw A THOUSAND PUNCHES
 // at him. He stands there, hands on his hips, and yawns. Then he FLICKS them, once. All of it on the stage they were fighting on.
 // It runs as an 'hGrindCut' action with a.quake set, so it shares Glacier Grind's freeze, camera and safety from the blast lines.

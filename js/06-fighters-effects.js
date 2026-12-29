@@ -1112,7 +1112,7 @@ function powerUpLocked(f) {
 // LANCE / HUNTER TRANSFORMING: untouchable - EXCEPT by an ULTIMATE or a COMEBACK. ultHitCtx is on while one of those is
 // doing its hitting (set around each fighter's update / their hitboxes / each projectile / the ultimate sequence).
 let ultHitCtx = false;
-const ULT_SRC_TYPES = ['fallSun', 'kiBlade', 'cruelSun', 'ultStart', 'ultSeq', 'ultBeam', 'flameDragon', 'tsukuyomi', 'hDome', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'shipUlt', 'broadside', 'kiBarrage', 'uiTransform'];
+const ULT_SRC_TYPES = ['fallSun', 'kiBlade', 'nightLion', 'cruelSun', 'ultStart', 'ultSeq', 'ultBeam', 'flameDragon', 'tsukuyomi', 'hDome', 'sgCut', 'fxSac', 'leeUlt', 'hGrindCut', 'shipUlt', 'broadside', 'kiBarrage', 'uiTransform'];
 const isUltSource = f => !!(f && f.action && (ULT_SRC_TYPES.includes(f.action.type) ||
   (f.action.type === 'attack' && (f.action.key === 'ult' || (f.action.move && (f.action.move.hunterUlt || f.action.move.tigerUlt || f.action.move.finalExp))))));
 const ultProjectile = s => !!(s && (s.ult || s.ultHit || s.kind === 'dragon' || s.kind === 'tiger' || s.eraser || s.bigKi || (s.owner && isUltSource(s.owner))));
@@ -1130,8 +1130,9 @@ function isIntangible(f) {
   if (ultHitCtx && f.action && TF_HITTABLE.includes(f.action.type) && (lanceKin(f) || f.char === 'HUNTER') && !(f.invuln > 0)) return false;   // (an ultimate / comeback gets through)
   if (f.invuln > 0) return true;
   if (f.phaseT > 0) return true;                                  // (Hailie, incorporeal: nothing touches her)
-  if (sceneHeld(f)) return true;                                // (Lance's Endless Ki Blade: him and the one he's caught)
+  if (sceneHeld(f)) return true;                                // (Night Lion / Endless Ki Blade: him and the one he's caught)
   const a = f.action;
+  if (a && a.type === 'nightLion' && a.ph === 'dash' && a.t < NIGHT_LION.wind) return true;   // (Lance's lion coming together round him: nothing gets through it. Once he goes, he can be hit)
   if (a && a.type === 'uiDash' && a.phase === 'vanish') return true;   // (vanished: nothing can touch him)
   if (a && a.type === 'attack' && a.move && a.move.dragonFist && a.ph && a.ph !== 'wind' && a.ph !== 'dash') return true;   // (Hunter mid-Dragon Fist)
   if (a && a.type === 'attack' && a.move && a.move.finalExp) return true;   // (Lance's Final Explosion: NOTHING interrupts it - no hit, grab or throw)

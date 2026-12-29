@@ -28,11 +28,13 @@ R3.init = (gl, sh) => {
     }`, `#version 300 es
     precision highp float; in vec3 vN; in vec3 vC; in vec3 vU; in float vZ; uniform vec4 flatC, nk; uniform vec3 c2, c3; uniform highp float tm; out vec4 o;
     vec3 inked(vec3 c, vec3 n) { return nk.w > 0. ? mix(c, c * 0.09 + vec3(0.012, 0.010, 0.022), nk.w * (1. - smoothstep(0.10, 0.14, dot(n, nk.xyz)))) : c; }
+    vec3 ink3(vec3 c, vec3 n) { float v = dot(n, nk.xyz) + (dot(c, vec3(0.3, 0.59, 0.11)) - 0.45) * 0.5; return v > 0.86 ? vec3(1.) : v > 0.42 ? flatC.rgb : vec3(0.02, 0.016, 0.03); }   // (an IMPACT FRAME: black, one colour, white - see 82)
     void look();
     void main() { look(); if (flatC.a <= 0. && !(vU.z > 0.5 && vU.z < 1.5)) { vec3 n = normalize(vN); if (n.z < 0.) n = -n; o.rgb = inked(o.rgb, n); } }
     float seam(float x, float w) { return 1. - smoothstep(w * 0.6, w, abs(fract(x + 0.5) - 0.5)); }
     float tongue(float u) { float k = floor(u), f = fract(u); return (0.55 + 0.45 * mod(k, 2.) + 0.12 * sin(tm * 9. + k * 1.7)) * pow(1. - abs(f * 2. - 1.), 0.8); }
     void look() {
+      if (flatC.a > 1.5) { vec3 n = normalize(vN); if (n.z < 0.) n = -n; o = vec4(vU.z > 0.5 && vU.z < 1.5 ? (dot(vC, vec3(0.3, 0.59, 0.11)) > 0.35 ? vec3(1.) : flatC.rgb) : ink3(vC, n), 1.); return; }
       if (flatC.a > 0.) { o = vec4(flatC.rgb, 1.); return; }
       vec3 n = normalize(vN); if (n.z < 0.) n = -n; float l = dot(n, normalize(vec3(-0.35, -0.72, 0.6))), far = mix(1., 0.8, clamp((-vZ - 4.) / 26., 0., 1.)), m = vU.z; vec3 c = vC;
       if (m > 0.5 && m < 1.5) { o = vec4(c, 1.); return; }
@@ -59,7 +61,7 @@ R3.init = (gl, sh) => {
     void main() { vec4 c = texture(tx, vU);
       if (ol > 0.) { float a = c.a; for (int i = 0; i < 12; i++) { float t = float(i) * 0.5236; a = max(a, texture(tx, vU + vec2(cos(t), sin(t)) * px * ol).a); } if (a < 0.7) discard; o = vec4(flatC.rgb, 1.); return; }
       if (soft > 0.) { if (c.a >= 0.7 || c.a < 0.01) discard; o = c; return; }
-      if (c.a < 0.7) discard; if (flatC.a > 0.) { o = vec4(flatC.rgb, 1.); return; } c.rgb /= c.a; if (N > 1. && vL < 0.99) c.rgb *= 0.62; o = vec4(c.rgb, 1.); }`, 'weapon 3D link', ['box', 'rc', 'ol', 'hipY', 'th', 'N', 'O', 'X', 'Y', 'W', 'flatC', 'px', 'soft']);
+      if (c.a < 0.7) discard; if (flatC.a > 1.5) { float v = dot(c.rgb / c.a, vec3(0.3, 0.59, 0.11)); o = vec4(N > 1. && vL < 0.99 ? vec3(0.02) : v > 0.6 ? vec3(1.) : v > 0.28 ? flatC.rgb : vec3(0.02), 1.); return; } if (flatC.a > 0.) { o = vec4(flatC.rgb, 1.); return; } c.rgb /= c.a; if (N > 1. && vL < 0.99) c.rgb *= 0.62; o = vec4(c.rgb, 1.); }`, 'weapon 3D link', ['box', 'rc', 'ol', 'hipY', 'th', 'N', 'O', 'X', 'Y', 'W', 'flatC', 'px', 'soft']);
   R3.spVao = gl.createVertexArray(); R3.dyn = vaoOf(gl, null, null); R3.gl = gl;
 };
 const vaoOf = (gl, V, I) => {
@@ -69,14 +71,14 @@ const vaoOf = (gl, V, I) => {
 };
 // one pass over a built figure's meshes and weapons (ol > 0 = the dark outline round them; flat = one plain colour)
 R3.pass = (gl, b, box, ol, flat) => {
-  const { pr, u } = R3.mx; gl.useProgram(pr); gl.uniform4f(u.box, ...box); gl.uniform1f(u.ol, ol); gl.uniform1f(u.hipY, b.hipY); gl.uniform1f(u.tm, time % 1000); gl.uniform4f(u.flatC, ...(flat || [0, 0, 0]), flat ? 1 : 0); gl.uniform4f(u.nk, ...(D3.noir || NOIR0)); gl.uniform3f(u.c2, ...b.c2); gl.uniform3f(u.c3, ...b.c3);
+  const { pr, u } = R3.mx; gl.useProgram(pr); gl.uniform4f(u.box, ...box); gl.uniform1f(u.ol, ol); gl.uniform1f(u.hipY, b.hipY); gl.uniform1f(u.tm, time % 1000); gl.uniform4f(u.flatC, ...(flat || (D3.ink ? D3.ink.c : [0, 0, 0])), flat ? 1 : D3.ink ? 2 : 0); gl.uniform4f(u.nk, ...(D3.ink ? D3.ink.L : D3.noir || NOIR0)); gl.uniform3f(u.c2, ...b.c2); gl.uniform3f(u.c3, ...b.c3);
   for (const j of b.jobs) { const M = j.M; if (M.gl !== gl) { M.gl = gl; M.g = vaoOf(gl, M.V, M.I); } gl.uniformMatrix3fv(u.R, false, j.R); gl.uniform3f(u.T, ...j.T); gl.uniform4f(u.bend, ...j.bend); gl.bindVertexArray(M.g.vao); gl.drawElements(gl.TRIANGLES, M.I.length, gl.UNSIGNED_SHORT, 0); }
   if (b.ni) { gl.uniformMatrix3fv(u.R, false, b.R); gl.uniform3f(u.T, 0, 0, 0); gl.uniform4f(u.bend, 0, 0, 0, 0); gl.bindVertexArray(R3.dyn.vao); gl.drawElements(gl.TRIANGLES, b.ni, gl.UNSIGNED_SHORT, 0); }
   if (b.spr.length) {
-    const s = R3.sp; gl.useProgram(s.pr); gl.uniform4f(s.u.box, ...box); gl.uniform1f(s.u.ol, ol); gl.uniform1f(s.u.hipY, b.hipY); gl.uniform4f(s.u.flatC, ...(flat || [0, 0, 0]), flat ? 1 : 0); gl.bindVertexArray(R3.spVao);
+    const s = R3.sp; gl.useProgram(s.pr); gl.uniform4f(s.u.box, ...box); gl.uniform1f(s.u.ol, ol); gl.uniform1f(s.u.hipY, b.hipY); gl.uniform4f(s.u.flatC, ...(flat || (D3.ink ? D3.ink.c : [0, 0, 0])), flat ? 1 : D3.ink ? 2 : 0); gl.bindVertexArray(R3.spVao);
     const one = (q, N, soft) => { const t = q.S; gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform4f(s.u.rc, ...t.rc); gl.uniform1f(s.u.th, q.th); gl.uniform1f(s.u.N, N); gl.uniform1f(s.u.soft, soft); gl.uniform2f(s.u.px, 1 / (t.rc[2] - t.rc[0]), 1 / (t.rc[3] - t.rc[1])); gl.uniform3f(s.u.O, ...q.O); gl.uniform3f(s.u.X, ...q.X); gl.uniform3f(s.u.Y, ...q.Y); gl.uniform3f(s.u.W, ...q.W); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N); };
     for (const q of b.spr) one(q, ol > 0 ? 3 : 8, 0);
-    if (!ol && !flat) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const q of b.spr) if (q.S.soft) one(q, 1, 1); gl.depthMask(true); gl.disable(gl.BLEND); }   // (its glow and sparks: see-through, no thickness)
+    if (!ol && !flat && !D3.ink) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const q of b.spr) if (q.S.soft) one(q, 1, 1); gl.depthMask(true); gl.disable(gl.BLEND); }   // (its glow and sparks: see-through, no thickness)
   }
   gl.bindVertexArray(null);
 };
